@@ -149,11 +149,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v0.9
+   CRIPTE DI VALDOMBRA — v0.9.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "0.9";
+const VERSIONE = "0.9.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1639,6 +1639,12 @@ async function entra(crea){
 $("bCrea").onclick=()=>{ suono("tasto"); entra(true); };
 $("bEntra").onclick=()=>{ suono("tasto"); entra(false); };
 $("bInizia").onclick=()=>{ agisci(s=>Motore.inizia(s)); };
+/* ---------- aggiornamento automatico: se sul sito c'è una versione più nuova, la pagina si ricarica da sola ---------- */
+let tAgg=0;
+function controllaVersione(){ if(location.protocol==="file:"||Date.now()-tAgg<60000) return; tAgg=Date.now();
+  fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{ const m=t.match(/const VERSIONE = "([^"]+)"/); if(!m||m[1]===VERSIONE) return;
+    const u=new URL(location.href); if(u.searchParams.get("v")===m[1]) return; u.searchParams.set("v",m[1]); location.replace(u.toString()); }).catch(()=>{}); }
+controllaVersione(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) controllaVersione(); });
 $("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
 $("bFermo").onclick=()=>{ meteRaggiungibili=null; agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
