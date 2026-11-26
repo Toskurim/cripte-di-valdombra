@@ -148,11 +148,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v0.6
+   CRIPTE DI VALDOMBRA — v0.7
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "0.6.1";
+const VERSIONE = "0.7";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -716,6 +716,151 @@ const TEMI=[
   { pav:["#38b868","#44c876","#2ea85c"], fuga:"#188844", corr:["#8aac38","#98bc44"], corrFuga:"#5c7c18",
     muro:"#a8e040", muroLuce:"#e0ff90", muroOmbra:"#68a018", malta:"#386808", tetto:"#0e3c1c", tettoLuce:"#207038", buio:"#031c0e", luce:"255,245,150", tappeto:["#c070ff","#ffd84a"] },
 ];
+/* =====================================================================
+   GRAFICA A 32 PIXEL: eroi, nemici e oggetti ridisegnati a mano.
+   Ogni figura è grande il doppio in pixel e viene mostrata alla stessa
+   grandezza di prima, quindi con il quadruplo dei dettagli.
+   ===================================================================== */
+const C32={ pelle:"#ffd8b0", pelle2:"#f0a880", guancia:"#ff9ab0", acc:"#dfe8ff", accL:"#ffffff", accM:"#b0c0e8", accS:"#7888b8", oro:"#ffd84a", oroL:"#fff4a0", oroS:"#d09a1a",
+  cuoio:"#8a4a1c", cuoioL:"#c07a3a", cuoioS:"#4a2318", scuro:"#1a0f33", osso:"#f4f0e0", ossoS:"#c8c0a8" };
+function tela32(w,h,fn){ const c=tavola(w,h), g=c.getContext("2d"); fn((x,y,a,b,col)=>R(g,x,y,a,b,col), g); const o=contorna(c,"#1a0f33"); o.nativo=true; return o; }
+function eroe32(id,f,eq){
+  const K=C32, o=f?-1:0, arma=eq?eq.arma:null, co=eq&&OGG[eq.corpo]?OGG[eq.corpo].c:null;
+  return tela32(32,36,(P,g)=>{ const luce=(x,y,w,h,a)=>P(x,y,w,h,"rgba(255,255,255,"+(a||.4)+")"), ombra=(x,y,w,h,a)=>P(x,y,w,h,"rgba(20,0,50,"+(a||.25)+")");
+    if(id==="guerriero"){ const tun=co||"#ff3b4a";
+      P(11,29,4,4,"#7a3a2a"); P(17,29,4,4,"#7a3a2a"); P(11,29,1,4,"#a0523a"); P(17,29,1,4,"#a0523a"); P(14,29,1,4,"#5a2a1c"); P(20,29,1,4,"#5a2a1c");
+      P(10,32,6,4,K.cuoioS); P(16,32,6,4,K.cuoioS); P(10,32,6,1,K.cuoio); P(16,32,6,1,K.cuoio); P(11,35,4,1,"#2a120c"); P(17,35,4,1,"#2a120c"); P(12,33,2,1,K.oroS); P(18,33,2,1,K.oroS);
+      P(10,18+o,12,9,tun); luce(11,19+o,1,7); ombra(19,18+o,3,9); ombra(21,19+o,1,8);
+      P(10,27+o,12,3-o,tun); ombra(10,29,12,1); ombra(13,27+o,1,3-o); ombra(17,27+o,1,3-o); ombra(20,27+o,2,3-o); luce(10,27+o,1,2);
+      P(12,17+o,8,1,K.oro); P(12,17+o,3,1,K.oroL);
+      P(15,19+o,2,5,K.oro); P(14,20+o,4,3,K.oro); P(15,21+o,2,1,K.oroS); P(15,19+o,1,1,K.oroL);
+      P(10,25+o,12,2,K.cuoio); P(10,25+o,12,1,K.cuoioL); P(19,25+o,3,2,K.cuoioS); P(15,25+o,2,2,K.oro); P(15,25+o,1,1,K.oroL);
+      P(13,16+o,6,2,K.pelle2); P(11,9+o,10,8,K.pelle); P(11,9+o,10,1,K.pelle2); P(20,10+o,1,6,K.pelle2); P(11,16+o,10,1,K.pelle2);
+      P(12,11+o,3,1,K.cuoio); P(17,11+o,3,1,K.cuoio); P(12,12+o,3,2,"#fff"); P(17,12+o,3,2,"#fff"); P(13,12+o,2,2,"#3a6ad0"); P(17,12+o,2,2,"#3a6ad0"); P(14,12+o,1,2,K.scuro); P(17,12+o,1,2,K.scuro); P(13,12+o,1,1,"#fff"); P(18,12+o,1,1,"#fff");
+      P(11,14+o,2,1,K.guancia); P(19,14+o,2,1,K.guancia); P(14,15+o,4,1,"#c05a4a"); P(13,14+o,1,1,"#c05a4a"); P(18,14+o,1,1,"#c05a4a");
+      P(10,3+o,12,3,K.acc); P(9,5+o,14,5,K.acc); P(11,3+o,6,1,K.accL); P(10,4+o,3,2,K.accL); P(9,6+o,1,3,K.accL); P(20,4+o,2,5,K.accM); P(22,6+o,1,4,K.accS);
+      P(9,9+o,14,1,K.oro); P(9,9+o,4,1,K.oroL); P(20,9+o,3,1,K.oroS);
+      P(9,10+o,2,6,K.acc); P(9,10+o,1,6,K.accL); P(21,10+o,2,6,K.accM); P(22,10+o,1,6,K.accS); P(15,10+o,2,4,K.accM); P(15,10+o,1,4,K.acc); P(12,6+o,1,1,K.accS); P(19,6+o,1,1,K.accS);
+      P(14,0+o,4,2,"#ff4a90"); P(16,1+o,5,3,"#ff4a90"); P(19,3+o,4,3,"#ff4a90"); P(21,5+o,2,2,"#ff4a90"); P(14,0+o,2,1,"#ff9ac0"); P(17,1+o,2,1,"#ff9ac0"); P(20,3+o,2,1,"#ff9ac0"); P(20,5+o,3,1,"#c81a60"); P(15,2+o,2,1,"#c81a60");
+      P(6,17+o,6,4,K.acc); P(20,17+o,6,4,K.acc); P(6,17+o,5,1,K.accL); P(20,17+o,5,1,K.accL); P(6,20+o,6,1,K.accS); P(20,20+o,6,1,K.accS); P(8,18+o,1,1,K.oro); P(23,18+o,1,1,K.oro);
+      P(23,21+o,3,5,tun); ombra(25,21+o,1,5); luce(23,21+o,1,4);
+      if(arma==="asciaG"){ P(27,5+o,2,26,K.cuoio); P(27,5+o,1,26,K.cuoioL); P(21,6+o,6,8,K.acc); P(20,8+o,1,4,K.acc); P(29,6+o,3,8,K.acc); P(21,6+o,6,1,K.accL); P(22,7+o,1,6,K.accL); P(29,6+o,3,1,K.accL); P(21,13+o,6,1,K.accS); P(29,13+o,3,1,K.accS); P(31,8+o,1,4,K.accL); P(26,4+o,4,2,K.oro); }
+      else if(arma==="lancia"){ P(27,4+o,2,31-o,K.cuoio); P(27,4+o,1,31-o,K.cuoioL); P(27,0,2,2,K.accL); P(26,2,4,3,K.acc); P(26,2,1,3,K.accL); P(26,5,4,1,K.accS); P(29,8+o,2,4,"#ff4a90"); P(29,12+o,1,2,"#c81a60"); }
+      else { P(26,6+o,1,18,K.accL); P(27,6+o,1,18,K.acc); P(28,7+o,1,17,K.accM); P(27,4+o,1,2,K.accL); P(26,5+o,1,1,K.accL); P(27,8+o,1,14,"#c8d4f0");
+        P(23,24+o,9,2,K.oro); P(23,24+o,9,1,K.oroL); P(23,25+o,9,1,K.oroS); P(26,26+o,3,4,K.cuoio); P(26,27+o,3,1,K.cuoioS); P(26,30+o,3,2,K.oro); P(27,30+o,1,1,K.oroL); }
+      P(25,26+o,4,2,K.pelle); P(25,27+o,4,1,K.pelle2);
+      if(arma==="scudoT"){ P(0,14+o,11,19,"#2f9cf0"); P(1,33+o,9,1,"#1a6ac0"); P(0,14+o,11,1,"#9fe0ff"); P(0,15+o,1,17,"#9fe0ff"); P(10,15+o,1,18,"#1a6ac0"); P(1,32+o,9,1,"#1a6ac0"); P(5,16+o,1,15,K.oro); P(2,22+o,7,2,K.oro); P(4,20+o,3,6,K.oro); P(5,22+o,1,2,"#fff4d6"); P(1,15+o,1,1,K.accL); P(9,15+o,1,1,K.accL); P(1,31+o,1,1,K.accL); P(9,31+o,1,1,K.accL); P(2,16+o,1,14,"#5ab8ff"); }
+      else { P(1,18+o,9,10,"#2f9cf0"); P(2,28+o,7,2,"#2f9cf0"); P(3,30+o,5,1,"#2f9cf0"); P(4,31+o,3,1,"#1a6ac0"); P(5,32+o,1,1,"#1a6ac0"); P(1,18+o,9,1,"#9fe0ff"); P(1,19+o,1,8,"#9fe0ff"); P(9,19+o,1,9,"#1a6ac0"); P(8,28+o,1,2,"#1a6ac0"); P(2,29+o,6,1,"#1a6ac0"); P(3,20+o,1,6,"#5ab8ff");
+        P(5,20+o,1,9,K.oro); P(3,23+o,5,2,K.oro); P(4,22+o,3,4,K.oro); P(5,23+o,1,2,"#fff4d6"); P(2,20+o,1,1,K.accL); P(8,20+o,1,1,K.accL); P(2,26+o,1,1,K.accL); P(8,26+o,1,1,K.accL); }
+    } else if(id==="nano"){ const tun=co||"#28c070";
+      P(11,29,4,3,"#6a4a2a"); P(17,29,4,3,"#6a4a2a"); P(9,31,6,5,K.cuoioS); P(17,31,6,5,K.cuoioS); P(9,31,6,1,K.cuoio); P(17,31,6,1,K.cuoio); P(9,34,3,2,K.accM); P(20,34,3,2,K.accM); P(9,34,3,1,K.accL); P(20,34,3,1,K.accL);
+      P(8,19+o,16,10-o,tun); luce(9,20+o,1,8); ombra(21,19+o,3,10-o); P(8,26+o,16,2,K.cuoio); P(8,26+o,16,1,K.cuoioL);
+      P(5,19+o,3,7,tun); P(24,19+o,3,7,tun); ombra(24,19+o,3,7,.2); luce(5,19+o,1,5); P(5,24+o,3,2,K.cuoio); P(24,24+o,3,2,K.cuoio); P(5,26+o,3,3,K.pelle); P(24,26+o,3,3,K.pelle); P(5,28+o,3,1,K.pelle2); P(24,28+o,3,1,K.pelle2);
+      P(10,9+o,12,8,K.pelle); P(21,10+o,1,6,K.pelle2); P(12,11+o,2,2,"#fff"); P(18,11+o,2,2,"#fff"); P(13,11+o,1,2,K.scuro); P(18,11+o,1,2,K.scuro); P(11,10+o,4,1,"#b85a00"); P(17,10+o,4,1,"#b85a00"); P(10,13+o,2,1,K.guancia); P(20,13+o,2,1,K.guancia);
+      P(9,15+o,14,6,"#ff8a1a"); P(10,21+o,12,3,"#ff8a1a"); P(12,24+o,8,2,"#ff8a1a"); P(14,26+o,4,2,"#ff8a1a"); P(10,15+o,12,1,"#ffc060"); P(9,16+o,1,5,"#ffc060"); P(13,17+o,1,7,"#e06a00"); P(16,18+o,1,9,"#e06a00"); P(19,17+o,1,6,"#e06a00");
+      P(10,21+o,2,7,"#e06a00"); P(20,21+o,2,7,"#e06a00"); P(10,26+o,2,1,K.oro); P(20,26+o,2,1,K.oro); P(10,23+o,2,1,"#ffc060"); P(20,23+o,2,1,"#ffc060");
+      P(15,12+o,3,4,K.pelle2); P(15,12+o,1,2,K.pelle); P(12,15+o,3,2,"#ffa840"); P(18,15+o,3,2,"#ffa840");
+      P(10,5+o,12,4,K.acc); P(9,7+o,14,3,K.acc); P(11,5+o,5,1,K.accL); P(10,6+o,2,2,K.accL); P(20,6+o,2,3,K.accM); P(22,7+o,1,3,K.accS); P(9,9+o,14,1,K.oro); P(9,9+o,4,1,K.oroL); P(15,3+o,2,6,K.oro); P(15,3+o,1,6,K.oroL);
+      P(6,5+o,3,3,"#fff4d6"); P(5,2+o,2,4,"#fff4d6"); P(4,0+o,2,3,"#fff4d6"); P(7,7+o,2,1,"#d8c8a0"); P(6,3+o,1,3,"#d8c8a0"); P(23,5+o,3,3,"#fff4d6"); P(25,2+o,2,4,"#fff4d6"); P(26,0+o,2,3,"#fff4d6"); P(23,7+o,2,1,"#d8c8a0"); P(26,3+o,1,3,"#d8c8a0");
+      if(arma==="martello"){ P(27,11+o,2,22,K.cuoio); P(27,11+o,1,22,K.cuoioL); P(22,4+o,10,8,K.accM); P(22,4+o,10,1,K.accL); P(22,5+o,1,6,K.accL); P(22,11+o,10,1,K.accS); P(24,4+o,1,8,K.accS); P(30,4+o,1,8,K.accS); P(26,7+o,3,2,K.oro); }
+      else if(arma==="accette"){ P(27,14+o,2,17,K.cuoio); P(27,14+o,1,17,K.cuoioL); P(29,12+o,3,7,K.acc); P(29,12+o,3,1,K.accL); P(31,14+o,1,3,K.accL); P(29,18+o,3,1,K.accS); P(3,14+o,2,17,K.cuoio); P(3,14+o,1,17,K.cuoioL); P(0,12+o,3,7,K.acc); P(0,12+o,3,1,K.accL); P(0,14+o,1,3,K.accL); P(0,18+o,3,1,K.accS); }
+      else if(arma==="piccone"){ P(27,9+o,2,24,K.cuoio); P(27,9+o,1,24,K.cuoioL); P(22,7+o,10,2,K.acc); P(22,7+o,10,1,K.accL); P(21,8+o,2,3,K.accM); P(20,10+o,1,2,K.accS); P(30,9+o,2,3,K.accM); P(31,11+o,1,2,K.accS); P(26,6+o,4,4,K.accM); }
+      else { P(27,9+o,2,24,K.cuoio); P(27,9+o,1,24,K.cuoioL); P(29,7+o,3,10,K.acc); P(29,7+o,3,1,K.accL); P(31,9+o,1,6,K.accL); P(29,16+o,3,1,K.accS); P(25,8+o,2,6,K.accM); P(25,8+o,2,1,K.acc); P(30,10+o,1,4,"#5ef8e4"); P(26,6+o,4,2,K.oro); }
+      P(24,26+o,4,2,K.pelle); if(arma==="accette") P(4,26+o,4,2,K.pelle);
+      P(14,25+o,4,4,K.oro); P(15,26+o,2,2,K.oroS); P(14,25+o,4,1,K.oroL);
+    } else if(id==="esploratrice"){ const tun=co||"#3ae088", man="#0e9a70";
+      P(12,27,3,5,"#9a6030"); P(17,27,3,5,"#9a6030"); P(12,27,1,5,"#b87840"); P(17,27,1,5,"#b87840"); P(11,31,4,5,K.cuoioS); P(17,31,4,5,K.cuoioS); P(11,31,4,1,K.cuoioL); P(17,31,4,1,K.cuoioL); P(11,35,5,1,"#2a120c"); P(17,35,5,1,"#2a120c");
+      P(8,16+o,16,13,man); P(8,29+o,3,2,man); P(13,29+o,2,1,man); P(21,29+o,3,2,man); ombra(22,17+o,2,13); luce(8,17+o,1,10,.25);
+      P(11,17+o,10,10,tun); luce(12,18+o,1,8); ombra(19,17+o,2,10); P(15,18+o,2,6,"rgba(20,0,50,.25)"); P(15,19+o,2,1,"#fff4d6"); P(15,21+o,2,1,"#fff4d6"); P(15,23+o,2,1,"#fff4d6");
+      P(11,24+o,10,2,K.cuoio); P(11,24+o,10,1,K.cuoioL); P(15,24+o,2,2,K.oro); P(18,25+o,3,3,K.cuoioL); P(18,25+o,3,1,K.cuoio); P(19,26+o,1,1,K.oro); P(11,27+o,10,1,tun); ombra(11,27+o,10,1,.2);
+      P(8,18+o,3,7,tun); P(21,18+o,3,7,tun); ombra(21,18+o,3,7,.2); P(8,23+o,3,2,K.cuoio); P(21,23+o,3,2,K.cuoio); P(8,25+o,3,2,K.pelle); P(21,25+o,3,2,K.pelle);
+      P(13,15+o,6,2,K.pelle2); P(11,8+o,10,8,K.pelle); P(20,9+o,1,6,K.pelle2); P(11,15+o,10,1,K.pelle2);
+      P(12,10+o,3,1,"#8a2a0a"); P(17,10+o,3,1,"#8a2a0a"); P(12,11+o,3,2,"#fff"); P(17,11+o,3,2,"#fff"); P(13,11+o,2,2,"#1f9a50"); P(17,11+o,2,2,"#1f9a50"); P(14,11+o,1,2,K.scuro); P(17,11+o,1,2,K.scuro); P(13,11+o,1,1,"#fff"); P(18,11+o,1,1,"#fff");
+      P(11,13+o,2,1,K.guancia); P(19,13+o,2,1,K.guancia); P(13,13+o,1,1,"#e89a70"); P(18,13+o,1,1,"#e89a70"); P(15,14+o,2,1,"#d0484a"); P(15,12+o,1,2,K.pelle2);
+      P(10,6+o,12,3,"#e8401a"); P(11,8+o,4,2,"#e8401a"); P(18,8+o,3,1,"#e8401a"); P(12,6+o,4,1,"#ff7a4a"); P(20,9+o,2,10,"#e8401a"); P(20,12+o,2,1,"#b82a0a"); P(20,15+o,2,1,"#b82a0a"); P(20,18+o,2,1,K.oro); P(21,10+o,1,8,"#ff7a4a");
+      P(9,4+o,14,3,man); P(11,3+o,10,1,man); P(14,2+o,4,1,man); P(8,6+o,2,9,man); P(22,6+o,2,5,"#0a7a58"); P(10,4+o,6,1,"#3ac898"); P(8,7+o,1,7,"#3ac898"); P(9,7+o,1,1,"#0a7a58");
+      if(arma!=="pugnali"){ P(24,9+o,3,10,K.cuoio); P(24,9+o,1,10,K.cuoioL); P(24,12+o,3,1,K.oro); P(24,5+o,1,4,"#fff4d6"); P(26,4+o,1,5,"#fff4d6"); P(24,4+o,1,2,"#ff4a5a"); P(26,3+o,1,2,"#5ef8e4"); P(25,6+o,1,3,"#fff4d6"); P(25,5+o,1,1,K.oro); }
+      if(arma==="arcoL"){ P(4,2+o,2,6,K.cuoio); P(2,7+o,2,20,K.cuoio); P(4,26+o,2,6,K.cuoio); P(2,7+o,1,20,K.cuoioL); P(6,1+o,1,2,K.cuoio); P(6,31+o,1,2,K.cuoio); P(6,3+o,1,28,"#ffffff"); P(2,15+o,2,4,K.oro); P(2,15+o,1,4,K.oroL); }
+      else if(arma==="balestra"){ P(1,19+o,10,2,K.cuoio); P(1,19+o,10,1,K.cuoioL); P(1,13+o,2,14,K.accM); P(1,13+o,1,14,K.acc); P(0,12+o,2,2,K.accS); P(0,26+o,2,2,K.accS); P(3,14+o,1,12,"#ffffff"); P(4,18+o,7,1,K.accL); P(10,17+o,2,3,K.oro); }
+      else if(arma==="pugnali"){ P(9,27+o,1,7,K.accL); P(8,27+o,1,6,K.accM); P(7,26+o,4,1,K.oro); P(22,27+o,1,7,K.accL); P(23,27+o,1,6,K.accM); P(21,26+o,4,1,K.oro); P(22,2+o,2,5,"#ff7ac0"); P(23,1+o,1,2,"#ffb0d8"); }
+      else { P(4,8+o,2,4,K.cuoioL); P(3,11+o,2,12,K.cuoioL); P(4,22+o,2,4,K.cuoioL); P(3,11+o,1,12,"#e0a060"); P(6,7+o,1,2,K.cuoioL); P(6,25+o,1,2,K.cuoioL); P(3,15+o,2,4,K.cuoioS); P(6,9+o,1,16,"#ffffff"); }
+      if(arma!=="pugnali"){ P(22,2+o,2,5,"#ff7ac0"); P(23,1+o,1,2,"#ffb0d8"); }
+    } else { const tun=co||"#a040f8", c=(OGG[arma]&&OGG[arma].c)||"#5ef8e4";
+      P(9,18+o,14,13-o,tun); P(8,26,16,8,tun); P(7,31,18,4,tun); luce(10,19+o,1,14-o); luce(8,27,1,6,.25); ombra(20,18+o,3,16-o); ombra(22,26,2,8); P(7,34,18,2,K.oro); P(7,35,18,1,K.oroS); P(7,34,6,1,K.oroL);
+      P(12,29,1,1,K.oro); P(17,31,1,1,"#5ef8e4"); P(14,32,1,1,"#fff"); P(19,28,1,1,"#fff4a0"); P(11,32,1,1,"#ff7ac0");
+      P(9,24+o,14,2,"#ff7ac0"); P(9,24+o,14,1,"#ffb0d8"); P(20,24+o,3,2,"#d04a98");
+      P(5,18+o,5,8,tun); P(22,18+o,5,8,tun); ombra(5,18+o,5,8,.12); ombra(22,18+o,5,8,.25); luce(5,18+o,1,6,.3); P(5,25+o,5,1,K.oro); P(22,25+o,5,1,K.oro); P(6,26+o,3,2,K.pelle); P(23,26+o,3,2,K.pelle);
+      P(11,10+o,10,6,K.pelle); P(20,11+o,1,5,K.pelle2); P(12,12+o,2,2,"#fff"); P(18,12+o,2,2,"#fff"); P(13,12+o,1,2,"#5a14b0"); P(18,12+o,1,2,"#5a14b0"); P(11,11+o,4,1,"#f4f4ff"); P(17,11+o,4,1,"#f4f4ff"); P(15,13+o,2,2,K.pelle2); P(11,14+o,2,1,K.guancia); P(19,14+o,2,1,K.guancia);
+      P(10,15+o,12,5,"#ffffff"); P(11,20+o,10,4,"#ffffff"); P(12,24+o,8,3,"#f0f0ff"); P(14,27+o,4,2,"#e0e4ff"); P(15,29+o,2,1,"#e0e4ff"); P(13,17+o,1,8,"#d0d8f8"); P(17,18+o,1,9,"#d0d8f8"); P(20,16+o,1,6,"#d0d8f8"); P(12,15+o,3,1,"#e0e4ff"); P(17,15+o,3,1,"#e0e4ff"); P(15,16+o,2,1,"#c05a4a");
+      P(6,8+o,20,2,"#5a14b0"); P(6,8+o,20,1,"#7a2ae0"); P(10,5+o,12,3,tun); P(12,2+o,9,3,tun); P(15,0+o,6,2,tun); P(20,0+o,3,1,tun); P(22,1+o,2,2,tun); ombra(19,2+o,3,6,.25); ombra(22,1+o,2,2,.3); luce(11,5+o,2,3); luce(13,2+o,2,3); luce(16,0+o,2,2);
+      P(10,7+o,12,1,"#ff7ac0"); P(15,4+o,2,2,K.oro); P(14,5+o,4,1,K.oro); P(16,3+o,1,4,K.oro); P(19,3+o,1,2,"#fff4a0");
+      P(2,6+o,2,29-o,K.cuoio); P(2,6+o,1,29-o,K.cuoioL); P(1,4+o,1,3,K.cuoio); P(4,4+o,1,3,K.cuoio); P(1,0+o,4,4,c); P(0,1+o,6,2,c); P(1,1+o,2,1,"#ffffff"); P(4,3+o,1,1,"rgba(20,0,50,.3)"); P(6,0+o,1,1,c); P(0,4+o,1,1,c); P(2,14+o,2,1,K.oro); P(5,26+o,4,2,K.pelle);
+    } });
+}
+function mostro32(t,f){ const K=C32, o=f?-1:0;
+  const s=tela32(32,32,(P)=>{
+    if(t===0){ P(10,28,5,3,K.cuoioS); P(17,28,5,3,K.cuoioS); P(10,28,5,1,K.cuoio); P(17,28,5,1,K.cuoio); P(11,24,3,4,"#2a8a3a"); P(18,24,3,4,"#2a8a3a");
+      P(10,16+o,12,9,"#8a3ad0"); P(11,17+o,1,7,"#c080ff"); P(19,16+o,3,9,"#6a20b0"); P(10,22+o,12,2,K.cuoioS); P(15,22+o,2,2,"#fff4d6"); P(10,25+o,2,1,"#8a3ad0"); P(14,25+o,3,1,"#8a3ad0"); P(19,25+o,2,1,"#6a20b0"); P(13,18+o,2,2,"#6a20b0");
+      P(7,16+o,3,7,"#58d048"); P(22,16+o,3,7,"#48b838"); P(7,23+o,3,2,"#58d048"); P(22,23+o,3,2,"#58d048");
+      P(4,8+o,5,4,"#58d048"); P(2,6+o,3,3,"#58d048"); P(1,5+o,2,2,"#58d048"); P(5,9+o,3,2,"#ff9ab0"); P(23,8+o,5,4,"#58d048"); P(27,6+o,3,3,"#58d048"); P(29,5+o,2,2,"#58d048"); P(24,9+o,3,2,"#ff9ab0");
+      P(9,5+o,14,11,"#58d048"); P(10,5+o,10,1,"#98f078"); P(9,6+o,1,6,"#98f078"); P(21,7+o,2,9,"#48b838"); P(11,4+o,10,1,"#58d048");
+      P(11,8+o,4,1,"#2a8a3a"); P(17,8+o,4,1,"#2a8a3a"); P(11,9+o,4,4,"#fff040"); P(17,9+o,4,4,"#fff040"); P(13,9+o,1,4,"#a01010"); P(18,9+o,1,4,"#a01010"); P(11,9+o,1,1,"#fff"); P(20,9+o,1,1,"#fff");
+      P(15,12+o,2,2,"#48b838"); P(12,14+o,8,1,"#1a4a1a"); P(11,13+o,1,1,"#1a4a1a"); P(20,13+o,1,1,"#1a4a1a"); P(13,14+o,1,1,"#fff"); P(16,14+o,1,1,"#fff"); P(18,14+o,1,1,"#fff");
+      P(25,11+o,2,12,K.acc); P(25,11+o,1,12,K.accL); P(25,10+o,1,1,K.accL); P(23,23+o,6,1,K.oro); P(25,24+o,2,2,K.cuoio);
+    } else if(t===1){ const h=f?15:18, y=31-h; P(5,y+3,22,h-3,"#ff5ab0"); P(7,y+1,18,2,"#ff5ab0"); P(10,y,12,1,"#ff8ad0"); P(3,27,26,4,"#ff5ab0"); P(2,28,1,2,"#ff5ab0"); P(29,28,1,2,"#ff5ab0"); P(3,30,26,1,"#c01a78");
+      P(22,y+4,4,h-8,"#e03a98"); P(5,28,24,2,"#e03a98"); P(8,y+3,5,3,"#ffd0e8"); P(7,y+7,2,4,"#ffd0e8"); P(9,y+4,2,1,"#fff");
+      P(10,y+8,4,4,"#fff"); P(18,y+8,4,4,"#fff"); P(12,y+9,2,3,K.scuro); P(20,y+9,2,3,K.scuro); P(10,y+8,1,1,"#ffd0e8"); P(12,y+9,1,1,"#fff"); P(20,y+9,1,1,"#fff");
+      P(14,Math.min(28,y+13),4,1,"#801050"); P(13,Math.min(27,y+12),1,1,"#801050"); P(18,Math.min(27,y+12),1,1,"#801050"); P(24,y+2,2,2,"#ff8ad0"); P(6,25,2,2,"#ff8ad0"); P(27,25,1,2,"#ffd0e8"); P(15,y+4,3,2,"#ff8ad0");
+    } else if(t===2||t===4){ const sc=t===4?"#ff7ac0":"#20c8b8", sc2=t===4?"#c03a88":"#108a80";
+      P(11,29,4,2,K.osso); P(17,29,4,2,K.osso); P(12,22,2,7,K.osso); P(18,22,2,7,K.osso); P(11,25,4,1,K.ossoS); P(17,25,4,1,K.ossoS); P(11,20+o,10,3,K.osso); P(15,21+o,2,2,"#3a2a4a"); P(11,22+o,10,1,K.ossoS);
+      P(10,13+o,12,7,K.osso); P(15,13+o,2,8,K.ossoS); P(11,15+o,4,1,"#3a2a4a"); P(17,15+o,4,1,"#3a2a4a"); P(11,17+o,4,1,"#3a2a4a"); P(17,17+o,4,1,"#3a2a4a"); P(12,19+o,3,1,"#3a2a4a"); P(17,19+o,3,1,"#3a2a4a"); P(21,14+o,1,6,K.ossoS);
+      P(6,12+o,4,2,K.osso); P(22,12+o,4,2,K.osso); P(7,13+o,2,9,K.osso); P(7,17+o,2,1,K.ossoS); P(6,22+o,3,2,K.osso); P(23,13+o,2,9,K.ossoS); P(23,17+o,2,1,K.osso); P(23,22+o,3,2,K.osso);
+      P(10,12+o,12,2,sc); P(10,12+o,12,1,"rgba(255,255,255,.3)"); P(21,13+o,3,6,sc2); P(22,19+o,2,2,sc2);
+      P(10,2+o,12,9,"#fffbe8"); P(11,1+o,10,1,"#fffbe8"); P(12,11+o,8,2,"#e8e0c8"); P(11,2+o,5,1,"#fff"); P(20,3+o,2,8,K.ossoS); P(18,2+o,1,3,K.ossoS); P(19,4+o,1,1,K.ossoS);
+      P(12,5+o,3,3,K.scuro); P(17,5+o,3,3,K.scuro); P(13,6+o,1,1,"#5ef8e4"); P(18,6+o,1,1,"#5ef8e4"); P(15,8+o,2,2,"#3a2a4a"); P(13,10+o,1,2,K.scuro); P(15,10+o,1,2,K.scuro); P(17,10+o,1,2,K.scuro); P(19,10+o,1,1,K.scuro);
+      if(t===2){ P(25,5+o,2,17,"#e0a060"); P(27,6+o,1,16,"#b06a30"); P(25,4+o,1,1,"#f0c080"); P(26,10+o,1,2,"#b06a30"); P(23,22+o,7,1,K.cuoio); P(25,23+o,2,3,K.cuoioS);
+        P(1,14+o,7,9,K.cuoio); P(1,14+o,7,1,K.cuoioL); P(1,15+o,1,8,K.cuoioL); P(7,15+o,1,8,K.cuoioS); P(3,17+o,3,3,K.accM); P(3,17+o,3,1,K.accL); P(5,21+o,1,2,K.cuoioS); P(2,23+o,5,1,K.cuoioS); }
+      else { P(2,7+o,2,4,"#d08a3a"); P(1,10+o,2,13,"#d08a3a"); P(2,22+o,2,4,"#d08a3a"); P(1,10+o,1,13,"#f0b060"); P(4,7+o,1,19,"#ffffff"); P(5,16+o,5,1,K.accL); P(9,15+o,1,3,K.acc);
+        P(24,6+o,3,8,K.cuoio); P(24,6+o,1,8,K.cuoioL); P(24,3+o,1,3,"#fff4d6"); P(26,2+o,1,4,"#fff4d6"); P(24,2+o,1,1,"#ff4a5a"); P(26,1+o,1,1,"#5ef8e4"); }
+    } else if(t===3){ if(f){ P(3,14,9,5,"#5a20b0"); P(1,18,4,5,"#5a20b0"); P(20,14,9,5,"#5a20b0"); P(27,18,4,5,"#5a20b0"); P(5,19,2,3,"#5a20b0"); P(9,19,2,2,"#5a20b0"); P(21,19,2,2,"#5a20b0"); P(25,19,2,3,"#5a20b0"); P(3,14,9,1,"#8a50e0"); P(20,14,9,1,"#8a50e0"); P(6,15,1,5,"#42108a"); P(25,15,1,5,"#42108a"); }
+      else { P(2,8,10,5,"#5a20b0"); P(0,6,4,4,"#5a20b0"); P(20,8,10,5,"#5a20b0"); P(28,6,4,4,"#5a20b0"); P(3,13,2,2,"#5a20b0"); P(7,13,2,3,"#5a20b0"); P(22,13,2,3,"#5a20b0"); P(27,13,2,2,"#5a20b0"); P(1,7,10,1,"#8a50e0"); P(21,7,10,1,"#8a50e0"); P(5,8,1,6,"#42108a"); P(26,8,1,6,"#42108a"); }
+      P(12,12,8,10,"#7a3ad0"); P(14,15,4,6,"#9a5af0"); P(19,13,1,8,"#5a20b0"); P(13,22,2,2,"#5a20b0"); P(17,22,2,2,"#5a20b0");
+      P(11,2,3,5,"#9a5af0"); P(18,2,3,5,"#9a5af0"); P(12,3,1,3,"#ff9ab0"); P(19,3,1,3,"#ff9ab0"); P(11,6,10,7,"#9a5af0"); P(12,6,6,1,"#c08aff"); P(20,7,1,5,"#7a3ad0");
+      P(12,8,3,3,"#ffe040"); P(17,8,3,3,"#ffe040"); P(13,9,1,2,K.scuro); P(18,9,1,2,K.scuro); P(12,8,1,1,"#fff"); P(17,8,1,1,"#fff"); P(15,10,2,1,"#ff9ab0"); P(14,11,4,1,"#3a0f33"); P(14,12,1,2,"#fff"); P(17,12,1,2,"#fff");
+    } else { P(8,26,6,6,"#5a6aa8"); P(18,26,6,6,"#5a6aa8"); P(7,30,8,2,"#7a8ac0"); P(17,30,8,2,"#7a8ac0"); P(7,30,8,1,"#9aaae0"); P(17,30,8,1,"#9aaae0");
+      P(6,11,20,16,"#8a9ad0"); P(6,11,20,1,"#c0d0ff"); P(6,12,1,14,"#c0d0ff"); P(22,12,4,15,"#5a6aa8"); P(6,26,20,1,"#5a6aa8"); P(10,14,1,5,"#3a4a88"); P(11,18,3,1,"#3a4a88"); P(19,19,1,5,"#3a4a88"); P(8,22,3,1,"#3a4a88");
+      P(12,15,2,7,"#5ef8e4"); P(15,17,4,2,"#5ef8e4"); P(18,21,2,4,"#ff7ac0"); P(14,22,3,1,"#5ef8e4"); P(12,15,1,3,"#d0fffa"); P(6,11,5,2,"#28c070"); P(8,13,2,3,"#28c070"); P(22,11,3,1,"#78f0a8"); P(7,12,2,1,"#78f0a8");
+      P(1,11,5,14,"#7a8ac0"); P(26,11,5,14,"#6a7ab0"); P(0,9,7,4,"#9aaae0"); P(25,9,7,4,"#9aaae0"); P(0,9,7,1,"#d0e0ff"); P(25,9,7,1,"#d0e0ff"); P(1,13,1,10,"#9aaae0"); P(3,16,2,1,"#3a4a88"); P(28,18,2,1,"#3a4a88");
+      P(0,24+o,7,6,"#9aaae0"); P(25,24+o,7,6,"#9aaae0"); P(0,24+o,7,1,"#d0e0ff"); P(25,24+o,7,1,"#d0e0ff"); P(1,28+o,5,1,"#5a6aa8"); P(26,28+o,5,1,"#5a6aa8"); P(2,26+o,1,2,"#5a6aa8"); P(4,26+o,1,2,"#5a6aa8"); P(27,26+o,1,2,"#5a6aa8"); P(29,26+o,1,2,"#5a6aa8");
+      P(10,1+o,12,10,"#9aaae0"); P(10,1+o,12,1,"#d0e0ff"); P(10,2+o,1,8,"#d0e0ff"); P(20,2+o,2,9,"#7a8ac0"); P(10,4+o,12,2,"#5a6aa8"); P(12,6+o,3,2,"#5ef8e4"); P(17,6+o,3,2,"#5ef8e4"); P(13,6+o,1,1,"#fff"); P(18,6+o,1,1,"#fff");
+      P(13,9+o,6,1,"#3a4a88"); P(14,9+o,1,1,"#c0d0ff"); P(17,9+o,1,1,"#c0d0ff"); P(15,0+o,2,2,"#ffd84a"); P(11,2+o,2,1,"#28c070"); }
+  });
+  if(t!==5) return s; const g=epx(s); g.nativo=true; return g;       // il boss è grande il doppio: lo raddoppio con i bordi morbidi
+}
+function oggetto32(q,v){ const K=C32;
+  if(q==="framm") return tela32(32,32,(P)=>{ const k=[["#3af0e0","#d0fffa","#0a9aa8"],["#ff5ab0","#ffd0e8","#c01a78"],["#ffd020","#fff8c0","#e08800"]][v];
+    P(14,5,4,2,k[1]); P(12,7,8,2,k[0]); P(10,9,12,3,k[0]); P(8,12,16,4,k[0]); P(10,16,12,3,k[2]); P(12,19,8,2,k[2]); P(14,21,4,2,k[2]);
+    P(12,9,4,5,k[1]); P(10,12,2,3,k[1]); P(18,12,6,4,k[2]); P(16,9,2,7,"rgba(255,255,255,.3)"); P(13,8,2,2,"#fff"); P(11,12,1,2,"#fff"); P(15,16,2,5,"rgba(255,255,255,.2)"); P(20,10,2,2,k[0]); });
+  if(q==="pozione") return tela32(32,32,(P)=>{ P(14,5,4,3,"#d08a3a"); P(14,5,4,1,"#f0b060"); P(12,8,8,1,K.accM); P(13,9,6,3,K.acc); P(13,9,1,3,"#fff"); P(11,12,10,1,K.acc);
+    P(9,13,14,13,"#ff3b6a"); P(10,26,12,1,"#c01a48"); P(9,13,1,1,"#ff7a9a"); P(10,13,12,2,"#ff7a9a"); P(10,15,2,8,"#ffd0e0"); P(12,15,3,2,"#ffd0e0"); P(20,15,2,10,"#c01a48"); P(11,25,10,1,"#c01a48");
+    P(14,18,2,2,"#fff"); P(17,18,2,2,"#fff"); P(14,20,5,2,"#fff"); P(15,22,3,1,"#fff"); P(16,23,1,1,"#fff"); P(18,14,1,1,"#ffd0e0"); P(13,23,1,1,"#ffd0e0"); });
+  if(q==="forziere") return tela32(32,32,(P)=>{ P(5,14,22,13,"#c07a2a"); P(5,9,22,6,"#e8a850"); P(7,8,18,1,"#e8a850"); P(5,9,22,1,"#ffd890"); P(23,15,4,12,"#8a4a1c"); P(5,26,22,1,"#8a4a1c"); P(13,17,1,9,"#8a4a1c"); P(19,17,1,9,"#8a4a1c"); P(6,18,6,1,"#d89040"); P(15,20,3,1,"#d89040"); P(11,10,1,4,"#c88838"); P(18,10,1,4,"#c88838");
+    P(8,8,2,19,K.oro); P(22,8,2,19,K.oro); P(8,8,1,19,K.oroL); P(22,8,1,19,K.oroL); P(5,14,22,2,K.oro); P(5,15,22,1,K.oroS); P(5,14,3,1,K.oroL);
+    P(14,13,4,6,K.oro); P(14,13,4,1,K.oroL); P(15,15,2,2,K.cuoioS); P(14,18,4,1,K.oroS); P(6,10,1,1,K.oroL); P(25,10,1,1,K.oroL); P(6,24,1,1,K.oroL); P(25,24,1,1,K.oroS); });
+  if(q==="pergamena") return tela32(32,32,(P)=>{ P(8,10,16,13,"#fff4d6"); P(22,11,2,11,"#f0dcb0"); P(6,8,20,4,"#f0d8a0"); P(6,8,20,1,"#fff8e0"); P(6,11,20,1,"#d0a860"); P(5,9,1,2,"#d0a860"); P(26,9,1,2,"#d0a860"); P(6,21,20,4,"#f0d8a0"); P(6,21,20,1,"#fff8e0"); P(6,24,20,1,"#d0a860"); P(5,22,1,2,"#d0a860"); P(26,22,1,2,"#d0a860");
+    P(10,13,12,1,"#a8672a"); P(10,15,10,1,"#a8672a"); P(10,17,12,1,"#a8672a"); P(10,19,7,1,"#a8672a"); P(19,17,4,4,"#ff3b4a"); P(20,18,1,1,"#ff9ab0"); P(20,21,1,4,"#c81a3a"); P(22,21,1,3,"#c81a3a"); });
+  if(q==="fontana") return tela32(32,32,(P)=>{ const piena=v; P(8,26,16,4,"#9080d8"); P(8,26,16,1,"#b8a8f0"); P(6,29,20,2,"#7a68c8"); P(6,29,20,1,"#9080d8");
+    P(4,15,24,11,"#d8c8ff"); P(3,14,26,2,"#ffffff"); P(3,15,26,1,"#e8dcff"); P(24,16,4,10,"#a890e8"); P(4,25,24,1,"#a890e8"); P(10,21,2,3,"#a890e8"); P(15,21,2,3,"#a890e8"); P(20,21,2,3,"#a890e8"); P(5,17,1,7,"#ffffff");
+    P(6,16,20,4,piena?"#20c8f8":"#5a5080"); P(7,16,8,1,piena?"#b8f4ff":"#6a6090"); P(6,19,20,1,piena?"#0a90c8":"#4a4070");
+    if(piena){ P(15,6,2,10,"#b8f4ff"); P(14,4,4,2,"#e8ffff"); P(12,6,2,4,"#b8f4ff"); P(18,6,2,4,"#b8f4ff"); P(10,9,2,6,"#b8f4ff"); P(20,9,2,6,"#b8f4ff"); P(15,6,1,10,"#e8ffff"); P(9,14,1,2,"#e8ffff"); P(22,14,1,2,"#e8ffff"); P(13,3,1,1,"#e8ffff"); P(19,4,1,1,"#e8ffff"); } });
+  if(q==="trappola") { const c=tavola(32,32), g=c.getContext("2d"), P=(x,y,a,b,col)=>R(g,x,y,a,b,col); P(4,4,24,24,"rgba(30,8,40,.55)"); P(4,4,24,2,"#ff4a5a"); P(4,26,24,2,"#ff4a5a"); P(4,4,2,24,"#ff4a5a"); P(26,4,2,24,"#ff4a5a"); P(4,4,24,1,"#ff9aa4");
+    for(const [x,y] of [[7,6],[15,6],[22,8],[10,16],[18,16]]){ P(x-1,y+10,6,1,"#3a1040"); P(x,y+4,4,6,K.accM); P(x+1,y+1,2,4,K.acc); P(x+1,y,1,2,"#fff"); P(x,y+4,1,6,K.accL); P(x+3,y+5,1,5,K.accS); } c.nativo=true; return c; }
+  return tela32(32,44,(P)=>{ P(2,8,6,36,"#e8dcff"); P(24,8,6,36,"#e8dcff"); P(2,8,2,36,"#ffffff"); P(24,8,2,36,"#ffffff"); P(6,8,2,36,"#c0acf0"); P(28,8,2,36,"#a890e8"); for(const y of [16,26,36]){ P(2,y,6,1,"#a890e8"); P(24,y,6,1,"#a890e8"); }
+    P(4,2,24,6,"#fff4d6"); P(8,0,16,2,"#ffd84a"); P(8,0,6,1,"#fff4a0"); P(4,7,24,1,"#d8c090"); P(4,2,24,1,"#ffffff"); P(14,1,4,5,"#ff7ac0"); P(15,2,2,2,"#fff"); P(10,3,2,2,"#d8c090"); P(20,3,2,2,"#d8c090");
+    P(8,8,16,36,"#2a1466"); P(10,12,12,32,"#5a30b8"); P(12,18,8,26,"#8a50e0"); P(14,24,4,20,"#b080ff"); P(15,30,2,14,"#e0c8ff");
+    P(2,18,2,10,"#28c070"); P(4,24,2,6,"#28c070"); P(28,14,2,12,"#28c070"); P(26,20,2,4,"#78f0a8"); P(2,17,2,2,"#ff7ac0"); P(28,12,2,2,"#ffd84a"); P(5,29,1,2,"#78f0a8"); P(3,22,1,2,"#78f0a8"); });
+}
+
 function disegnaEroe(id,f,eq){
   const c=tavola(16,18), g=c.getContext("2d"), o=(f?-1:0)+2, P="#ffd8b0", P2="#f0a880", O="#3a1f3a";
   g.translate(0,0);
@@ -774,9 +919,10 @@ function variante(g,id,o,eq){ const a=eq.arma, co=OGG[eq.corpo]&&OGG[eq.corpo].c
     else if(a==="balestra"){ R(g,1,8+o,4,1,"#8a4a1c"); R(g,2,6+o,1,5,"#d08a3a"); R(g,1,6+o,3,1,"#dfe8ff"); R(g,0,7+o,1,2,"#dfe8ff"); R(g,4,8+o,1,1,"#ffffff"); }
     else { g.clearRect(12,2+o,2,7); R(g,3,9+o,1,4,"#dfe8ff"); R(g,3,8+o,1,1,"#ffffff"); R(g,3,13+o,1,1,"#8a4a1c"); R(g,12,9+o,1,4,"#dfe8ff"); R(g,12,8+o,1,1,"#ffffff"); R(g,12,13+o,1,1,"#8a4a1c"); } }
   if(id==="stregone"){ const c=(OGG[a]&&OGG[a].c)||"#5ef8e4"; R(g,1,1+o,3,3,c); R(g,2,0+o,1,1,c); R(g,2,2+o,1,1,"#ffffff"); R(g,0,2+o,1,1,c); } }
-const SPR={}; for(const c of CLASSI) SPR[c.id]=[disegnaEroe(c.id,0),disegnaEroe(c.id,1)];
+const SPR16={}; for(const c of CLASSI) SPR16[c.id]=[disegnaEroe(c.id,0),disegnaEroe(c.id,1)];
+const SPR={}; for(const c of CLASSI) SPR[c.id]=[eroe32(c.id,0),eroe32(c.id,1)];
 const SPR_EQ={};
-function sprEroe(id,eq){ if(!eq) return SPR[id]; const k=id+"|"+eq.arma+"|"+eq.corpo; if(!SPR_EQ[k]) SPR_EQ[k]=[disegnaEroe(id,0,eq),disegnaEroe(id,1,eq)]; return SPR_EQ[k]; }
+function sprEroe(id,eq){ if(!eq) return SPR[id]; const k=id+"|"+eq.arma+"|"+eq.corpo; if(!SPR_EQ[k]) SPR_EQ[k]=[eroe32(id,0,eq),eroe32(id,1,eq)]; return SPR_EQ[k]; }
 function disegnaNpc(q){ const c=tavola(16,18), g=c.getContext("2d");
   if(q==="archivista"){ R(g,4,9,9,8,"#5a6a9a"); R(g,4,9,9,1,"#8a9aca"); R(g,10,10,3,7,"#3a4a7a"); R(g,4,16,9,1,"#ffd84a"); R(g,6,4,5,4,"#ffd8b0"); R(g,7,6,1,1,"#3a1f3a"); R(g,9,6,1,1,"#3a1f3a"); R(g,5,3,7,2,"#e8e8f8"); R(g,5,4,1,4,"#e8e8f8"); R(g,11,4,1,4,"#e8e8f8"); R(g,6,8,5,5,"#ffffff"); R(g,7,13,3,1,"#e0e8ff"); R(g,2,10,3,4,"#a8672a"); R(g,2,10,3,1,"#fff4d6"); R(g,13,9,1,3,"#ffd8b0"); }
   else { R(g,5,9,7,8,"#ffffff"); R(g,4,14,9,3,"#e8f0ff"); R(g,5,9,7,1,"#b8f4ff"); R(g,6,4,5,4,"#ffe0c8"); R(g,7,6,1,1,"#3a1f3a"); R(g,9,6,1,1,"#3a1f3a"); R(g,5,3,7,2,"#c8d4f8"); R(g,4,4,2,9,"#c8d4f8"); R(g,11,4,2,9,"#c8d4f8"); R(g,8,2,1,1,"#ffd84a"); R(g,7,11,3,1,"#5ef8e4"); }
@@ -787,7 +933,8 @@ function disegnaFrammento(col){ const c=tavola(16,16), g=c.getContext("2d");
   R(g,7,3,2,1,k[1]); R(g,6,4,4,1,k[0]); R(g,5,5,6,2,k[0]); R(g,4,7,8,2,k[0]); R(g,5,9,6,1,k[2]); R(g,6,10,4,1,k[2]); R(g,7,11,2,1,k[2]);
   R(g,6,5,2,2,k[1]); R(g,5,7,1,1,k[1]); R(g,9,7,3,2,k[2]); R(g,7,4,1,1,"#fff"); R(g,8,6,1,3,k[1]);
   return contorna(c,"#1a0f33"); }
-const FRAMM=[0,1,2].map(disegnaFrammento);
+const FRAMM16=[0,1,2].map(disegnaFrammento);
+const FRAMM=[0,1,2].map(v=>oggetto32("framm",v));
 function disegnaDado(n){ const c=tavola(14,14), g=c.getContext("2d");
   R(g,1,0,12,14,"#fff4d6"); R(g,0,1,14,12,"#fff4d6"); R(g,1,12,12,1,"#e0c890"); R(g,12,1,1,12,"#e0c890"); R(g,1,13,12,1,"#b89858"); R(g,13,1,1,12,"#b89858");
   const P={1:[[6,6]],2:[[3,3],[9,9]],3:[[3,3],[6,6],[9,9]],4:[[3,3],[9,3],[3,9],[9,9]],5:[[3,3],[9,3],[6,6],[3,9],[9,9]],6:[[3,2],[9,2],[3,6],[9,6],[3,10],[9,10]]}[n];
@@ -812,15 +959,16 @@ function disegnaMostro(t,f){ const c=tavola(16,16), g=c.getContext("2d"), o=f?-1
     R(g,13,3+o,1,7,"#e0a060"); R(g,14,4+o,1,5,"#b06a30"); R(g,12,10+o,3,1,"#8a4a1c"); R(g,2,8+o,2,4,"#8a4a1c"); R(g,2,8+o,2,1,"#d08a3a");
     if(t===4){ g.clearRect(12,1,4,11); g.clearRect(2,7,2,6); R(g,13,2+o,1,9,"#d08a3a"); R(g,14,3+o,1,7,"#d08a3a"); R(g,12,2+o,1,9,"#ffffff"); R(g,5,7+o,6,1,"#ff7ac0"); R(g,4,7+o,1,2,"#ff7ac0"); } }
   return contorna(c,"#1a0f33"); }
-const FORZIERE=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,3,6,10,8,"#c07a2a"); R(g,3,5,10,3,"#e8a850"); R(g,3,5,10,1,"#ffd890"); R(g,11,8,2,6,"#8a4a1c"); R(g,3,8,10,1,"#ffd84a"); R(g,3,13,10,1,"#8a4a1c"); R(g,4,6,1,8,"#ffd84a"); R(g,11,6,1,8,"#ffd84a"); R(g,7,7,2,4,"#ffd84a"); R(g,7,9,2,2,"#fff4d6"); return contorna(c,"#1a0f33"); })();
-const PERGAMENA=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,4,5,8,7,"#fff4d6"); R(g,3,4,10,2,"#f0d8a0"); R(g,3,11,10,2,"#f0d8a0"); R(g,3,4,1,2,"#d0a860"); R(g,12,11,1,2,"#d0a860"); R(g,5,7,6,1,"#a8672a"); R(g,5,9,4,1,"#a8672a"); R(g,10,9,2,2,"#ff3b4a"); return contorna(c,"#1a0f33"); })();
-const FONTANA=[1,0].map(piena=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,7,12,6,"#d8c8ff"); R(g,2,7,12,1,"#ffffff"); R(g,12,8,2,5,"#a890e8"); R(g,4,13,8,2,"#9080d8"); R(g,4,8,8,3,piena?"#20c8f8":"#5a5080"); if(piena){ R(g,5,8,3,1,"#b8f4ff"); R(g,7,3,2,5,"#b8f4ff"); R(g,6,2,4,1,"#e8ffff"); R(g,5,3,1,2,"#b8f4ff"); R(g,10,3,1,2,"#b8f4ff"); } return contorna(c,"#1a0f33"); });
-const PORTALE=(()=>{ const c=tavola(16,22), g=c.getContext("2d"); R(g,1,4,3,18,"#e8dcff"); R(g,12,4,3,18,"#e8dcff"); R(g,1,4,1,18,"#ffffff"); R(g,14,4,1,18,"#a890e8"); R(g,2,1,12,3,"#fff4d6"); R(g,4,0,8,1,"#ffd84a"); R(g,4,4,8,18,"#2a1466"); R(g,5,6,6,16,"#5a30b8"); R(g,6,9,4,13,"#8a50e0");
+const FORZIERE16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,3,6,10,8,"#c07a2a"); R(g,3,5,10,3,"#e8a850"); R(g,3,5,10,1,"#ffd890"); R(g,11,8,2,6,"#8a4a1c"); R(g,3,8,10,1,"#ffd84a"); R(g,3,13,10,1,"#8a4a1c"); R(g,4,6,1,8,"#ffd84a"); R(g,11,6,1,8,"#ffd84a"); R(g,7,7,2,4,"#ffd84a"); R(g,7,9,2,2,"#fff4d6"); return contorna(c,"#1a0f33"); })();
+const PERGAMENA16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,4,5,8,7,"#fff4d6"); R(g,3,4,10,2,"#f0d8a0"); R(g,3,11,10,2,"#f0d8a0"); R(g,3,4,1,2,"#d0a860"); R(g,12,11,1,2,"#d0a860"); R(g,5,7,6,1,"#a8672a"); R(g,5,9,4,1,"#a8672a"); R(g,10,9,2,2,"#ff3b4a"); return contorna(c,"#1a0f33"); })();
+const FONTANA16=[1,0].map(piena=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,7,12,6,"#d8c8ff"); R(g,2,7,12,1,"#ffffff"); R(g,12,8,2,5,"#a890e8"); R(g,4,13,8,2,"#9080d8"); R(g,4,8,8,3,piena?"#20c8f8":"#5a5080"); if(piena){ R(g,5,8,3,1,"#b8f4ff"); R(g,7,3,2,5,"#b8f4ff"); R(g,6,2,4,1,"#e8ffff"); R(g,5,3,1,2,"#b8f4ff"); R(g,10,3,1,2,"#b8f4ff"); } return contorna(c,"#1a0f33"); });
+const PORTALE16=(()=>{ const c=tavola(16,22), g=c.getContext("2d"); R(g,1,4,3,18,"#e8dcff"); R(g,12,4,3,18,"#e8dcff"); R(g,1,4,1,18,"#ffffff"); R(g,14,4,1,18,"#a890e8"); R(g,2,1,12,3,"#fff4d6"); R(g,4,0,8,1,"#ffd84a"); R(g,4,4,8,18,"#2a1466"); R(g,5,6,6,16,"#5a30b8"); R(g,6,9,4,13,"#8a50e0");
   R(g,1,9,1,5,"#28c070"); R(g,2,12,1,3,"#28c070"); R(g,14,7,1,6,"#28c070"); R(g,13,10,1,2,"#78f0a8"); R(g,7,2,2,1,"#ff7ac0"); return contorna(c,"#1a0f33"); })();
-const MSPR=[0,1,2,3,4,5].map(t=>[disegnaMostro(t,0),disegnaMostro(t,1)]);
-const TRAPPOLA=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,2,12,12,"rgba(30,8,40,.55)"); R(g,2,2,12,1,"#ff4a5a"); R(g,2,13,12,1,"#ff4a5a"); R(g,2,2,1,12,"#ff4a5a"); R(g,13,2,1,12,"#ff4a5a");
+const MSPR=[0,1,2,3,4,5].map(t=>[mostro32(t,0),mostro32(t,1)]);
+const TRAPPOLA=oggetto32("trappola"), POZIONE=oggetto32("pozione"), FORZIERE=oggetto32("forziere"), PERGAMENA=oggetto32("pergamena"), FONTANA=[oggetto32("fontana",1),oggetto32("fontana",0)], PORTALE=oggetto32("portale");
+const TRAPPOLA16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,2,12,12,"rgba(30,8,40,.55)"); R(g,2,2,12,1,"#ff4a5a"); R(g,2,13,12,1,"#ff4a5a"); R(g,2,2,1,12,"#ff4a5a"); R(g,13,2,1,12,"#ff4a5a");
   for(const [x,y] of [[4,4],[8,4],[11,5],[5,9],[9,9]]){ R(g,x,y,1,4,"#dfe8ff"); R(g,x+1,y+1,1,3,"#98a8d0"); R(g,x,y-1,1,1,"#ffffff"); } return c; })();
-const POZIONE=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,7,3,2,2,"#d08a3a"); R(g,7,5,2,2,"#dfe8ff"); R(g,5,7,6,6,"#ff3b6a"); R(g,6,6,4,1,"#dfe8ff"); R(g,6,13,4,1,"#c01a48"); R(g,5,7,6,2,"#ffd0e0"); R(g,6,9,1,2,"#ffd0e0"); R(g,9,10,2,2,"#c01a48"); R(g,7,9,2,2,"#ffffff"); return contorna(c,"#1a0f33"); })();
+const POZIONE16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,7,3,2,2,"#d08a3a"); R(g,7,5,2,2,"#dfe8ff"); R(g,5,7,6,6,"#ff3b6a"); R(g,6,6,4,1,"#dfe8ff"); R(g,6,13,4,1,"#c01a48"); R(g,5,7,6,2,"#ffd0e0"); R(g,6,9,1,2,"#ffd0e0"); R(g,9,10,2,2,"#c01a48"); R(g,7,9,2,2,"#ffffff"); return contorna(c,"#1a0f33"); })();
 function dadoLotta(colpo,difesa){ const c=tavola(12,12), g=c.getContext("2d"), base=!colpo?"#6a6088":difesa?"#2f9cf0":"#ff3b4a";
   R(g,1,0,10,12,base); R(g,0,1,12,10,base); R(g,1,11,10,1,"rgba(0,0,0,.3)"); R(g,11,1,1,10,"rgba(0,0,0,.3)");
   if(!colpo){ R(g,5,5,2,2,"#3a3058"); }
@@ -912,13 +1060,13 @@ function disegnaMappa(M){
 
 /* ---------- telecamera, zoom e disegno ---------- */
 const tela=$("tela"), G=tela.getContext("2d"); tela.width=704; tela.height=832; G.imageSmoothingEnabled=false;
-const ZOOM=[2,3,4,6,8]; let iZoom=+(memoria("vd_zoom")??2); if(!(iZoom>=0&&iZoom<ZOOM.length)) iZoom=2;
+const ZOOM=[2,4,6,8]; let iZoom=+(memoria("vd_zoom2")??1); if(!(iZoom>=0&&iZoom<ZOOM.length)) iZoom=1;
 const scala=()=>ZOOM[iZoom], visW=()=>tela.width/scala()/T, visH=()=>tela.height/scala()/T;
 const mini=tavola(48,48); let miniPronta=0, fondoHD=null, fondoHDdi=null, camOx=0, camOy=0;
 const cam={x:0,y:0}; let camLibera=false, meteRaggiungibili=null, bersagliMiei=[], modoAb=false;
 function limita(){ if(!MAPPA) return; cam.x=Math.max(0,Math.min(MAPPA.W-visW(),cam.x)); cam.y=Math.max(0,Math.min(MAPPA.H-visH(),cam.y)); }
 function centraSu(i,subito){ const p=Cliente.vista.pos[i]; if(!p) return; Cliente.vista.segui=i; camLibera=false; if(subito){ cam.x=p.x-visW()/2+.5; cam.y=p.y-visH()/2+.5; limita(); } }
-function zooma(d){ const n=Math.max(0,Math.min(ZOOM.length-1,iZoom+d)); if(n===iZoom) return; const cx=cam.x+visW()/2, cy=cam.y+visH()/2; iZoom=n; memoria("vd_zoom",String(n)); cam.x=cx-visW()/2; cam.y=cy-visH()/2; limita(); }
+function zooma(d){ const n=Math.max(0,Math.min(ZOOM.length-1,iZoom+d)); if(n===iZoom) return; const cx=cam.x+visW()/2, cy=cam.y+visH()/2; iZoom=n; memoria("vd_zoom2",String(n)); cam.x=cx-visW()/2; cam.y=cy-visH()/2; limita(); }
 /* Ingrandendo si passa alla grafica "fine": i disegni vengono raddoppiati con bordi arrotondati (algoritmo EPX),
    poi rifiniti con luci e ombre sui contorni; la mappa riceve venature e dettagli a mezzo pixel. */
 function epx(src){ const w=src.width, h=src.height, a=new Uint32Array(src.getContext("2d").getImageData(0,0,w,h).data.buffer), out=tavola(w*2,h*2), og=out.getContext("2d"), oi=og.createImageData(w*2,h*2), o=new Uint32Array(oi.data.buffer), W2=w*2;
@@ -933,7 +1081,7 @@ function rifinisci(cv){ const w=cv.width, h=cv.height, g=cv.getContext("2d"), im
   g.putImageData(im,0,0); return cv; }
 const FINI=new Map();
 function fine(img){ let q=FINI.get(img); if(!q){ q=rifinisci(epx(epx(img))); FINI.set(img,q); } return q; }
-function DS(g,img,x,y,w,h){ g.drawImage(scala()>=3?fine(img):img,x,y,w||img.width,h||img.height); }
+function DS(g,img,x,y,w,h){ const k=img.nativo?2:1; g.drawImage(img.nativo||scala()<3?img:fine(img),x,y,w||img.width/k,h||img.height/k); }
 function creaFondoHD(M){ const b=epx(fondoMappa), g=b.getContext("2d"), w=b.width, h=b.height, im=g.getImageData(0,0,w,h), d=im.data;
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const n=(Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(x+y,2246822519))>>>0, k=1+(((n>>>9)%13)-6)/95, j=(y*w+x)*4; d[j]=Math.min(255,d[j]*k); d[j+1]=Math.min(255,d[j+1]*k); d[j+2]=Math.min(255,d[j+2]*k); }
   g.putImageData(im,0,0); const r=casuale(M.seme+99), ri=n=>Math.floor(r()*n), Q=T*2;
@@ -1059,7 +1207,7 @@ $("zPiu").onclick=()=>zooma(1); $("zMeno").onclick=()=>zooma(-1);
 /* =====================================================================
    INTERFACCIA
    ===================================================================== */
-function ritratto(id,px,eq){ const c=tavola(16,18); c.getContext("2d").drawImage(sprEroe(id,eq)[0],0,0); c.style.width=px+"px"; c.style.height=Math.round(px*18/16)+"px"; return c; }
+function ritratto(id,px,eq){ const c=tavola(32,36); c.getContext("2d").drawImage(sprEroe(id,eq)[0],0,0); c.style.width=px+"px"; c.style.height=Math.round(px*18/16)+"px"; return c; }
 function el(tag,cls,testo){ const e=document.createElement(tag); if(cls) e.className=cls; if(testo!==undefined) e.textContent=testo; return e; }
 function chiControlla(st,i){ const p=st.posti[i]; if(!p||!p.g) return "Computer"; return uguale(p.g,MIO)?"Tu":p.g; }
 function statoRete(s){ const r=$("rete"); if(r) r.className=s==="ok"?"":(s==="attesa"?"att":"ko"); }
@@ -1110,7 +1258,7 @@ function mostraPergamena(n){ const st=Cliente.stato; if(!st) return; const l=LIV
 function cielo(g,a,b,c){ const gr=g.createLinearGradient(0,0,0,96); gr.addColorStop(0,a); gr.addColorStop(.6,b); gr.addColorStop(1,c); g.fillStyle=gr; g.fillRect(0,0,160,96); }
 function stelle(g,t,n,h){ const r=casuale(11); for(let i=0;i<n;i++){ const x=Math.floor(r()*160), y=Math.floor(r()*h); if(Math.floor(t*2+i)%5) R(g,x,y,1,1,i%4?"#fff4d6":"#5ef8e4"); } }
 function monti(g,col,base,amp,f,fase){ g.fillStyle=col; for(let x=0;x<160;x+=2){ const h=amp+Math.sin(x*f+fase)*amp+Math.sin(x*f*2.7+fase)*amp*.4; g.fillRect(x,base-h,2,96); } }
-function fila(g,t,x,y,sc,passo){ CLASSI.forEach((k,i)=>g.drawImage(SPR[k.id][Math.floor(t*2+i)%2],x+i*passo,y+(i%2)*2,16*sc,18*sc)); }
+function fila(g,t,x,y,sc,passo){ CLASSI.forEach((k,i)=>g.drawImage(SPR16[k.id][Math.floor(t*2+i)%2],x+i*passo,y+(i%2)*2,16*sc,18*sc)); }
 const SCENE={
   valle(g,t){ cielo(g,"#141a6a","#6a3ab8","#ff8ac4"); stelle(g,t,50,56); R(g,124,10,12,12,"#fff4d6"); R(g,122,12,16,8,"#fff4d6"); R(g,127,13,3,3,"#ffe38f");
     monti(g,"#5a44c0",62,9,.05,0); monti(g,"#3b2c8a",70,7,.08,2);
@@ -1126,7 +1274,7 @@ const SCENE={
   sigillo(g,t){ R(g,0,0,160,96,"#120838"); for(let y=58;y<96;y+=8) for(let x=((y/8)%2)*8-8;x<160;x+=16){ R(g,x,y,15,7,"#4530a8"); R(g,x,y,15,1,"#6a52e0"); }
     for(const x of [12,42,108,138]){ R(g,x,4,10,58,"#6a52e0"); R(g,x,4,3,58,"#b0a0ff"); R(g,x+8,4,2,58,"#4530a8"); R(g,x-2,2,14,4,"#e0d0ff"); R(g,x-2,60,14,5,"#3a2890"); }
     g.globalAlpha=.22+.08*Math.sin(t*2); g.fillStyle="#ffd84a"; g.beginPath(); g.arc(80,44,28,0,7); g.fill(); g.globalAlpha=1;
-    for(let k=0;k<6;k++){ const a=t*.8+k*1.047, rr=17-3*Math.sin(t*.6); g.drawImage(FRAMM[k%3],Math.round(80+Math.cos(a)*rr-8),Math.round(42+Math.sin(a)*rr*.6-8)); }
+    for(let k=0;k<6;k++){ const a=t*.8+k*1.047, rr=17-3*Math.sin(t*.6); g.drawImage(FRAMM16[k%3],Math.round(80+Math.cos(a)*rr-8),Math.round(42+Math.sin(a)*rr*.6-8)); }
     R(g,78,40,4,4,"#fffbe0"); if(Math.floor(t*1.2)%5){ R(g,121,28,3,2,"#ff4a5a"); R(g,127,28,3,2,"#ff4a5a"); }
     fila(g,t,36,70,1,24); },
   porta(g,t){ R(g,0,0,160,96,"#062016"); g.fillStyle="#6a4420"; for(let i=0;i<=16;i++){ const a=Math.PI*(i/16), x=80-Math.cos(a)*54, y=92-Math.sin(a)*78; g.fillRect(Math.round(x-7),Math.round(y-7),15,15); }
@@ -1234,7 +1382,7 @@ function disegnaLogo(){ const c=$("logo"), g=c.getContext("2d"), t=performance.n
   for(const x of [66,70,102,106]) R(g,x,27,3,3,"#1b1440"); R(g,82,19,3,3,"#1b1440"); R(g,86,19,3,3,"#1b1440"); R(g,91,19,3,3,"#1b1440");
   const f=Math.floor(t*5)%2; R(g,86,28,4,5,f?"#ffd84a":"#ffb84a"); R(g,68,40,3,4,"#ffd84a"); R(g,104,40,3,4,f?"#ffb84a":"#ffd84a"); R(g,83,58,10,16,"#ff7ac0"); R(g,85,56,6,2,"#ff7ac0"); R(g,86,60,4,10,"#ffd0e8");
   g.fillStyle="#150f33"; g.fillRect(0,74,176,22); for(let x=0;x<176;x+=8) R(g,x,74,7,1,"#4a36a6");
-  CLASSI.forEach((k,i)=>g.drawImage(SPR[k.id][Math.floor(t*2+i)%2],30+i*32,75));
+  CLASSI.forEach((k,i)=>g.drawImage(SPR[k.id][Math.floor(t*2+i)%2],14+i*39,59));
   if($("sTitolo").classList.contains("on")) setTimeout(disegnaLogo,160); }
 function partySalvati(){ try{ return JSON.parse(memoria("vd5_party")||"[]"); }catch(e){ return []; } }
 function ricordaParty(n,p){ const l=partySalvati().filter(q=>!(uguale(q.n,n)&&q.p===p)); l.unshift({n,p}); memoria("vd5_party",JSON.stringify(l.slice(0,6))); }
