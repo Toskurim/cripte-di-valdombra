@@ -119,6 +119,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
   <div class="posti" id="posti"></div>
   <div id="statoSala" class="tenue centro" style="font-size:8px;min-height:28px"></div>
   <button class="btn" id="bInizia">Inizia l'avventura</button>
+  <button class="btn piccolo" id="bAdmin1" style="margin-top:14px;opacity:.75">Strumenti sviluppatore</button>
 </section>
 
 <section class="schermo" id="sGioco" style="padding-top:8px">
@@ -148,11 +149,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v0.8
+   CRIPTE DI VALDOMBRA — v0.9
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "0.8";
+const VERSIONE = "0.9";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -562,6 +563,12 @@ const Motore={
   avanti(s){ if(s.fase!=="premio"||!s.scelte.every(x=>x!==null)) return false;
     s.scelte.forEach((idx,i)=>{ const u=POTENZIAMENTI[CLASSI[i].id][idx]; for(const k in u.s) s.eroi[i].stat[k]+=u.s[k]; if(u.x==="ab") s.eroi[i].abMax=(s.eroi[i].abMax||1)+1; s.eroi[i].pot.push(u.n); this.ev(s,{t:"pot",e:i,chi:this.chi(s,i),n:u.n}); });
     if(s.livello+1<LIVELLI.length) this.livello(s,s.livello+1); else { s.fase="fine"; this.ev(s,{t:"fine"}); } },
+  admin(s,cfg,nome){ const n=cfg.cap|0; if(!LIVELLI[n]||!nome) return false;
+    s.eroi.forEach((h,i)=>{ const c=CLASSI[i], ups=POTENZIAMENTI[c.id], q=cfg.pot[i]||[]; h.stat=clona(c.base); h.pot=[]; h.abMax=1; h.framm=0; h.uccisi=0;
+      ups.forEach((u,k)=>{ for(let v=0;v<Math.min(5,q[k]|0);v++){ for(const z in u.s) h.stat[z]+=u.s[z]; if(u.x==="ab") h.abMax++; h.pot.push(u.n); } }); });
+    s.zaino.oro=Math.max(0,Math.min(999,cfg.oro|0)); s.zaino.pozioni=Math.max(0,Math.min(20,cfg.poz|0));
+    if(cfg.tutti){ const ha=posseduti(s); for(const k of Object.keys(OGG).sort()) if(!OGG[k].base&&!ha.includes(k)) s.zaino.ogg.push(k); }
+    delete s.oro0; delete s.poz0; delete s.liv0; s.tent=0; this.ev(s,{t:"admin",chi:nome,n}); this.livello(s,n); },
   riprova(s){ if(s.fase!=="sconfitta") return false; this.livello(s,s.livello); },
   daccapo(s){ if(s.fase!=="fine") return false; const n=this.nuovo(s.nome,s.capo); n.posti=s.posti; n.seq=s.seq; n.log=s.log; Object.keys(s).forEach(k=>delete s[k]); Object.assign(s,n); this.ev(s,{t:"nuova"}); },
 };
@@ -580,6 +587,7 @@ function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==unde
   if(e.t==="sconfitta") return "Tutti gli eroi sono caduti.";
   if(e.t==="fine") return "La prova è conclusa: il primo Sigillo è ricomposto.";
   if(e.t==="nuova") return "È stata ricominciata l'avventura.";
+  if(e.t==="admin") return e.chi+" ha usato gli strumenti da sviluppatore: si riparte dal capitolo "+(e.n+1)+".";
   return null; }
 
 /* =====================================================================
@@ -1504,6 +1512,35 @@ let veloTipo="", schedaAperta=-1;
 function apriVelo(tipo){ veloTipo=tipo||""; $("velo").classList.add("on"); const p=$("pergamena"); p.textContent=""; return p; }
 function chiudiVelo(){ $("velo").classList.remove("on"); veloTipo=""; clearInterval(tScena); }
 function tornaVelo(){ chiudiVelo(); const f=Cliente.stato&&Cliente.stato.fase; if(f==="premio") mostraPremi(); else if(f==="fine") mostraFine(); else if(f==="sconfitta") mostraSconfitta(); }
+const ADMIN_H="274rsa22nsn";
+function adminOk(){ try{ return localStorage.getItem("vd_admin")===ADMIN_H; }catch(e){ return false; } }
+function apriAdmin(){ if(!Cliente.stato) return; if(adminOk()) return pannelloAdmin();
+  const p=apriVelo("admin"); p.appendChild(el("h3",null,"STRUMENTI SVILUPPATORE")); p.appendChild(el("h2",null,"Password"));
+  const inp=el("input"); inp.type="password"; inp.autocomplete="off"; inp.style.cssText="width:100%;padding:10px;border:3px solid #a8672a;background:#fffaf0;color:#4a2a12;margin:8px 0;box-sizing:border-box"; p.appendChild(inp);
+  const msg=el("div","rigaUp",""); p.appendChild(msg);
+  const prova=()=>{ if(impronta(inp.value.trim().toLowerCase(),9157)===ADMIN_H){ try{ localStorage.setItem("vd_admin",ADMIN_H); }catch(e){} pannelloAdmin(); } else { msg.textContent="Password sbagliata."; inp.value=""; } };
+  inp.onkeydown=e=>{ if(e.key==="Enter") prova(); }; p.appendChild(bottone("Entra","",prova)); p.appendChild(bottone("Annulla","rosa",tornaVelo)); setTimeout(()=>inp.focus(),50); }
+let cfgAdmin=null;
+function pannelloAdmin(){ const st=Cliente.stato; if(!cfgAdmin) cfgAdmin={cap:st.fase==="sala"?0:st.livello,pot:CLASSI.map(()=>[0,0,0,0,0]),oro:60,poz:3,tutti:false};
+  const c=cfgAdmin, p=apriVelo("admin"), ridisegna=()=>{ const y=p.scrollTop; pannelloAdmin(); $("pergamena").scrollTop=y; };
+  p.appendChild(el("h3",null,"STRUMENTI SVILUPPATORE · v"+VERSIONE)); p.appendChild(el("h2",null,"Parti da un capitolo"));
+  p.appendChild(el("div","rigaUp","Vale per tutto il party «"+st.nome+"»: la partita in corso viene sostituita."));
+  p.appendChild(el("h3",null,"CAPITOLO")); const bc=el("div","scelte"); bc.style.gridTemplateColumns="repeat(5,1fr)";
+  LIVELLI.forEach((L,n)=>{ const d=el("div","scelta"+(c.cap===n?" sel":""),String(n+1)); d.style.textAlign="center"; d.title=L.titolo; d.onclick=()=>{ suono("tasto"); c.cap=n; ridisegna(); }; bc.appendChild(d); }); p.appendChild(bc);
+  p.appendChild(el("div","rigaUp",LIVELLI[c.cap].titolo+" · "+testoMissioneBreve(LIVELLI[c.cap])));
+  const rapido=el("div","scelte"); rapido.style.gridTemplateColumns="1fr 1fr";
+  const r1=el("div","scelta","Potenziamenti come da gioco"); r1.appendChild(el("small",null,"uno per capitolo già superato, a caso")); r1.onclick=()=>{ suono("tasto"); c.pot=CLASSI.map(()=>{ const a=[0,0,0,0,0]; for(let k=0;k<c.cap;k++) a[rnd(5)]++; return a; }); c.oro=20+c.cap*15; c.poz=3; ridisegna(); };
+  const r2=el("div","scelta","Azzera tutto"); r2.appendChild(el("small",null,"eroi di base, senza potenziamenti")); r2.onclick=()=>{ suono("tasto"); c.pot=CLASSI.map(()=>[0,0,0,0,0]); ridisegna(); }; rapido.appendChild(r1); rapido.appendChild(r2); p.appendChild(rapido);
+  CLASSI.forEach((cl,i)=>{ const tot=c.pot[i].reduce((a,b)=>a+b,0); p.appendChild(el("h3",null,cl.nome.toUpperCase()+" · "+tot+" POTENZIAMENTI")); const box=el("div","scelte");
+    POTENZIAMENTI[cl.id].forEach((u,k)=>{ const q=c.pot[i][k], d=el("div","scelta"+(q?" sel":""),u.n+(q?"  ×"+q:"")); d.appendChild(el("small",null,u.d+" · tocca per aggiungere")); d.onclick=()=>{ suono("tasto"); c.pot[i][k]=(q+1)%4; ridisegna(); }; box.appendChild(d); }); p.appendChild(box); });
+  p.appendChild(el("h3",null,"ZAINO")); const bz=el("div","scelte"); bz.style.gridTemplateColumns="1fr 1fr";
+  const passo=(txt,k,dv,mx)=>{ const d=el("div","scelta",txt+": "+c[k]); d.appendChild(el("small",null,"tocca: +"+dv+" (poi riparte da 0)")); d.onclick=()=>{ suono("tasto"); c[k]=c[k]+dv>mx?0:c[k]+dv; ridisegna(); }; bz.appendChild(d); };
+  passo("Monete","oro",20,200); passo("Pozioni","poz",1,8); p.appendChild(bz);
+  const dt=el("div","scelta"+(c.tutti?" sel":""),(c.tutti?"✓ ":"")+"Tutti gli oggetti nello zaino"); dt.appendChild(el("small",null,"armi, armature e accessori: li equipaggi dalla scheda dell'eroe")); dt.onclick=()=>{ suono("tasto"); c.tutti=!c.tutti; ridisegna(); }; p.appendChild(dt);
+  p.appendChild(bottone("Parti dal capitolo "+(c.cap+1),"",()=>{ const k=clona(c); chiudiVelo(); agisci(x=>Motore.admin(x,k,MIO)); }));
+  p.appendChild(bottone("Chiudi","rosa",tornaVelo));
+  p.appendChild(bottone("Dimentica la password su questo dispositivo","blu",()=>{ try{ localStorage.removeItem("vd_admin"); }catch(e){} tornaVelo(); })); }
+function testoMissioneBreve(L){ return L.ob==="frammenti"?"raccogliere i frammenti":L.ob==="chiave"?"chiave e portale":L.ob==="fuga"?"raggiungere il portale":L.ob==="caccia"?"caccia: "+MOSTRI[L.preda].nome:"boss: "+MOSTRI[L.capo].nome; }
 function mostraSconfitta(){ const st=Cliente.stato, p=apriVelo("sconfitta"); p.appendChild(el("h3",null,"CAPITOLO "+(st.livello+1))); p.appendChild(el("h2",null,"Gli eroi sono caduti"));
   p.appendChild(el("p",null,"Le lanterne si spengono una a una. Ma a Valdombra le storie non finiscono al buio: vi risvegliate all'ingresso, con il fiato corto e una gran voglia di rivincita."));
   p.appendChild(el("div","rigaUp","Il capitolo ricomincia da capo. Potenziamenti ed equipaggiamento restano. A ogni nuovo tentativo avete una pozione in più e conoscete meglio i nemici: vi colpiranno meno spesso."));
@@ -1517,7 +1554,7 @@ function mostraRiepilogo(eventi,titolo){ const p=apriVelo("riepilogo"); p.append
   const ul=el("ul"); let n=0; for(const e of eventi.slice(-14)){ const f=fraseEvento(e); if(!f) continue; const li=el("li",null,f+" "); li.appendChild(el("small",null,tempoFa(e.o))); ul.appendChild(li); n++; }
   if(!n) p.appendChild(el("p",null,"Ancora nessuna mossa.")); else p.appendChild(ul);
   const st=Cliente.stato; if(st.fase==="gioco") p.appendChild(el("div","rigaUp",st.turno>3?"Ora tocca ai nemici.":"Ora tocca a "+CLASSI[st.turno].nome+" ("+chiControlla(st,st.turno)+")."));
-  p.appendChild(bottone("Continua","",tornaVelo)); }
+  p.appendChild(bottone("Continua","",tornaVelo)); p.appendChild(bottone("Strumenti sviluppatore","blu",apriAdmin)); }
 function mostraPremi(){
   const st=Cliente.stato, p=apriVelo("premio"); if(mostraPremi.suonato!==st.livello+":"+st.seme){ suono("vittoria"); mostraPremi.suonato=st.livello+":"+st.seme; }
   p.appendChild(el("h3",null,"CAPITOLO "+(st.livello+1)+" COMPLETATO")); p.appendChild(el("h2",null,"Scegli un potenziamento"));
@@ -1602,6 +1639,7 @@ async function entra(crea){
 $("bCrea").onclick=()=>{ suono("tasto"); entra(true); };
 $("bEntra").onclick=()=>{ suono("tasto"); entra(false); };
 $("bInizia").onclick=()=>{ agisci(s=>Motore.inizia(s)); };
+$("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
 $("bFermo").onclick=()=>{ meteRaggiungibili=null; agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
 $("bFine").onclick=()=>{ bersagliMiei=[]; agisci(s=>mioTurno(s)?Motore.fine(s):false); };
