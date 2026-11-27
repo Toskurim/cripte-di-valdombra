@@ -149,11 +149,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v1.2
+   CRIPTE DI VALDOMBRA — v1.3
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "1.2";
+const VERSIONE = "1.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -724,10 +724,17 @@ const Archivio={
   chiudi(){ if(this.es){ try{ this.es.close(); }catch(e){} this.es=null; } clearInterval(this.tGiro); if(this._st) window.removeEventListener("storage",this._st); if(this.canale){ try{ this.canale.close(); }catch(e){} this.canale=null; } this.alCambio=null; },
 };
 let inviando=false;
+/* ---------- contatore anonimo: quante aperture e quanti dispositivi al giorno, quali party sono vivi. Nessun nome, nessun dato personale. ---------- */
+function oggi(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function contaVisita(){ if(!DB_URL||location.protocol==="file:") return; try{ let id=localStorage.getItem("vd_disp"); if(!id){ id="d"+Math.random().toString(36).slice(2,12); localStorage.setItem("vd_disp",id); }
+    const g=oggi(), k="vd_vis_"+g, n=(+localStorage.getItem(k)||0)+1; localStorage.setItem(k,n); fetch(DB_URL+"/stat/giorni/"+g+"/"+id+".json",{method:"PUT",body:JSON.stringify({v:VERSIONE,n})}).catch(()=>{}); }catch(e){} }
+let tParty=0;
+function segnaParty(s){ if(!DB_URL||!Archivio.id||Date.now()-tParty<300000) return; tParty=Date.now(); fetch(DB_URL+"/stat/party/s"+impronta(Archivio.id,7)+".json",{method:"PUT",body:JSON.stringify({t:Date.now(),cap:(s.livello|0)+1,um:s.posti.filter(p=>p.g).length})}).catch(()=>{}); }
+contaVisita();
 async function agisci(fn,unaVolta){
   if(inviando||!Archivio.ultimo) return false; inviando=true;
-  try{ for(let k=0;k<(unaVolta?1:3);k++){ const base=Archivio.ultimo, s=clona(base.s); if(fn(s)===false) return false;
-      if(await Archivio.scrivi(base.rev+1,s)) return true; await pausa(250+rnd(300)); await Archivio.aggiorna(); }
+  try{ for(let k=0;k<(unaVolta?1:3);k++){ const base=Archivio.ultimo, s=clona(base.s); if(fn(s)===false) return false; s.ora=Date.now();
+      if(await Archivio.scrivi(base.rev+1,s)){ segnaParty(s); return true; } await pausa(250+rnd(300)); await Archivio.aggiorna(); }
     if(!unaVolta) avviso("Non riesco a salvare la mossa: controlla la connessione"); return false;
   } finally { inviando=false; }
 }
@@ -1943,7 +1950,18 @@ function pannelloAdmin(){ const st=Cliente.stato; if(!cfgAdmin) cfgAdmin={cap:st
   const dt=el("div","scelta"+(c.tutti?" sel":""),(c.tutti?"✓ ":"")+"Tutti gli oggetti nello zaino"); dt.appendChild(el("small",null,"armi, armature e accessori: li equipaggi dalla scheda dell'eroe")); dt.onclick=()=>{ suono("tasto"); c.tutti=!c.tutti; ridisegna(); }; p.appendChild(dt);
   p.appendChild(bottone("Parti dal capitolo "+(c.cap+1),"",()=>{ const k=clona(c); chiudiVelo(); agisci(x=>Motore.admin(x,k,MIO)); }));
   p.appendChild(bottone("Chiudi","rosa",tornaVelo));
+  p.appendChild(bottone("Statistiche del gioco","blu",mostraStatistiche));
   p.appendChild(bottone("Dimentica la password su questo dispositivo","blu",()=>{ try{ localStorage.removeItem("vd_admin"); }catch(e){} tornaVelo(); })); }
+async function mostraStatistiche(){ const p=apriVelo("admin"); p.appendChild(el("h3",null,"STATISTICHE · v"+VERSIONE)); p.appendChild(el("h2",null,"Chi sta giocando")); const corpo=el("div",null,"Carico…"); p.appendChild(corpo); p.appendChild(bottone("Indietro","rosa",pannelloAdmin));
+  if(!DB_URL){ corpo.textContent="In modalità prova non ci sono statistiche."; return; }
+  try{ const d=await (await fetch(DB_URL+"/stat.json",{cache:"no-store"})).json()||{}; corpo.textContent=""; const giorni=Object.keys(d.giorni||{}).sort().reverse().slice(0,14);
+    corpo.appendChild(el("h3",null,"VISITE (ULTIMI 14 GIORNI)")); if(!giorni.length) corpo.appendChild(el("div","rigaUp","Ancora nessuna visita registrata."));
+    for(const g of giorni){ const q=Object.values(d.giorni[g]), ap=q.reduce((a,b)=>a+(b.n|0),0); corpo.appendChild(el("div","rigaUp",g.split("-").reverse().join("/")+" · "+q.length+(q.length===1?" dispositivo":" dispositivi")+" · "+ap+(ap===1?" apertura":" aperture"))); }
+    const ora=Date.now(), pp=Object.values(d.party||{}).sort((a,b)=>b.t-a.t), fa=t=>{ const m=Math.round((ora-t)/60000); return m<2?"adesso":m<60?m+" minuti fa":m<1440?Math.round(m/60)+" ore fa":Math.round(m/1440)+" giorni fa"; };
+    corpo.appendChild(el("h3",null,"PARTY · "+pp.length+" IN TUTTO · "+pp.filter(x=>ora-x.t<86400000).length+" ATTIVI OGGI")); if(!pp.length) corpo.appendChild(el("div","rigaUp","Nessuna mossa registrata da quando c'è il contatore."));
+    pp.slice(0,20).forEach((x,i)=>corpo.appendChild(el("div","rigaUp","Party "+(i+1)+" · capitolo "+x.cap+" · "+x.um+(x.um===1?" eroe umano":" eroi umani")+" · ultima mossa "+fa(x.t))));
+    corpo.appendChild(el("div","rigaUp","I party sono anonimi: qui non compaiono né nomi né password."));
+  }catch(e){ corpo.textContent="Non riesco a leggere le statistiche: controlla la connessione o le regole del database."; } }
 function testoMissioneBreve(L){ return L.ob==="frammenti"?"raccogliere i frammenti":L.ob==="chiave"?"chiave e portale":L.ob==="fuga"?"raggiungere il portale":L.ob==="caccia"?"caccia: "+MOSTRI[L.preda].nome:"boss: "+MOSTRI[L.capo].nome; }
 function mostraSconfitta(){ const st=Cliente.stato, p=apriVelo("sconfitta"); p.appendChild(el("h3",null,"CAPITOLO "+(st.livello+1))); p.appendChild(el("h2",null,"Gli eroi sono caduti"));
   p.appendChild(el("p",null,"Le lanterne si spengono una a una. Ma a Valdombra le storie non finiscono al buio: vi risvegliate all'ingresso, con il fiato corto e una gran voglia di rivincita."));
