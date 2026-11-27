@@ -149,11 +149,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v0.9.1
+   CRIPTE DI VALDOMBRA — v1.0
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "0.9.1";
+const VERSIONE = "1.0";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -187,6 +187,14 @@ const BIOMI={
   miniera:{org:1,porte:0,lant:0,buio:.40,meteo:null,tipi:[7,7,11,12,7,4,1]},
   palude:{org:1,porte:0,lant:0,buio:.32,meteo:"nebbia",tipi:[1,1,13,4,10,13,1]},
   neve:{org:1,porte:0,lant:0,buio:.12,meteo:"neve",tipi:[11,10,1,9,8,10,2]},
+  deserto:{org:1,porte:0,lant:0,buio:.10,meteo:"sabbia",tipi:[11,14,9,12,15,10,14,10]},
+  autunno:{org:1,porte:0,lant:0,buio:.20,meteo:"foglie",tipi:[2,10,4,8,9,10,11,2]},
+  sommersa:{sassi:1,org:1,porte:0,lant:0,buio:.34,meteo:"bolle",tipi:[1,1,9,7,13,1,14,15]},
+  vulcano:{sassi:1,org:1,porte:0,lant:0,buio:.38,meteo:"braci",tipi:[1,11,11,12,7,1,9]},
+  biblioteca:{org:0,porte:1,lant:1,stili:1,buio:.30,meteo:"spore",tipi:[3,3,5,0,3,7,6]},
+  funghi:{org:1,porte:0,lant:0,buio:.42,meteo:"spore",tipi:[4,10,4,1,11,10,13]},
+  nuvole:{sassi:1,org:1,porte:0,lant:0,buio:.05,meteo:"neve",tipi:[9,11,14,15,9,1]},
+  fortezza:{org:0,porte:1,lant:1,stili:1,buio:.44,meteo:"spore"},
 };
 const LIVELLI=[
   {titolo:"L'Atrio delle Lanterne", bioma:"cripta", tema:0, ob:"frammenti", mostri:[0,0,0,1,3],
@@ -197,7 +205,7 @@ const LIVELLI=[
    storia:["Più in basso l'aria sa di pioggia. Il pavimento è coperto di impronte fresche: qualcuno è passato di qui poco prima di voi, e non era solo.",
            "In fondo a queste sale c'è la Porta di Radici. È chiusa, e chi l'ha chiusa ha nascosto la chiave in un forziere. Su una parete, inciso di fretta: «Non fidatevi di chi vi ha dato la chiave.»"],
    pergamene:["«Aldebrando è venuto di notte. Contava i passi fino alla Porta di Radici e sorrideva.» — diario di una guardia","«Selene aveva sette anni quando la campana suonò per lei. Da allora suo padre non ha più dormito.»"]},
-  {titolo:"Il Giardino Sepolto", bioma:"cripta", tema:2, ob:"boss", capo:5, scorta:2, mostri:[0,2,2,4,3,1],
+  {titolo:"Il Giardino Sepolto", bioma:"cripta", tema:2, ob:"boss", capo:5, scorta:2, bottino:"cuorePietra", mostri:[0,2,2,4,3,1],
    storia:["Oltre la Porta di Radici si apre un giardino che non ha mai visto il sole. I fiori qui fanno luce da soli, e l'acqua canta sottovoce.",
            "Nella sala più lontana veglia il Guardiano di Pietra. Stringe in pugno il primo Sigillo, quasi ricomposto, e non lo cederà a parole."],
    pergamene:["«Il Guardiano di Pietra non odia nessuno. Fa solo ciò per cui fu scolpito: non lasciar passare.»","«Se leggi queste righe, torna indietro. Il primo Sigillo non si è spezzato da solo.»"]},
@@ -221,14 +229,76 @@ const LIVELLI=[
    storia:["Sotto il campanile una scala scende nelle vecchie miniere. I cristalli qui trattengono la luce, e con la luce i ricordi di chi è passato.",
            "Tra le vene di cristallo brillano i frammenti del secondo Sigillo. Raccoglierli significa anche vedere ciò che Aldebrando ha visto."],
    pergamene:["«In un cristallo ho visto un uomo inginocchiato davanti a un trono vuoto. Gli somigliava. Era più giovane.»","«Durgan, se leggi: la campana gemella l'ha portata sul Passo del Corvo. Non seguirlo da solo.» — tuo fratello"]},
-  {titolo:"Il Passo del Corvo", bioma:"neve", tema:7, ob:"boss", capo:11, scorta:6, mostri:[6,6,9,3,10],
+  {titolo:"Il Passo del Corvo", bioma:"neve", tema:7, ob:"boss", capo:11, scorta:6, bottino:"zanna", mostri:[6,6,9,3,10],
    storia:["Le miniere sbucano in alta montagna. Nevica, il vento taglia la faccia e sul sentiero ci sono orme di lupo grandi come scudi.",
            "Il branco non lascia passare nessuno. Finché il Capobranco è in piedi, il passo resta chiuso."],
    pergamene:["«I lupi del passo non mangiano i viandanti. Li riportano indietro. Qualcuno glielo ha chiesto.»","«Ho lasciato la mia lanterna qui. Lassù non serve: la campana fa luce da sola.» — A."]},
-  {titolo:"La Vetta della Campana Gemella", bioma:"neve", tema:7, ob:"boss", capo:12, scorta:9, mostri:[9,6,8,4,9],
+  {titolo:"La Vetta della Campana Gemella", bioma:"neve", tema:7, ob:"boss", capo:12, scorta:9, bottino:"scagliaDrago", mostri:[9,6,8,4,9],
    storia:["In cima alla montagna, tra i resti di un campanile senza chiesa, è appesa la campana gemella. Sotto di lei dorme qualcosa di bianco, grande, con le ali ripiegate.",
            "È il secondo guardiano. Aldebrando è già qui, e ha già in mano il battaglio."],
    pergamene:["«Il Drago di Brina fu messo qui per una cosa sola: che nessuno suonasse la gemella.»","«Papà, se la suoni mi sveglio. Ma non sarò più io.» — scritto con un dito nella neve"]},
+  /* ---------- ATTO II: la strada del sud ---------- */
+  {titolo:"Le Rovine nella Sabbia", bioma:"deserto", tema:9, ob:"frammenti", mostri:[13,13,10,14,0],
+   storia:["Selene non parla. Cammina dietro di voi con la lanterna di Aldebrando in mano, e ogni tanto indica il sud. Laggiù la neve finisce di colpo, come tagliata con un coltello, e comincia la sabbia.","Tra le dune affiorano colonne e obelischi. Il terzo Sigillo è andato in pezzi qui, molto prima che nasceste. Durgan si toglie uno stivale e lo svuota: «Io la odio, la sabbia.»"],
+   pergamene:["Diario di un mercante: «Giorno 12. I cammelli si rifiutano di proseguire. Hanno più giudizio di me.»","Inciso su un obelisco: «Sette Sigilli tengono chiusa una sola porta. Dietro la porta non c'è un tesoro. C'è qualcuno che aspetta.»"]},
+  {titolo:"L'Oasi dei Miraggi", bioma:"deserto", tema:9, ob:"caccia", preda:13, mostri:[13,10,14,6,13],
+   storia:["L'acqua c'è davvero, ed è l'unica cosa vera di tutta l'oasi. Le palme che vedete da lontano, da vicino sono cactus. E gli scorpioni sono grandi come cani.","Lia conta i nidi: finché ne resta uno, da qui non si passa. «Cinque. Forse sei. Facciamo che li contiamo dopo.»"],
+   pergamene:["Cartello mezzo sepolto: «Benvenuti all'Oasi. Si prega di non dare da mangiare agli scorpioni.» Sotto, a mano: «Troppo tardi.»","«Chi beve dall'oasi sogna una bambina che non ricorda il proprio nome. Chi non beve muore di sete. Scegliete voi.»"]},
+  {titolo:"La Tomba del Re Scorpione", bioma:"cripta", tema:10, ob:"boss", capo:18, scorta:14, bottino:"pungiglione", mostri:[14,14,13,2,13],
+   storia:["Sotto l'oasi, una scala. In fondo alla scala, un re che ha preferito diventare un mostro piuttosto che cedere il suo Sigillo.","Le mummie lungo il corridoio si voltano tutte insieme al vostro passaggio. Merovio sussurra: «Non correte. Odiano chi corre.» Brando: «E chi cammina?» «Anche.»"],
+   pergamene:["Geroglifici: «Qui riposa il Re. Non svegliatelo. Dico sul serio. C'è anche scritto fuori.»","«Il Re custodisce il terzo Sigillo. Lo porta dove nessuno oserebbe prenderlo: sulla punta della coda.»"]},
+  {titolo:"Il Bosco che Non Cade", bioma:"autunno", tema:11, ob:"fuga", mostri:[6,6,10,0,7],
+   storia:["Oltre il deserto c'è un bosco fermo all'ultimo giorno d'autunno. Le foglie cadono da trecento anni e gli alberi ne hanno ancora.","Qualcuno vi segue tra i tronchi. Non attacca: aspetta. Selene vi tira per la manica e indica l'altra parte del bosco. Per la prima volta ha paura."],
+   pergamene:["«Regola del bosco: chi raccoglie una foglia deve rimetterla a posto.» Nessuno sa quale fosse il posto.","Appunto di Aldebrando, con la sua calligrafia ordinata: «Non mi seguite per fermarmi. Mi seguite perché vi ho lasciato la lanterna. Riflettete su questo.»"]},
+  {titolo:"La Città Sommersa", bioma:"sommersa", tema:12, ob:"chiave", mostri:[1,1,15,7,2],
+   storia:["Il bosco finisce su una riva, e la strada continua sott'acqua. O meglio: l'acqua qui è così stanca che si lascia attraversare.","La città sul fondo ha ancora le porte chiuse a chiave. Una sola chiave, dicono le iscrizioni, per una sola porta. Durgan: «Almeno qui la sabbia è bagnata.»"],
+   pergamene:["Avviso del Comune: «Si ricorda ai cittadini che l'alta marea è prevista per sempre.»","«Il quarto Sigillo fu gettato nel vulcano oltre la città, perché nessuno potesse usarlo. Funzionò per duecentonovantanove anni.»"]},
+  {titolo:"Le Fucine Spente", bioma:"vulcano", tema:13, ob:"frammenti", mostri:[16,16,7,2,10],
+   storia:["Dentro il vulcano i nani antichi avevano costruito le loro fucine. Sono spente da secoli, ma la lava no. Durgan cammina zitto, col cappello in mano.","Il quarto Sigillo è stato fuso e rifuso. I pezzi sono sparsi tra le incudini, caldi come pane appena sfornato."],
+   pergamene:["Regolamento della fucina: «1. Non toccare. 2. Se è rosso, non toccare. 3. Se non è rosso, potrebbe esserlo stato poco fa.»","Runa dei padri di Durgan: «Fondemmo il Sigillo per distruggerlo. Il Sigillo fuse noi. Lasciamo qui un custode che non possa bruciare.»"]},
+  {titolo:"Il Cuore del Vulcano", bioma:"vulcano", tema:13, ob:"boss", capo:19, scorta:16, bottino:"nucleo", mostri:[16,16,16,7,17],
+   storia:["Al centro della montagna la roccia respira. Il custode che non può bruciare vi aspetta in piedi nella lava, paziente come una pentola sul fuoco.","«È grosso» dice Brando. «È lento» dice Lia. «È fatto di lava» dice Merovio. «È un collega» dice Durgan, e sputa per terra. Evapora prima di toccarla."],
+   pergamene:["«Il Golem non odia. Il Golem non ama. Il Golem ha un solo compito, ed è il motivo per cui siete nei guai.»","Graffito recente, ancora tiepido: «A. è passato di qui. Non ha combattuto. Gli ha parlato, e il Golem lo ha lasciato andare.»"]},
+  {titolo:"Il Mercato delle Ombre", bioma:"villaggio", tema:14, ob:"caccia", preda:10, mostri:[10,10,15,0,10],
+   storia:["Ai piedi del vulcano c'è un mercato che apre solo di notte. Si vende di tutto: ricordi, giorni di pioggia, nomi usati. Selene si ferma davanti a un banco di nomi e resta lì.","Una banda di tagliaborse vi ha alleggerito della mappa. Riprendetevela: sono in cinque, forse di più, e conoscono ogni vicolo."],
+   pergamene:["Listino: «Nome di battesimo, usato poco: 3 monete. Cognome nobile, un po' ammaccato: 10 monete. Soprannome: gratis, ma non lo scegli tu.»","«Quello che cercate non vende nulla. Compra. Ha comprato sette silenzi e una voce di bambina, e ha pagato con la propria ombra.»"]},
+  {titolo:"La Biblioteca Capovolta", bioma:"biblioteca", tema:15, ob:"chiave", mostri:[15,2,17,0,15],
+   storia:["La torre in fondo al mercato è una biblioteca costruita al contrario: si entra dal tetto e i libri si leggono dall'ultima pagina. Merovio è felice come un bambino.","La porta dell'ultimo piano, cioè del primo, ha una serratura sola. La chiave è nascosta in un forziere, in mezzo ai fantasmi di chi non ha restituito i libri in tempo."],
+   pergamene:["Avviso: «I libri in ritardo di oltre cento anni verranno ritirati insieme al lettore.»","Indice di un libro senza titolo: «Capitolo ultimo: come finisce. Capitolo primo: perché. Aldebrando non voleva aprire la porta. Voleva riprendersi ciò che ci aveva chiuso dentro.»"]},
+  {titolo:"La Torre dell'Orologio", bioma:"biblioteca", tema:15, ob:"boss", capo:20, scorta:17, bottino:"lancetta", mostri:[17,17,15,2,17],
+   storia:["In cima alla biblioteca, cioè in fondo, c'è un orologio grande come una piazza. Il suo Custode tiene il quinto Sigillo al posto del pendolo.","Tic. Il Custode alza l'alabarda. Tac. «Siete in ritardo di trecento anni» dice. «Ma vi stavo aspettando lo stesso.»"],
+   pergamene:["«Il Custode delle Ore non dorme, non mangia e non accetta scuse. Sarebbe stato un ottimo bibliotecario.»","Biglietto infilato in un ingranaggio: «Selene è mia figlia. Il prezzo per chiudere la porta fu la sua voce. Io ero tra quelli che pagarono con la roba d'altri. — A.»"]},
+  /* ---------- ATTO III: la campana senza voce ---------- */
+  {titolo:"Il Ghiacciaio che Canta", bioma:"neve", tema:16, ob:"frammenti", mostri:[9,6,15,9,8],
+   storia:["Adesso sapete chi è la bambina. Lei no: senza voce non si ha nemmeno un nome da dire. Il sesto Sigillo è a nord, dove il ghiaccio canta con la voce di lei.","Il ghiacciaio ripete una ninna nanna, sempre la stessa, un po' stonata. Selene la riconosce e si mette a correre. Dovete starle dietro."],
+   pergamene:["Inciso nel ghiaccio da un esploratore: «Fa freddo. Aggiungo che fa freddo. In conclusione: freddo.»","«La voce non fu distrutta. Fu divisa in sette parti e chiusa in sette Sigilli. Chi li rompe tutti la libera. E libera anche l'altra cosa.»"]},
+  {titolo:"Le Radici del Mondo", bioma:"funghi", tema:17, ob:"caccia", preda:7, mostri:[7,7,1,7,8],
+   storia:["Sotto il ghiacciaio ci sono funghi alti come case, e tra i funghi ragnatele spesse come vele. I ragni qui non hanno mai visto la luce e non hanno intenzione di cominciare.","«Sono solo ragni» dice Brando. Poi ne vede uno. «Sono solo ragni molto grossi» corregge."],
+   pergamene:["Nota di un naturalista: «Il fungo viola è commestibile. Il fungo rosa è commestibile una volta sola.»","«Le radici del mondo reggono la porta. Sotto la porta dorme il Senza Nome. Ha preso il nome di una bambina, perché suo non ne aveva.»"]},
+  {titolo:"Il Giardino di Cristallo", bioma:"miniera", tema:18, ob:"chiave", mostri:[8,15,2,7,8],
+   storia:["Più giù i funghi diventano cristalli, e i cristalli fiori. È il posto più bello che abbiate mai visto, e ha un cancello chiuso a chiave.","Nei cristalli rosa vi vedete come sarete da vecchi. Durgan si guarda a lungo. «Ho più barba» dice, soddisfatto."],
+   pergamene:["Targhetta: «Giardino di Cristallo. Vietato calpestare le aiuole. Tagliano.»","Aldebrando, di fretta, la calligrafia non più ordinata: «La mia ombra non mi obbedisce più. Se la incontrate, non credete a nulla di ciò che dice. Soprattutto se ha ragione.»"]},
+  {titolo:"Il Ponte delle Nuvole", bioma:"nuvole", tema:19, ob:"fuga", mostri:[15,8,9,15,8],
+   storia:["Il cancello si apre sul cielo. Tra questa montagna e l'ultima c'è un ponte di nuvole, e sulle nuvole si cammina solo finché non ci si pensa troppo.","Qualcosa di nero vi insegue sul ponte, e non fa ombra perché è un'ombra. Non combattete: correte. Basta che uno di voi arrivi dall'altra parte."],
+   pergamene:["Cartello: «Ponte delle Nuvole. Portata massima: dipende dall'umore.»","«L'ombra di un uomo sa tutto quello che l'uomo ha fatto. Per questo non bisognerebbe mai venderla.»"]},
+  {titolo:"La Fortezza Capovolta", bioma:"fortezza", tema:20, ob:"boss", capo:21, scorta:15, bottino:"velo", mostri:[15,15,17,2,15],
+   storia:["Dall'altra parte del ponte c'è una fortezza appesa al cielo come un pipistrello. Dentro, una corte di spettri balla da trecento anni la stessa danza.","La loro Regina porta il sesto Sigillo come un fermaglio. «Ospiti!» esclama. «Che bello. Resterete per sempre, naturalmente.»"],
+   pergamene:["Invito: «Sua Maestà la Regina degli Spettri è lieta di invitarvi al Ballo. Abito scuro. Corpo facoltativo.»","«La Regina era la prima custode. Rimase così a lungo da dimenticare di essere morta. Non glielo dite: si offende.»"]},
+  {titolo:"La Palude Nera", bioma:"palude", tema:21, ob:"caccia", preda:8, mostri:[8,8,1,15,7],
+   storia:["Sei Sigilli. Selene ora canticchia, senza parole. Il settimo è in fondo alla Palude Nera, dove i fuochi fatui sono le voci di chi si è perso.","Spegneteli tutti, o vi chiameranno per nome finché non risponderete. Lia si tappa le orecchie. «Uno ha la voce di mio fratello.»"],
+   pergamene:["«Se sentite qualcuno che vi chiama dalla palude, non è per voi. Se è per voi, peggio.»","«L'ombra è arrivata prima. Ha detto ai fuochi i vostri nomi.»"]},
+  {titolo:"Il Deserto di Vetro", bioma:"deserto", tema:22, ob:"frammenti", mostri:[13,16,15,17,13],
+   storia:["Oltre la palude, un deserto dove la sabbia è diventata vetro il giorno in cui chiusero la porta. Camminate sul vostro riflesso.","Il settimo Sigillo non è custodito da nessuno: è in frantumi, mescolato a un milione di schegge uguali. Selene li distingue al tatto, a occhi chiusi."],
+   pergamene:["«Chi rompe uno specchio ha sette anni di guai. Qui hanno rotto un deserto. Fate voi il conto.»","Aldebrando, quasi illeggibile: «Non sono io il nemico. Lo ero. È diverso. Aspettatemi alle cripte profonde.»"]},
+  {titolo:"Le Cripte Profonde", bioma:"cripta", tema:23, ob:"chiave", mostri:[2,17,14,15,17],
+   storia:["Siete tornati a Valdombra, ma da sotto. Queste sono le cripte sotto le cripte, rosse come l'interno di una bocca.","Aldebrando vi aspetta seduto su un gradino, senza lanterna e senza ombra. «L'ultima porta si apre con una chiave che ho perso. La mia ombra sa dov'è. Io no.»"],
+   pergamene:["Scritta consumata: «Livello -7. Si prega di non scendere oltre. La direzione non risponde di ciò che risponde.»","«Un uomo senza ombra non può mentire, perché non ha più dove nascondere le cose.»"]},
+  {titolo:"L'Anticamera del Settimo Sigillo", bioma:"fortezza", tema:23, ob:"boss", capo:22, scorta:17, bottino:"lanternaA", mostri:[17,15,2,17,15],
+   storia:["Davanti all'ultima porta c'è Aldebrando. No: c'è la sua ombra, in piedi da sola, con la sua faccia e la sua voce.","«Lui vuole riprendersi la voce della bambina e richiudere» dice l'ombra. «Io voglio aprire e basta. Sono trecento anni che faccio quello che fa lui. Lasciatemi fare una cosa mia.»"],
+   pergamene:["«L'ombra di un mago conosce tutti i suoi incantesimi, e nessuno dei suoi rimorsi.»","Selene ha scritto col dito nella polvere, in stampatello storto: «NON HO PAURA». Poi, più piccolo: «UN PO' SÌ»."]},
+  {titolo:"La Campana Senza Voce", bioma:"cripta", tema:24, ob:"boss", capo:23, scorta:15, bottino:"campanaMuta", mostri:[15,17,2,15,17],
+   storia:["La porta è aperta. Dietro c'è una sala rotonda, una campana senza battaglio, e sotto la campana qualcosa che si è messo addosso il nome di una bambina come un cappotto rubato.","«Selene» dice il Senza Nome, con la voce di lei. La bambina fa un passo avanti. Brando le mette una mano sulla spalla: «Quello è tuo. Andiamo a riprenderlo.»"],
+   pergamene:["Sulla campana, in lettere d'oro: «Suonerà una volta sola, quando chi non ha voce dirà il proprio nome.»","L'ultima pergamena è bianca. Qualcuno deve ancora scriverla."]},
 ];
 
 /* ---------- EQUIPAGGIAMENTO: armi, incantesimi, armature, accessori. Ogni oggetto ha pregi e difetti. ---------- */
@@ -283,6 +353,15 @@ const OGG={
   tRosso:{n:"Rosso",slot:"tinta",cl:null,m:{},c:"#ff3b4a",base:1}, tBlu:{n:"Blu",slot:"tinta",cl:null,m:{},c:"#2f7af0",base:1}, tVerde:{n:"Verde",slot:"tinta",cl:null,m:{},c:"#28c070",base:1},
   tViola:{n:"Viola",slot:"tinta",cl:null,m:{},c:"#a040f8",base:1}, tOro:{n:"Oro",slot:"tinta",cl:null,m:{},c:"#f0b020",base:1}, tArancio:{n:"Arancio",slot:"tinta",cl:null,m:{},c:"#ff8a1a",base:1},
   tRosa:{n:"Rosa",slot:"tinta",cl:null,m:{},c:"#ff7ac0",base:1}, tBianco:{n:"Bianco",slot:"tinta",cl:null,m:{},c:"#f0f0ff",base:1}, tNero:{n:"Nero",slot:"tinta",cl:null,m:{},c:"#3a3a52",base:1}, tAzzurro:{n:"Azzurro",slot:"tinta",cl:null,m:{},c:"#5ad8f0",base:1},
+  cuorePietra:{n:"Cuore di Pietra",slot:"acc",cl:null,leg:1,m:{dif:1,vita:2},pr:0},
+  zanna:{n:"Zanna del Capobranco",slot:"acc",cl:null,leg:1,m:{att:1,mov:1},pr:0},
+  scagliaDrago:{n:"Corazza di Brina",slot:"corpo",cl:null,leg:1,c:"#9fe0ff",m:{dif:2,vita:2},pr:0},
+  pungiglione:{n:"Pungiglione Reale",slot:"acc",cl:null,leg:1,m:{att:2,vita:-1},pr:0},
+  nucleo:{n:"Nucleo Ardente",slot:"acc",cl:null,leg:1,m:{att:1,mag:2},pr:0},
+  lancetta:{n:"Lancetta del Tempo",slot:"acc",cl:null,leg:1,m:{mov:2,dif:1},pr:0},
+  velo:{n:"Velo della Regina",slot:"corpo",cl:null,leg:1,c:"#c8a0ff",m:{dif:3,mov:1},pr:0},
+  lanternaA:{n:"Lanterna di Aldebrando",slot:"acc",cl:null,leg:1,m:{att:1,mag:1,dif:1,vita:2},pr:0},
+  campanaMuta:{n:"Campana Muta",slot:"acc",cl:null,leg:1,m:{att:1,mag:1,dif:1,mov:1,vita:1},pr:0},
 };
 const ARMA_BASE={guerriero:"spada",nano:"asciaN",esploratrice:"arcoC",stregone:"dardo"};
 const NOME_STAT={att:"Attacco",dif:"Difesa",mov:"Movimento",mag:"Magia",vita:"Vita",git:"Gittata"};
@@ -292,7 +371,7 @@ function effetti(h){ const b=h.stat, e={att:b.att,dif:b.dif,mov:b.mov,mag:b.mag,
 function vitaMax(h){ return effetti(h).vita; }
 function modsTesto(m,o){ if(o&&o.slot==="tinta") return "solo estetica: cambia il colore dell'abito"; const p=[]; for(const k in m) p.push((m[k]>0?"+":"−")+Math.abs(m[k])+" "+NOME_STAT[k]); return p.join(", ")||"nessun bonus, nessun malus"; }
 function posseduti(s){ const l=(s.zaino.ogg||[]).slice(); for(const h of s.eroi) if(h.eq) for(const k of SLOT) l.push(h.eq[k]); return l; }
-function bottega(s){ const r=casuale(s.seme+s.livello*31+7), tutti=Object.keys(OGG).filter(k=>!OGG[k].base).sort(), ha=posseduti(s);
+function bottega(s){ const r=casuale(s.seme+s.livello*31+7), tutti=Object.keys(OGG).filter(k=>!OGG[k].base&&!OGG[k].leg).sort(), ha=posseduti(s);
   for(let i=tutti.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [tutti[i],tutti[j]]=[tutti[j],tutti[i]]; } return tutti.filter(k=>!ha.includes(k)).slice(0,4); }
 const ABIL={ guerriero:{nome:"Colpo possente",d:"Un attacco con 3 dadi in più"}, nano:{nome:"Turbine d'ascia",d:"Colpisce tutti i nemici attorno a Durgan"},
   esploratrice:{nome:"Doppio tiro",d:"Due frecce sullo stesso bersaglio"}, stregone:{nome:"Globo di fuoco",d:"Colpisce il bersaglio e i nemici che gli stanno accanto"} };
@@ -374,8 +453,10 @@ function generaLivello(n,seme){
     else if(tipo===9){ for(const [a,b] of [[s.x+1,s.y+1],[s.x+s.w-2,s.y+1],[s.x+1,s.y+s.h-2],[s.x+s.w-2,s.y+s.h-2]]) if(a!==s.cx&&b!==s.cy) blocca(a,b,"I"); }
     else if(tipo===10) sparsi("Y",ri(3,6));
     else if(tipo===11) sparsi("Q",ri(3,5));
+    if(tipo===14){ for(const [a,b] of [[s.x+1,s.y+1],[s.x+s.w-2,s.y+s.h-2],[s.x+s.w-2,s.y+1]]) if(a!==s.cx&&b!==s.cy) blocca(a,b,"O"); }
+    if(tipo===15) blocca(s.cx+1,s.cy-1,"W");
     if(tipo===13){ for(let k=0;k<ri(5,8);k++){ const a=ri(s.x,s.x+s.w-1), b=ri(s.y,s.y+s.h-1); if(g[b][a]===".") g[b][a]="N"; } }
-    if(bio.org&&tipo!==-1&&r()<.5) sparsi(bio===BIOMI.grotta||bio===BIOMI.miniera?"Q":"Y",1);
+    if(bio.org&&tipo!==-1&&r()<.5) sparsi(bio.sassi||bio===BIOMI.grotta||bio===BIOMI.miniera?"Q":"Y",1);
     const nf=tipo===2?ri(4,7):tipo===4?ri(2,4):tipo>=5?0:ri(0,2);
     for(let k=0;k<nf;k++){ const a=ri(s.x,s.x+s.w-1), b=ri(s.y,s.y+s.h-1); if(g[b][a]===".") g[b][a]=tipo===4?"M":"F"; }
     if(bio.lant){ for(const a of [s.x+1,s.x+s.w-2]) if(g[s.y-1][a]==="#") g[s.y-1][a]="L";
@@ -408,6 +489,7 @@ function generaLivello(n,seme){
   sparge({k:"forz",c:"oro"},2+Math.min(3,n));
   if(M.obiettivo==="caccia"){ let k=0, gg=0; while(k<5&&gg<400){ gg++; const s=altre(), a=ri(s.x,s.x+s.w-1), b=ri(s.y,s.y+s.h-1); if(g[b][a]==="."&&!preso2(a,b)&&dist[b*W+a]>=0){ M.mostri.push({id:200+k,t:L.preda,x:a,y:b}); k++; } } } sparge({k:"forz",c:"poz"},1); sparge({k:"perg"},2); sparge({k:"font",u:1},1); sparge({k:"forz",c:"ogg"},2);
   const p=stanze[0]; M.partenze=[[p.cx-1,p.cy],[p.cx+1,p.cy],[p.cx,p.cy-1],[p.cx,p.cy+1]];
+  { const rg=casuale((seme>>>0)+n*977+13); if(rg()<.34&&stanze.length>2){ const q=stanze[1+Math.floor(rg()*(stanze.length-1))], a=q.cx+1, b=q.cy+1; if(g[b]&&g[b][a]==="."&&!M.cose.some(o=>o.x===a&&o.y===b)&&!(M.uscita&&M.uscita.x===a&&M.uscita.y===b)) M.gallina={x:a,y:b}; } }
   return M;
 }
 /* Che cosa si scopre stando su una casella: la stanza intera, oppure un tratto di corridoio */
@@ -437,15 +519,19 @@ function raggiungibili(M,v,s,eroe,passi){
 function occupata(s,x,y,tranne){ return s.eroi.some((h,i)=>i!==tranne&&h.pv>0&&h.x===x&&h.y===y); }   // un eroe a terra non blocca il passo
 function percorso(da,x,y){ const p=[]; let c=[x,y]; while(c){ p.unshift(c); c=da[chiave(c[0],c[1])].prev; } return p; }
 const DIR=[[1,0],[-1,0],[0,1],[0,-1]];
+const PVMOSTRO=n=>Math.floor((n+1)/2), PVCAPO=n=>Math.floor(n/3)*2, ATTMOSTRO=n=>Math.floor(n/4), ATTCAPO=n=>Math.floor(n/6);
 const MOSTRI=[{nome:"Folletto",art:"il",pv:2,att:2,dif:1,mov:6},{nome:"Melma",art:"la",pv:4,att:2,dif:0,mov:3},{nome:"Scheletro",art:"lo",pv:3,att:3,dif:2,mov:5},
   {nome:"Pipistrello",art:"il",pv:1,att:2,dif:0,mov:9},{nome:"Arciere d'ossa",art:"l'",pv:2,att:3,dif:1,mov:4,git:4},{nome:"Guardiano di Pietra",art:"il",pv:22,att:5,dif:3,mov:4,grande:1,capo:1},
   {nome:"Lupo",art:"il",pv:3,att:3,dif:1,mov:8},{nome:"Ragno delle grotte",art:"il",pv:3,att:2,dif:1,mov:6},{nome:"Fuoco fatuo",art:"il",pv:2,att:3,dif:2,mov:5,git:3},
   {nome:"Troll delle nevi",art:"il",pv:7,att:4,dif:2,mov:4},{nome:"Bandito",art:"il",pv:4,att:3,dif:2,mov:5},
-  {nome:"Capobranco",art:"il",pv:20,att:5,dif:2,mov:7,grande:1,capo:1},{nome:"Drago di Brina",art:"il",pv:30,att:6,dif:3,mov:5,git:3,grande:1,capo:1}];
+  {nome:"Capobranco",art:"il",pv:20,att:5,dif:2,mov:7,grande:1,capo:1},{nome:"Drago di Brina",art:"il",pv:30,att:6,dif:3,mov:5,git:3,grande:1,capo:1},
+  {nome:"Scorpione",art:"lo",pv:4,att:3,dif:2,mov:6},{nome:"Mummia",art:"la",pv:6,att:3,dif:2,mov:3},{nome:"Spettro",art:"lo",pv:4,att:4,dif:1,mov:6,git:3},{nome:"Tizzone",art:"il",pv:5,att:4,dif:1,mov:5},{nome:"Cavaliere nero",art:"il",pv:8,att:4,dif:3,mov:4},
+  {nome:"Re Scorpione",art:"il",pv:26,att:6,dif:3,mov:6,grande:1,capo:1},{nome:"Golem di Lava",art:"il",pv:32,att:6,dif:3,mov:4,grande:1,capo:1},{nome:"Custode delle Ore",art:"il",pv:30,att:6,dif:4,mov:5,grande:1,capo:1},
+  {nome:"Regina degli Spettri",art:"la",pv:32,att:7,dif:2,mov:6,git:3,grande:1,capo:1},{nome:"Ombra di Aldebrando",art:"l'",pv:34,att:7,dif:3,mov:5,git:4,grande:1,capo:1},{nome:"Senza Nome",art:"il",pv:44,att:7,dif:3,mov:5,git:3,grande:1,capo:1}];
 const GITTATA={guerriero:0,nano:0,esploratrice:3,stregone:3};
 const mioTurno=s=>s.turno<4&&uguale(s.posti[s.turno].g,MIO);
 function lineaLibera(M,x0,y0,x1,y1){ let dx=Math.abs(x1-x0), dy=Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1, e=dx-dy, x=x0, y=y0;
-  for(let k=0;k<40;k++){ if(x===x1&&y===y1) return true; if(!(x===x0&&y===y0)){ const t=M.g[y][x]; if(t==="#"||t==="L"||t==="P"||t==="B"||t==="S"||t==="Z"||t==="X"||t==="Y"||t==="I"||t==="T") return false; }
+  for(let k=0;k<40;k++){ if(x===x1&&y===y1) return true; if(!(x===x0&&y===y0)){ const t=M.g[y][x]; if(t==="#"||t==="L"||t==="P"||t==="B"||t==="S"||t==="Z"||t==="X"||t==="Y"||t==="I"||t==="T"||t==="O") return false; }
     const e2=2*e; if(e2>-dy){ e-=dy; x+=sx; } if(e2<dx){ e+=dx; y+=sy; } } return false; }
 function bersagli(M,v,s,i){ const h=s.eroi[i]; if(!h||h.pv<=0) return []; const r=Math.max(0,GITTATA[CLASSI[i].id]+effetti(h).git);
   return s.mostri.filter(m=>{ if(!v[m.y*M.W+m.x]) return false; const dx=Math.abs(m.x-h.x), dy=Math.abs(m.y-h.y); if(dx+dy===1) return true; return r>0&&Math.max(dx,dy)<=r&&lineaLibera(M,h.x,h.y,m.x,m.y); }); }
@@ -471,7 +557,7 @@ const Motore={
     const M=mappaDi(s), v=new Uint8Array(M.W*M.H);
     s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.pv=vitaMax(h); h.ab=0; rivelaDa(M,v,h.x,h.y); });
     s.frammenti=clona(M.framm); s.totale=s.frammenti.length; s.cose=clona(M.cose); s.obiettivo=M.obiettivo; s.zaino.chiave=0; if(s.oro0===undefined||s.liv0!==n){ s.oro0=s.zaino.oro; s.poz0=s.zaino.pozioni; s.liv0=n; s.tent=0; } else { s.tent=(s.tent||0)+1; s.zaino.oro=s.oro0; s.zaino.pozioni=Math.max(1,s.poz0)+Math.min(3,s.tent); }
-    s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].pv+(MOSTRI[m.t].capo?Math.floor(n/3)*2:Math.floor((n+1)/2)); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
+    s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].capo?MOSTRI[m.t].pv+PVCAPO(n):MOSTRI[m.t].pv+PVMOSTRO(n); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
     s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n}); },
   attivi(s,v){ const W=mappaDi(s).W; return s.mostri.filter(m=>v[m.y*W+m.x]); },
   tuttiKo(s){ return s.eroi.every(h=>h.pv<=0); },
@@ -488,14 +574,14 @@ const Motore={
     if(!spec) colpi=[[m,base]]; else if(c==="guerriero") colpi=[[m,base+3]]; else if(c==="nano") colpi=attorno(h).map(q=>[q,base+1]);
     else if(c==="esploratrice") colpi=[[m,base],[m,base]]; else colpi=attorno(m).map(q=>[q,base]);
     if(spec) h.ab=(h.ab||0)+1; let vinto=false; const somma=a=>a.reduce((x,y)=>x+y,0);
-    colpi.forEach(([q,forza],k)=>{ if(q.pv<=0) return; const da=this.lancio(forza,.5), di=this.lancio(MOSTRI[q.t].dif,1/6), danno=Math.max(0,somma(da)-somma(di)); q.pv-=danno; const morto=q.pv<=0; let oro=0;
-      if(morto){ s.mostri=s.mostri.filter(z=>z!==q); h.uccisi=(h.uccisi||0)+1; oro=MOSTRI[q.t].capo?25:1+rnd(2); s.zaino.oro+=oro; if(s.obiettivo==="boss"&&q.id===99) vinto=true; if(s.obiettivo==="caccia"&&!s.mostri.some(z=>z.t===LIVELLI[s.livello].preda)) vinto=true; }
-      this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro,ab:spec&&k===0?1:0}); });
+    colpi.forEach(([q,forza],k)=>{ if(q.pv<=0) return; const da=this.lancio(forza,.5), di=this.lancio(MOSTRI[q.t].dif,1/6), danno=Math.max(0,somma(da)-somma(di)); q.pv-=danno; const morto=q.pv<=0; let oro=0, bot=null;
+      if(morto){ s.mostri=s.mostri.filter(z=>z!==q); h.uccisi=(h.uccisi||0)+1; oro=MOSTRI[q.t].capo?25:1+rnd(2); s.zaino.oro+=oro; if(s.obiettivo==="boss"&&q.id===99){ vinto=true; const b=LIVELLI[s.livello].bottino; if(b&&OGG[b]&&!posseduti(s).includes(b)){ s.zaino.ogg.push(b); bot=b; } } if(s.obiettivo==="caccia"&&!s.mostri.some(z=>z.t===LIVELLI[s.livello].preda)) vinto=true; }
+      this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro,bot,ab:spec&&k===0?1:0}); });
     s.agito=true; if(vinto){ s.fase="premio"; s.dadi=null; return; } if(s.passo==="dopo") this.prossimo(s); },
   bevi(s){ if(s.fase!=="gioco"||s.turno>3||!s.zaino.pozioni) return false; const h=s.eroi[s.turno]; if(h.pv>=vitaMax(h)||h.pv<=0) return false;
     h.pv=Math.min(vitaMax(h),h.pv+3); s.zaino.pozioni--; this.ev(s,{t:"bevi",e:s.turno,chi:this.chi(s,s.turno),pv:h.pv}); },
   compra(s){ if(s.fase!=="premio"||s.zaino.oro<12) return false; s.zaino.oro-=12; s.zaino.pozioni++; },
-  nuovoOgg(s){ const ha=posseduti(s), l=Object.keys(OGG).filter(k=>!OGG[k].base&&!ha.includes(k)); return l.length?l[rnd(l.length)]:null; },
+  nuovoOgg(s){ const ha=posseduti(s), l=Object.keys(OGG).filter(k=>!OGG[k].base&&!OGG[k].leg&&!ha.includes(k)); return l.length?l[rnd(l.length)]:null; },
   compraOgg(s,id){ const o=OGG[id]; if(s.fase!=="premio"||!o||o.base||!bottega(s).includes(id)||s.zaino.oro<o.pr) return false; s.zaino.oro-=o.pr; s.zaino.ogg.push(id); },
   /* si può cambiare equipaggiamento in qualsiasi momento, anche mentre giocano gli altri */
   equipa(s,i,id,nome,dove){ const h=s.eroi[i], o=OGG[id]; if(!h||!o||s.fase==="sala"||s.fase==="fine"||!uguale(s.posti[i].g,nome)) return false;
@@ -535,7 +621,7 @@ const Motore={
             if(s.mostri.some(q=>q.x===nx&&q.y===ny)||s.eroi.some(h=>h.pv>0&&h.x===nx&&h.y===ny)) continue; da[k]={d:d+1,prev:[x,y]};
             if(s.eroi.some(h=>h.pv>0&&Math.abs(h.x-nx)+Math.abs(h.y-ny)===1)){ meta=[nx,ny]; break; } coda.push([nx,ny]); } }
         if(meta){ const via=percorso(da,meta[0],meta[1]).slice(0,tipo.mov+1); if(via.length>1){ const u=via[via.length-1]; m.x=u[0]; m.y=u[1]; this.ev(s,{t:"mmuovi",m:m.id,mt:m.t,via}); } } }
-      let e=vicino(); if(e<0) e=mira(); if(e>=0){ const h=s.eroi[e], da=this.lancio(tipo.att+(tipo.capo?Math.floor(s.livello/6):Math.floor(s.livello/4)),Math.max(.42,.60-.045*(s.tent||0))), di=this.lancio(effetti(h).dif,1/3), danno=Math.max(0,da.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
+      let e=vicino(); if(e<0) e=mira(); if(e>=0){ const h=s.eroi[e], da=this.lancio(tipo.att+(tipo.capo?ATTCAPO(s.livello):ATTMOSTRO(s.livello)),Math.max(.42,.60-.045*(s.tent||0))), di=this.lancio(effetti(h).dif,1/3), danno=Math.max(0,da.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
         h.pv=Math.max(0,h.pv-danno); this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da,di,danno,ko:h.pv<=0?1:0,pv:h.pv}); } }
     if(this.tuttiKo(s)){ this.sconfitta(s); return; } this.prossimo(s); },
   cpu(s){
@@ -578,7 +664,7 @@ function fraseRacc(l){ if(!l||!l.length) return ""; const p=[]; let extra="";
   return (p.length?" Ha trovato "+p.join(", ")+".":"")+extra; }
 function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
   if(e.t==="muovi"){ const p=e.via.length-1; return c+" ("+e.chi+") "+(p?"si è mosso di "+p+(p===1?" casella":" caselle"):"è rimasto fermo")+(e.n?", raccogliendo "+e.n+(e.n===1?" frammento":" frammenti"):"")+(e.dis?", disinnescando una trappola":"")+(e.z?" e ha scoperto una nuova zona":"")+"."+fraseRacc(e.racc)+(e.tr?" È scattata una trappola!":"")+(e.ko?" "+c+" è a terra!":"")+(e.sv?" Nemici in vista!":"")+(e.fine?" Capitolo completato!":""); }
-  if(e.t==="att") return c+" ("+e.chi+") "+(e.ab?"ha usato «"+ABIL[CLASSI[e.e].id].nome+"» contro ":"ha attaccato ")+art+mo.nome+": "+(e.morto?"sconfitto!":e.danno?e.danno+(e.danno===1?" danno.":" danni."):"colpo a vuoto.");
+  if(e.t==="att") return c+" ("+e.chi+") "+(e.ab?"ha usato «"+ABIL[CLASSI[e.e].id].nome+"» contro ":"ha attaccato ")+art+mo.nome+": "+(e.morto?"sconfitto!"+(e.bot?" Ha lasciato cadere «"+OGG[e.bot].n+"»!":""):e.danno?e.danno+(e.danno===1?" danno.":" danni."):"colpo a vuoto.");
   if(e.t==="matt") return Art+mo.nome+" ha attaccato "+c+": "+(e.danno?e.danno+(e.danno===1?" danno.":" danni."):"parato.")+(e.ko?" "+c+" è a terra!":"");
   if(e.t==="bevi") return c+" ("+e.chi+") ha bevuto una pozione.";
   if(e.t==="liv") return "È iniziato il capitolo "+(e.n+1)+": "+LIVELLI[e.n].titolo+".";
@@ -632,14 +718,14 @@ async function agisci(fn,unaVolta){
 let MIO="", MAPPA=null, fondoMappa=null, tCpu=0;
 const Cliente={
   stato:null, rev:0, inArrivo:null, occupato:false, party:null,
-  vista:{ seq:0, pos:[], framm:[], mostri:[], trappole:[], cose:[], pv:[9,9,9,9], testi:[], lotta:null, spinta:null, dardo:null, lampo:null, fuoco:null, visto:new Uint8Array(0), dadi:null, rotola:false, scintille:[], segui:0 },
+  vista:{ seq:0, pos:[], framm:[], mostri:[], trappole:[], cose:[], pv:[9,9,9,9], testi:[], lotta:null, spinta:null, dardo:null, lampo:null, fuoco:null, visto:new Uint8Array(0), dadi:null, rotola:false, scintille:[], fx:[], fumetto:null, festa:null, bagliore:null, trema:null, segui:0 },
   reset(){ this.stato=null; this.rev=0; this.inArrivo=null; this.occupato=false; this.vista.seq=0; this.vista.dadi=null; MAPPA=null; },
   esci(){ Musica.ferma(); clearTimeout(tCpu); Archivio.chiudi(); this.reset(); this.party=null; chiudiVelo(); mostra("sTitolo"); preparaTitolo(); },
   mio(i){ return !!this.stato&&!!this.stato.posti[i]&&uguale(this.stato.posti[i].g,MIO); },
   arriva(u){ this.inArrivo=u; this.pompa(); },
   pompa(){
     if(this.occupato||!this.inArrivo) return; const u=this.inArrivo; this.inArrivo=null; const s=u.s, v=this.vista, primo=!this.stato;
-    if(s.fase!=="sala"){ const M=mappaDi(s); if(M!==MAPPA){ MAPPA=M; fondoMappa=disegnaMappa(M); miniPronta=0; } }
+    if(s.fase!=="sala"){ const M=mappaDi(s); if(M!==MAPPA){ MAPPA=M; fondoMappa=disegnaMappa(M); miniPronta=0; this.vista.detto=0; this.vista.gallinaVista=0; this.vista.fx=[]; this.vista.festa=null; } }
     const nuovi=(s.log||[]).filter(e=>e.q>v.seq);
     const animabili=!primo&&this.stato.fase==="gioco"&&this.stato.livello===s.livello&&this.stato.seme===s.seme&&nuovi.length>0&&nuovi.length<=45&&nuovi[0].q===v.seq+1;
     if(animabili){ this.occupato=true; aggiornaTurno(true);
@@ -680,13 +766,140 @@ function pianificaCpu(){
 }
 
 /* ---------- animazioni ---------- */
+/* ---------- effetti speciali, fumetti, feste dei boss, sorprese nascoste ---------- */
+function spruzzo(x,y,n,cols,forza,su,lento){ const v=Cliente.vista; for(let i=0;i<n;i++){ const a=Math.random()*6.283, f=(.35+Math.random())*forza; v.scintille.push({x:x*T+8,y:y*T+8,vx:Math.cos(a)*f,vy:Math.sin(a)*f-(su||0),vita:1,c:cols[rnd(cols.length)],g:.05,dv:lento?.016:.03}); } }
+function fx(o){ o.t0=performance.now(); Cliente.vista.fx.push(o); }
+function bagliore(c,d,a){ Cliente.vista.bagliore={c,d:d||260,a:a||.5,t0:performance.now()}; }
+function trema(f,d){ Cliente.vista.trema={f,d,t0:performance.now()}; }
+function disegnaFx(g,v,ora){
+  for(const o of v.fx){ const p=Math.min(1,(ora-o.t0)/o.d), X=o.x*T+8, Y=o.y*T+8; g.globalAlpha=Math.max(0,1-p*p);
+    if(o.k==="anello"){ g.strokeStyle=o.c; g.lineWidth=o.w||2; g.beginPath(); g.arc(X,Y,Math.max(.5,o.r0+(o.r1-o.r0)*p),0,6.3); g.stroke(); }
+    else if(o.k==="fendente"){ g.strokeStyle=o.c; for(let k=0;k<3;k++){ g.lineWidth=3-k; g.beginPath(); g.arc(X,Y,9+k*4,o.a+p*.6,o.a+p*.6+Math.min(1,p*2.5)*2.4); g.stroke(); } }
+    else if(o.k==="turbine"){ g.lineWidth=2; for(let k=0;k<3;k++){ const a=p*16+k*2.09; g.strokeStyle=k?o.c:"#ffffff"; g.beginPath(); g.arc(X,Y,13+k*3+p*6,a,a+1.5); g.stroke(); } }
+    else if(o.k==="raggi"){ g.strokeStyle=o.c; g.lineWidth=1.5; g.beginPath(); for(let k=0;k<(o.n||8);k++){ const a=k*6.283/(o.n||8)+(o.a||0), r0=5+p*10, r1=8+p*(o.l||26); g.moveTo(X+Math.cos(a)*r0,Y+Math.sin(a)*r0); g.lineTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1); } g.stroke(); }
+    else if(o.k==="colonna"){ g.fillStyle=o.c; const w=10*(1-p)+2; g.globalAlpha=(1-p)*.7; g.fillRect(X-w/2,Y-70,w,78); g.fillStyle="#ffffff"; g.fillRect(X-1,Y-70,2,78); }
+    else if(o.k==="cometa"){ const cx=(o.x+(o.x1-o.x)*p)*T+8, cy=(o.y+(o.y1-o.y)*p)*T+8-Math.sin(p*3.14)*(o.arco||0); g.globalAlpha=1; g.fillStyle=o.c; g.beginPath(); g.arc(cx,cy,o.r||4,0,6.3); g.fill(); g.fillStyle="#ffffff"; g.beginPath(); g.arc(cx,cy,(o.r||4)/2,0,6.3); g.fill();
+      if(p<1) v.scintille.push({x:cx,y:cy,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,vita:.7,c:Math.random()<.5?o.c:"#fff4a0",g:0}); }
+  }
+  g.globalAlpha=1; v.fx=v.fx.filter(o=>ora-o.t0<o.d);
+}
+function suonoFx(q){ if(!AC||muto) return; const a=AC.currentTime;
+  if(q==="carica"){ for(let i=0;i<9;i++) nota(140+i*60,.09,"sawtooth",.035,i*.07); fruscio(a,.7,.05,null,900); }
+  else if(q==="possente"){ fruscio(a,.25,.26,null,1200); nota(70,.5,"sawtooth",.12); nota(52,.6,"square",.08,.03); nota(1800,.08,"square",.05); nota(2400,.25,"triangle",.05,.05); }
+  else if(q==="turbine"){ for(let i=0;i<4;i++){ fruscio(a+i*.17,.2,.14,null,900+i*500); nota(240+i*40,.1,"triangle",.05,i*.17); } nota(90,.4,"sawtooth",.06,.5); }
+  else if(q==="raffica"){ for(let i=0;i<2;i++){ nota(1700,.05,"sine",.07,i*.16); nota(1100,.12,"sine",.06,i*.16+.04); fruscio(a+i*.16,.14,.07,null,5200); } nota(2637,.2,"triangle",.04,.4); }
+  else if(q==="lancio"){ for(let i=0;i<10;i++) nota(220+i*90,.08,"sine",.04,i*.05); fruscio(a,.6,.07,null,2400); }
+  else if(q==="esplosione"){ fruscio(a,.7,.32,null,500); fruscio(a+.05,.5,.16,null,2600); nota(60,.8,"sawtooth",.12); nota(45,.9,"square",.08,.05); [1319,1047,784,523].forEach((f,i)=>nota(f,.1,"square",.035,.1+i*.06)); }
+  else if(q==="gallina"){ [900,1250,1000,1400].forEach((f,i)=>nota(f,.06,"square",.05,i*.09)); }
+  else if(q==="segreto"){ [659,784,988,1319,988,1319,1568].forEach((f,i)=>nota(f,.11,"triangle",.06,i*.1)); }
+}
+const IMPATTO=1500;
+function fxAbilita(ev,h){ const cl=CLASSI[ev.e].id, mx=ev.mx, my=ev.my, dopo=(ms,fn)=>setTimeout(fn,ms);
+  if(cl==="guerriero"){ suonoFx("carica"); fx({k:"anello",x:h.x,y:h.y,r0:30,r1:3,d:700,c:"#ffd84a",w:2}); fx({k:"colonna",x:h.x,y:h.y,d:800,c:"#ffd84a"}); spruzzo(h.x,h.y,12,["#ffd84a","#fff4a0"],.6,1.6);
+    dopo(IMPATTO,()=>{ suonoFx("possente"); fx({k:"fendente",x:mx,y:my,d:420,c:"#ff5a4a",a:-2.2}); fx({k:"fendente",x:mx,y:my,d:420,c:"#fff4d6",a:.9}); fx({k:"anello",x:mx,y:my,r0:2,r1:26,d:420,c:"#ffffff",w:3}); spruzzo(mx,my,30,["#ff5a4a","#ffd84a","#ffffff"],1.8,.6); bagliore("#ffffff",200,.45); trema(5,320); }); }
+  else if(cl==="nano"){ suonoFx("turbine"); fx({k:"turbine",x:h.x,y:h.y,d:1300,c:"#ffb040"}); spruzzo(h.x,h.y,18,["#d8c8a8","#a89878","#ffffff"],1.2,.2); trema(2,900);
+    dopo(600,()=>{ fx({k:"anello",x:h.x,y:h.y,r0:4,r1:30,d:500,c:"#ffb040",w:3}); spruzzo(h.x,h.y,16,["#d8c8a8","#ffb040"],1.6,.3); }); dopo(IMPATTO,()=>{ fx({k:"anello",x:h.x,y:h.y,r0:6,r1:34,d:400,c:"#ffffff",w:2}); bagliore("#ffb040",160,.25); trema(3,200); }); }
+  else if(cl==="esploratrice"){ suonoFx("raffica"); fx({k:"colonna",x:h.x,y:h.y,d:500,c:"#6aff8a"}); fx({k:"cometa",x:h.x,y:h.y,x1:mx,y1:my,d:260,c:"#6aff8a",r:2.5}); dopo(180,()=>fx({k:"cometa",x:h.x,y:h.y,x1:mx,y1:my,d:260,c:"#fff4a0",r:2.5}));
+    dopo(IMPATTO,()=>{ fx({k:"raggi",x:mx,y:my,d:360,c:"#6aff8a",n:6,l:18}); spruzzo(mx,my,18,["#6aff8a","#ffffff","#fff4a0"],1.4,.4); bagliore("#6aff8a",140,.2); }); }
+  else { suonoFx("lancio"); fx({k:"anello",x:h.x,y:h.y,r0:22,r1:3,d:600,c:"#ff8a3a",w:2}); spruzzo(h.x,h.y,10,["#ff8a3a","#ffe040"],.5,1.4); dopo(700,()=>fx({k:"cometa",x:h.x,y:h.y,x1:mx,y1:my,d:IMPATTO-720,c:"#ff8a3a",r:5,arco:18}));
+    dopo(IMPATTO,()=>{ suonoFx("esplosione"); fx({k:"anello",x:mx,y:my,r0:2,r1:36,d:520,c:"#ff8a3a",w:4}); fx({k:"anello",x:mx,y:my,r0:2,r1:24,d:420,c:"#ffe040",w:2}); fx({k:"raggi",x:mx,y:my,d:480,c:"#fff4a0",n:12,l:34}); spruzzo(mx,my,44,["#ff8a3a","#ffe040","#ff3b1a","#ffffff"],2.2,1.2,1); bagliore("#ff8a3a",260,.5); trema(6,420); }); }
+}
+/* ----- festa per la caduta di un boss: ogni boss ha colori, pioggia e fanfara sue ----- */
+const FESTE={
+  5:{c:["#9aa0b8","#c8cce0","#5ef8e4"],p:[1,"sasso"],w:"square",n:[262,330,392,523,392,523,659],b:65,x:"pietra"},
+  11:{c:["#dfe8ff","#8a8aa8","#ffe040"],p:[1,"punto"],w:"triangle",n:[294,370,440,587,440,587,740],b:73,x:"ululato"},
+  12:{c:["#9fe0ff","#ffffff","#4a9ad8"],p:[1,"scheggia"],w:"triangle",n:[330,415,494,659,831,988,1319],b:82,x:"brina"},
+  18:{c:["#ffd84a","#f0d090","#c03aff"],p:[1,"punto"],w:"square",n:[294,311,370,440,466,587,740],b:73,x:"sabbia"},
+  19:{c:["#ff7a1a","#ffe040","#ff3b1a"],p:[-1,"punto"],w:"sawtooth",n:[196,247,294,392,494,587,784],b:49,x:"fuoco"},
+  20:{c:["#ffd84a","#5ef8e4","#ffffff"],p:[1,"ingranaggio"],w:"square",n:[523,659,784,1047,784,1047,1319],b:131,x:"tic"},
+  21:{c:["#e0b0ff","#ffffff","#a060d8"],p:[-1,"fiocco"],w:"sine",n:[440,554,659,440,554,659,880],b:110,x:"valzer"},
+  22:{c:["#c070ff","#3a2a5a","#ffffff"],p:[-1,"scheggia"],w:"triangle",n:[466,440,392,349,392,523,698],b:58,x:"ombra"},
+  23:{c:["#ffd84a","#ffffff","#ff7ac0","#5ef8e4"],p:[1,"coriandolo"],w:"square",n:[392,523,659,784,1047,1319,1568],b:98,x:"campana"},
+};
+function fanfara(F){ if(!AC||muto) return; const a=AC.currentTime, dt=F.x==="valzer"?.2:.15;
+  fruscio(a,.9,.2,null,F.x==="sabbia"?3200:F.x==="brina"?4200:480); nota(F.b,1.3,"sawtooth",.09); nota(F.b*1.5,1.3,"triangle",.06,.08);
+  F.n.forEach((f,i)=>{ nota(f,dt*1.7,F.w,.055,.5+i*dt); nota(f/2,dt*1.7,"triangle",.04,.5+i*dt); }); const u=F.n[F.n.length-1], fine=.5+F.n.length*dt; [1,1.26,1.5,2].forEach((k,i)=>nota(u*k/2,1.4,F.w==="sawtooth"?"triangle":F.w,.045,fine+i*.03));
+  if(F.x==="pietra"){ for(let i=0;i<5;i++){ nota(55+rnd(20),.25,"square",.08,i*.16); fruscio(a+i*.16,.18,.15,null,300); } }
+  else if(F.x==="ululato"){ [330,392,466,494,466,392].forEach((f,i)=>nota(f,.34,"triangle",.07,i*.16)); }
+  else if(F.x==="brina"){ for(let i=0;i<16;i++) nota(1800+rnd(2400),.07,"sine",.04,i*.09); }
+  else if(F.x==="sabbia"){ fruscio(a+.3,1.6,.1,null,5000); [587,554,466,440].forEach((f,i)=>nota(f,.2,"sawtooth",.03,i*.11)); }
+  else if(F.x==="fuoco"){ fruscio(a,1.8,.16,null,260); nota(41,1.8,"sawtooth",.1); for(let i=0;i<8;i++) nota(600+rnd(900),.04,"square",.03,.2+i*.12); }
+  else if(F.x==="tic"){ for(let i=0;i<8;i++) nota(i%2?1250:940,.03,"square",.05,i*.2); [1047,1319,1568,2093].forEach((f,i)=>nota(f,.9,"sine",.05,fine+.2+i*.18)); }
+  else if(F.x==="valzer"){ for(let i=0;i<6;i++){ nota(110,.18,"triangle",.07,.5+i*.6); nota(220,.1,"triangle",.04,.7+i*.6); nota(220,.1,"triangle",.04,.9+i*.6); } }
+  else if(F.x==="ombra"){ [233,220,196,175].forEach((f,i)=>nota(f,.3,"sawtooth",.05,i*.12)); }
+  else if(F.x==="campana"){ for(let i=0;i<3;i++){ const q=fine+.3+i*.9; nota(196,2.6,"sine",.1,q); nota(392,2.2,"sine",.06,q); nota(587,1.8,"sine",.04,q); nota(988,1.2,"sine",.02,q); } }
+}
+function festaBoss(ev,fatto){ const v=Cliente.vista, F=FESTE[ev.mt]||FESTE[5], x=ev.mx, y=ev.my, dopo=(ms,fn)=>setTimeout(fn,ms), mo=MOSTRI[ev.mt];
+  fanfara(F); bagliore("#ffffff",520,.85); trema(7,900); Musica.lotta=false;
+  for(let k=0;k<4;k++) dopo(k*170,()=>fx({k:"anello",x,y,r0:3,r1:40+k*14,d:800,c:F.c[k%F.c.length],w:4-k*.6}));
+  fx({k:"raggi",x,y,d:900,c:"#ffffff",n:16,l:60}); spruzzo(x,y,60,F.c.concat(["#ffffff"]),2.6,1,1);
+  for(let k=1;k<=6;k++) dopo(k*380,()=>{ spruzzo(x+(Math.random()-.5)*2,y+(Math.random()-.5)*2,26,F.c,1.8,2.2,1); fx({k:"anello",x,y,r0:2,r1:30,d:500,c:F.c[k%F.c.length],w:2}); if(k%2) fx({k:"colonna",x:x+(Math.random()-.5)*3,y,d:600,c:F.c[0]}); });
+  v.festa={t0:performance.now(),d:4200,F,riga1:(mo.art.endsWith("'")?mo.art:mo.art+" ").toUpperCase()+mo.nome.toUpperCase(),riga2:"È CADUTO!",bot:ev.bot?OGG[ev.bot].n:null,pt:[]};
+  for(let i=0;i<70;i++) v.festa.pt.push({x:Math.random()*704,y:Math.random()*832,v:.6+Math.random()*1.8,o:Math.random()*6.3,c:F.c[i%F.c.length]});
+  dopo(4300,()=>{ v.festa=null; fatto(); });
+}
+function disegnaFesta(g,v,ora){ const f=v.festa, p=(ora-f.t0)/f.d, [dir,forma]=f.F.p, W=704, H=832; if(p>=1) return;
+  g.globalAlpha=Math.min(1,p*6,(1-p)*4);
+  for(const q of f.pt){ q.y+=q.v*dir*3; q.x+=Math.sin(ora/400+q.o)*1.2; if(q.y>H) q.y=-8; if(q.y<-8) q.y=H; g.fillStyle=q.c; const X=Math.round(q.x), Y=Math.round(q.y);
+    if(forma==="sasso"){ g.fillRect(X,Y,8,6); g.fillRect(X+2,Y-2,4,2); g.fillStyle="rgba(255,255,255,.5)"; g.fillRect(X+1,Y,3,2); }
+    else if(forma==="scheggia"){ g.fillRect(X,Y,3,12); g.fillRect(X-2,Y+4,7,3); g.fillStyle="#ffffff"; g.fillRect(X,Y,1,6); }
+    else if(forma==="ingranaggio"){ g.fillRect(X+2,Y,6,10); g.fillRect(X,Y+2,10,6); g.fillRect(X+4,Y-2,2,14); g.fillRect(X-2,Y+4,14,2); g.fillStyle="#1a0f33"; g.fillRect(X+4,Y+4,2,2); }
+    else if(forma==="fiocco"){ g.globalAlpha*=.7; g.fillRect(X,Y,8,10); g.fillRect(X+2,Y-3,4,3); g.fillRect(X+1,Y+10,2,4); g.fillRect(X+5,Y+10,2,3); g.globalAlpha=Math.min(1,p*6,(1-p)*4); }
+    else if(forma==="coriandolo"){ const w=4+((q.o*10)|0)%5; g.fillRect(X,Y,w,Math.abs(Math.sin(ora/120+q.o))*8+2); }
+    else g.fillRect(X,Y,4,4); }
+  const ap=Math.min(1,p*5), sc=1+(1-ap)*1.6, cy=250; g.globalAlpha=Math.min(1,p*8,(1-p)*5); g.textAlign="center";
+  g.fillStyle="rgba(10,5,40,.72)"; g.fillRect(0,cy-70,W,f.bot?190:140); g.fillStyle=f.F.c[0]; g.fillRect(0,cy-70,W,5); g.fillRect(0,cy+(f.bot?115:65),W,5);
+  g.font=Math.round(22*sc)+"px 'Press Start 2P',ui-monospace,monospace"; g.fillStyle="#1a0f33"; g.fillText(f.riga1,W/2+3,cy-12+3); g.fillStyle="#ffffff"; g.fillText(f.riga1,W/2,cy-12);
+  g.font=Math.round(34*sc)+"px 'Press Start 2P',ui-monospace,monospace"; g.fillStyle="#1a0f33"; g.fillText(f.riga2,W/2+4,cy+40+4); g.fillStyle=Math.floor(ora/140)%2?"#ffd84a":f.F.c[0]; g.fillText(f.riga2,W/2,cy+40);
+  if(f.bot&&p>.25){ g.font="15px 'Press Start 2P',ui-monospace,monospace"; g.fillStyle="#e0b0ff"; g.fillText("★ BOTTINO LEGGENDARIO ★",W/2,cy+76); g.fillStyle="#fff4a0"; g.fillText("«"+f.bot+"»",W/2,cy+102); }
+  g.globalAlpha=1; g.textAlign="left";
+}
+/* ----- fumetti: battute degli eroi ----- */
+const FRASI={
+  ucciso:{ guerriero:["Il prossimo!","Niente di personale.","L'ho appena toccato, giuro.","Qualcuno tiene il conto? Io no.","Mamma sarebbe fiera."],
+           nano:["Uno in meno. Birra?","Era pure alto, 'sto coso.","L'ascia non sbaglia. Io, a volte.","Mi ha guardato storto.","Bah. Ai miei tempi erano più tosti."],
+           esploratrice:["Centro.","Non l'ha nemmeno vista arrivare.","Qualcuno raccolga le frecce, grazie.","Facile. Troppo facile. Sospetto.","E questa era la mira da stanca."],
+           stregone:["Come da manuale, pagina 212.","Tecnicamente si è sconfitto da solo.","Era un esperimento. È riuscito.","Notate la precisione, prego.","La magia è una scienza esatta. Quasi."] },
+  mancato:{ guerriero:["Si è mosso!","Era un colpo d'avvertimento.","Lo scudo mi copriva la visuale."], nano:["Era più basso di quanto pensassi. Detto da me.","Colpa del manico.","Riscaldamento."],
+            esploratrice:["C'era vento.","Era una freccia di prova.","Non una parola."], stregone:["Interferenze eteriche.","La pergamena diceva 'circa'.","Lo avevo previsto. Circa."] },
+  abilita:{ guerriero:["Questo fa male!","Brando è arrabbiato!","Reggimi lo scudo."], nano:["GIROTONDO!","Fate largo, corti in arrivo!","Per la barba di mio nonno!"],
+            esploratrice:["Due al prezzo di una.","Ferme lì, tutte e due.","Guarda e impara."], stregone:["Indietro: è sperimentale.","Ignis maximus... o era minimus?","Non provateci a casa."] },
+  trappola:{ guerriero:["Ahi. L'ho trovata io.","Chi mette le trappole per terra?!","Sto bene. Più o meno."], nano:["Per mille incudini!","Ero sicuro fosse una mattonella normale.","Chi ride lo accetto."],
+             esploratrice:["...Non ditelo a nessuno.","Stavo controllando se funzionava.","Funziona."], stregone:["Affascinante meccanismo. Ahi.","Il mio mantello nuovo!","Prendo nota: fa male."] },
+  forziere:{ guerriero:["Bottino!","Speravo in un panino.","Lo porto io, che pesa."], nano:["ORO? Ah no. Ah sì!","Questo lo tengo d'occhio io.","Finalmente una cosa sensata."],
+             esploratrice:["Non era nemmeno chiuso bene.","Dividiamo. Poi ne riparliamo.","Carino."], stregone:["Interessante reperto.","Qualcuno ha dimenticato questo. Da secoli.","Lo catalogo io."] },
+  pozione:{ guerriero:["Sa di fragola e calzino.","Ahh. Come nuovo."], nano:["Non è birra.","La prossima la voglio scura."], esploratrice:["Bleah. Ma funziona.","Ne è rimasta?"], stregone:["Annata discreta.","Retrogusto di salamandra."] },
+  boss:{ guerriero:["Era grosso. Era."], nano:["Ecco. ADESSO una birra."], esploratrice:["Ditemi che non ha fratelli."], stregone:["Storico. Qualcuno ha preso appunti?"] },
+  gallina:{ guerriero:["Una gallina. Qui. Niente domande.","È d'oro. Non la mangiamo, vero?"], nano:["Ne ho viste di cose, ma questa...","Vale più lei di tutto il forziere."], esploratrice:["Ciao, bella. Anche tu persa?","Non la sto seguendo. È lei che segue me."], stregone:["Gallus aureus. Estinto. Evidentemente no.","Non guardatela negli occhi. O sì. Non ricordo."] },
+  luogo:{ cripta:["Buio, umido, pieno di guai. Casa.","Qualcuno ha portato una torcia?"], villaggio:["Dove sono finiti tutti?","Almeno qui c'è un tetto."], bosco:["Tutti questi alberi uguali...","Sento occhi dappertutto."], grotta:["C'è l'eco. Eco. Eco.","Attenti alla testa. Io sono a posto."],
+          miniera:["Finalmente un posto civile!","Non toccate i cristalli. Li tocco io."], palude:["I miei stivali. I miei poveri stivali.","Cos'è quest'odore? No, non ditemelo."], neve:["F-f-fa un freddo p-p-preciso.","Chi ha avuto l'idea della montagna?"],
+          deserto:["La sabbia. Ovunque. OVUNQUE.","Quella è un'oasi o sto sognando?"], autunno:["Scricchiola tutto. Addio sorpresa.","Bello. Inquietante, ma bello."], sommersa:["Trattenete il fiato. Scherzo. Forse.","Mi si arriccia la barba."],
+          vulcano:["Si sta caldini.","Non. Toccate. Niente."], biblioteca:["Silenzio, per favore.","Posso restare qui a vivere?"], funghi:["Non assaggiate niente.","Quel fungo mi ha salutato."], nuvole:["Non guardate giù.","Ho guardato giù."], fortezza:["Che accoglienza gelida.","Qui dentro qualcuno ci osserva. Tutti, direi."] },
+  extra:["Ho una battuta sulle cripte, ma è sepolta.","Sapete perché gli scheletri non litigano? Non hanno fegato.","Il nano è basso di morale.","Questa missione è una lanterna: illuminante.","Chi dorme non piglia frammenti."],
+};
+function dici(chi,lista,q){ if(!lista||!lista.length) return; const v=Cliente.vista; let t=lista[(q||0)%lista.length]; if(memoria("vd_segreto")&&(q||0)%5===4) t=FRASI.extra[(q||0)%FRASI.extra.length]; v.fumetto={chi,t,fine:performance.now()+2400+t.length*38}; }
+function battuta(ev,tipo){ const cl=CLASSI[ev.e]&&CLASSI[ev.e].id; if(!cl||!FRASI[tipo]) return; dici(ev.e,FRASI[tipo][cl],ev.q||0); }
+function disegnaFumetto(g,v,ora,ox,oy,S){ const f=v.fumetto; if(!f) return; if(ora>f.fine){ v.fumetto=null; return; } const p=typeof f.chi==="number"?v.pos[f.chi]:f.chi; if(!p) return;
+  g.font="13px 'Press Start 2P',ui-monospace,monospace"; g.textAlign="left"; const parole=f.t.split(" "), righe=[]; let r="";
+  for(const w of parole){ if(r&&g.measureText(r+" "+w).width>300){ righe.push(r); r=w; } else r=r?r+" "+w:w; } if(r) righe.push(r);
+  const w=Math.max(...righe.map(q=>g.measureText(q).width))+22, h=righe.length*19+16, cx=(p.x*T+8-ox)*S, top=(p.y*T-oy)*S-h-(typeof f.chi==="number"?22:6), X=Math.round(Math.max(6,Math.min(704-w-6,cx-w/2))), Y=Math.round(Math.max(6,top));
+  g.globalAlpha=Math.min(1,(f.fine-ora)/250); g.fillStyle="#1a0f33"; g.fillRect(X-3,Y,w+6,h); g.fillRect(X,Y-3,w,h+6); g.fillStyle="#fffaf0"; g.fillRect(X,Y,w,h); g.fillStyle="#1a0f33"; const tx=Math.max(X+8,Math.min(X+w-20,cx-6)); g.fillRect(tx,Y+h,12,4); g.fillRect(tx+3,Y+h+4,6,4); g.fillStyle="#fffaf0"; g.fillRect(tx+3,Y+h-1,6,5);
+  g.fillStyle="#3a1a5a"; righe.forEach((q,i)=>g.fillText(q,X+11,Y+24+i*19)); g.globalAlpha=1; }
+/* ----- sorprese nascoste ----- */
+const GALLINA=[0,1].map(f=>tela32(32,32,P=>{ const o=f?1:0; P(11,14+o,12,9,"#ffd84a"); P(9,16+o,3,5,"#ffd84a"); P(7,14+o,3,4,"#f0b020"); P(11,14+o,8,3,"#fff4a0"); P(20,9+o*2,6,7,"#ffd84a"); P(21,7+o*2,3,2,"#ff3b4a"); P(23,6+o*2,2,2,"#ff3b4a"); P(26,12+o*2,3,2,"#ff8a3a"); P(23,11+o*2,2,2,"#1a0f33"); P(24,15+o*2,2,3,"#ff3b4a"); P(13,18+o,6,3,"#f0b020"); P(13,23,2,5,"#ff8a3a"); P(18,23,2,5,"#ff8a3a"); P(12,27,4,1,"#ff8a3a"); P(17,27,4,1,"#ff8a3a"); P(22,10+o*2,1,1,"#ffffff"); }));
+function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if(!q||v.gallinaVista||Math.max(Math.abs(u[0]-q.x),Math.abs(u[1]-q.y))>1) return; v.gallinaVista=1; suonoFx("gallina"); spruzzo(q.x,q.y,10,["#ffd84a","#fff4a0"],.8,1); dici({x:q.x,y:q.y},["Coccodè."],0); setTimeout(()=>battuta(ev,"gallina"),1700); }
+let tocchiTitolo=0;
+document.addEventListener("click",e=>{ const h=e.target.closest&&e.target.closest("h1"); if(!h) return; if(++tocchiTitolo===7){ tocchiTitolo=0; const gia=memoria("vd_segreto"); memoria("vd_segreto",gia?"":"1"); suonoFx("segreto"); h.style.transition="filter .3s"; h.style.filter=gia?"":"hue-rotate(160deg) saturate(1.6)";
+  alertino(gia?"Segreto disattivato. Gli eroi tornano seri (più o meno).":"Hai trovato il segreto del titolo! Da adesso gli eroi, ogni tanto, fanno battute ancora peggiori."); } });
+function alertino(t){ let d=document.getElementById("alertino"); if(!d){ d=document.createElement("div"); d.id="alertino"; d.style.cssText="position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99;background:#fffaf0;color:#3a1a5a;border:4px solid #a8672a;padding:12px 14px;font-size:9px;line-height:1.7;max-width:86vw;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.4)"; document.body.appendChild(d); } d.textContent=t; d.style.display="block"; clearTimeout(alertino.t); alertino.t=setTimeout(()=>d.style.display="none",4200); }
+const PAROLE_MAGICHE={xyzzy:"Non succede niente. (O forse sì?)",password:"Davvero? «password»?",admin:"Quasi. No, per niente.",apriti:"Sesamo non abita qui.","1234":"Questa è la combinazione della mia valigia.",abracadabra:"Merovio dice che non è una vera formula."};
 function anima(ev,fatto){
   const v=Cliente.vista, ora=()=>performance.now();
   const testo=(x,y,t,c)=>v.testi.push({x:x*T+8,y:y*T-2,t,c,vita:1});
   const lotta=(bx,by,poi)=>{ v.lotta={da:ev.da,di:ev.di,t0:ora()}; suono("dadi");
     setTimeout(()=>{ if(ev.danno>0){ suono("ferita"); testo(bx,by,"-"+ev.danno,"#ff5a6a"); v.lampo={x:bx,y:by,t0:ora()}; } else { suono("parata"); testo(bx,by,ev.da.some(q=>q)?"Parato":"Mancato","#b8f0ff"); }
       setTimeout(()=>{ v.lotta=null; poi(); },700); },650); };
-  if(ev.t==="tiro"){ const t0=ora(); suono("dadi"); v.segui=ev.e; v.fuoco=null; camLibera=false;
+  if(ev.t==="tiro"){ const t0=ora(); suono("dadi"); if(!v.detto&&MAPPA){ v.detto=1; const Lb=LIVELLI[MAPPA.n%LIVELLI.length]; dici(ev.e,FRASI.luogo[Lb.bioma],MAPPA.n+ev.e); } v.segui=ev.e; v.fuoco=null; camLibera=false;
     (function giro(){ if(ora()-t0<800){ v.dadi=[1+rnd(6),1+rnd(6)]; v.rotola=true; setTimeout(giro,70); } else { v.dadi=ev.d; v.rotola=false; setTimeout(fatto,500); } })();
   } else if(ev.t==="muovi"){ const via=ev.via, t0=ora(), passo=130; let ultimo=0, perg=null; v.segui=ev.e; v.fuoco=null; camLibera=false; v.dadi=null;
     const raccolta=(r,x,y)=>{ const togli=k=>{ const j=v.cose.findIndex(o=>o.x===x&&o.y===y&&o.k===k); if(j>=0) v.cose.splice(j,1); };
@@ -702,7 +915,9 @@ function anima(ev,fatto){
       const j=v.framm.findIndex(g=>g.x===x&&g.y===y); if(j>=0){ scintilla(x,y); v.framm.splice(j,1); suono("gemma"); }
       for(const r of ev.racc||[]) if(r.i===i) raccolta(r,x,y); };
     const chiudi=()=>{ const u=via[via.length-1]; if(via.length===1) for(const r of ev.racc||[]) raccolta(r,u[0],u[1]);
-      if(ev.tr){ suono("trappola"); testo(u[0],u[1],"-2","#ff5a6a"); v.lampo={x:u[0],y:u[1],t0:ora()}; }
+      if(ev.tr){ suono("trappola"); testo(u[0],u[1],"-2","#ff5a6a"); v.lampo={x:u[0],y:u[1],t0:ora()}; battuta(ev,"trappola"); trema(3,200); }
+      else if((ev.racc||[]).some(r=>r.k==="ogg"||r.k==="oro")&&ev.q%2===0) battuta(ev,"forziere");
+      vicinoGallina(ev,u);
       if(ev.dis){ suono("parata"); testo(u[0],u[1],"Disinnescata","#ffd84a"); }
       v.pv[ev.e]=ev.pv; if(ev.ko) suono("ko"); if(ev.sv){ suono("ringhio"); Musica.lotta=true; }
       setTimeout(()=>{ fatto(); if(perg!==null&&!ev.fine) mostraPergamena(perg); },ev.tr||ev.sv||ev.dis||(ev.racc&&ev.racc.length)?650:280); };
@@ -712,12 +927,13 @@ function anima(ev,fatto){
       while(ultimo<i){ ultimo++; suono("passo"); arrivo(ultimo); }
       if(f<via.length-1) requestAnimationFrame(muovi); else chiudi(); })();
   } else if(ev.t==="att"){ const h=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; camLibera=false; v.dadi=null;
-    if(ev.ab){ testo(h.x,h.y-1,ABIL[CLASSI[ev.e].id].nome,"#ffd84a"); suono("abilita"); }
+    if(ev.ab){ testo(h.x,h.y-1,ABIL[CLASSI[ev.e].id].nome,"#ffd84a"); suono("abilita"); fxAbilita(ev,h); battuta(ev,"abilita"); }
     if(Math.abs(h.x-ev.mx)+Math.abs(h.y-ev.my)>1){ v.dardo={x0:h.x,y0:h.y,x1:ev.mx,y1:ev.my,t0:ora(),c:ev.e===3?(ev.ab?"#ff8a3a":"#5ef8e4"):"#fff4d6"}; suono("dardo"); }
     else { v.spinta={e:ev.e,dx:Math.sign(ev.mx-h.x),dy:Math.sign(ev.my-h.y),t0:ora()}; suono("colpo"); }
-    setTimeout(()=>lotta(ev.mx,ev.my,()=>{ const m=v.mostri.find(q=>q.id===ev.m); if(m){ m.pv-=ev.danno; if(ev.morto){ v.mostri=v.mostri.filter(q=>q!==m); scintilla(ev.mx,ev.my); suono("morte"); if(ev.oro){ testo(ev.mx,ev.my-1,"+"+ev.oro+" monete","#ffd84a"); suono("oro"); } } }
-      setTimeout(fatto,ev.morto?450:120); }),ev.ab?420:240);
-  } else if(ev.t==="bevi"){ const h=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; v.pv[ev.e]=ev.pv; suono("pozione"); testo(h.x,h.y,"+3","#6aff8a"); setTimeout(fatto,500);
+    setTimeout(()=>lotta(ev.mx,ev.my,()=>{ const m=v.mostri.find(q=>q.id===ev.m); if(m){ m.pv-=ev.danno; if(ev.morto){ v.mostri=v.mostri.filter(q=>q!==m); scintilla(ev.mx,ev.my); suono("morte"); if(MOSTRI[ev.mt].capo){ festaBoss(ev,()=>{ battuta(ev,"boss"); setTimeout(fatto,900); }); return; } if(ev.q%3===0&&!ev.ab) battuta(ev,"ucciso"); if(ev.oro){ testo(ev.mx,ev.my-1,"+"+ev.oro+" monete","#ffd84a"); suono("oro"); } } }
+      if(!ev.danno&&!ev.ab&&ev.q%2===0) battuta(ev,"mancato");
+      setTimeout(fatto,ev.morto?450:120); }),ev.ab?850:240);
+  } else if(ev.t==="bevi"){ const h=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; v.pv[ev.e]=ev.pv; suono("pozione"); testo(h.x,h.y,"+3","#6aff8a"); if(ev.q%2===0) battuta(ev,"pozione"); setTimeout(fatto,500);
   } else if(ev.t==="mmuovi"){ const m=v.mostri.find(q=>q.id===ev.m), via=ev.via; if(!m||via.length<2){ fatto(); return; } const t0=ora(), passo=95; v.fuoco=m; v.segui=-1; camLibera=false; v.dadi=null;
     (function mv(){ const f=Math.min((ora()-t0)/passo,via.length-1), i=Math.floor(f), r=f-i, a=via[i], b=via[Math.min(i+1,via.length-1)]; m.x=a[0]+(b[0]-a[0])*r; m.y=a[1]+(b[1]-a[1])*r;
       if(f<via.length-1) requestAnimationFrame(mv); else { m.x=b[0]; m.y=b[1]; setTimeout(fatto,130); } })();
@@ -817,6 +1033,38 @@ const TEMI=[
     muro:"#8a9ab8", muroLuce:"#ffffff", muroOmbra:"#5a6a8a", malta:"#4a5a7a", tetto:"#b8c6e2", tettoLuce:"#ffffff", buio:"#1a2a4a", luce:"255,255,255", tappeto:["#ff5a8a","#ffd84a"] },
   { stile:"roccia", pavModo:"grezzo", corrModo:"grezzo", pav:["#3a4a6a","#445476","#324260"], fuga:"#22304a", corr:["#34445f","#3e4e6b"], corrFuga:"#22304a",
     muro:"#5a7aa8", muroLuce:"#9ad0f0", muroOmbra:"#324a70", malta:"#22304a", tetto:"#101a30", tettoLuce:"#22385a", buio:"#040a18", luce:"120,240,255", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"roccia", sabbia:1, cactus:1, pavModo:"sabbia", corrModo:"sabbia", pav:["#f0d090","#f4d89c","#e8c684"], fuga:"#c89a58", corr:["#e4c07c","#ecc888"], corrFuga:"#b88a4c",
+    muro:"#d8a060", muroLuce:"#ffe0a0", muroOmbra:"#a06a34", malta:"#8a5a2c", tetto:"#c08a4c", tettoLuce:"#e8b874", buio:"#3a2a4a", luce:"255,230,170", tappeto:["#2f7af0","#ffd84a"] },
+  { pav:["#d8b070","#e0b87c","#cca464"], fuga:"#a07a40", corr:["#b89058","#c49a62"], corrFuga:"#8a6a34", sabbia:1,
+    muro:"#e8c078", muroLuce:"#fff0c0", muroOmbra:"#b08a48", malta:"#8a6a34", tetto:"#6a4a24", tettoLuce:"#a07a40", buio:"#1a1008", luce:"255,210,120", tappeto:["#2fb8c8","#ffd84a"] },
+  { stile:"alberi", frutto:"#ffe040", pavModo:"erba", corrModo:"terra", pav:["#c89a3a","#d4a646","#bc8e30"], fuga:"#8a6a1c", corr:["#a87848","#b48452"], corrFuga:"#7a5a2c",
+    muro:"#e06a1a", muroLuce:"#ffb040", muroOmbra:"#a03a10", malta:"#6a4424", tetto:"#8a3410", tettoLuce:"#c85a1a", buio:"#2a1008", luce:"255,220,150", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"roccia", pavModo:"lastre", corrModo:"ciottoli", pav:["#3a8aa8","#4496b4","#307e9c"], fuga:"#1e5a78", corr:["#3a7a9a","#4486a6"], corrFuga:"#1e5a78",
+    muro:"#5ab8c8", muroLuce:"#b8f4ff", muroOmbra:"#2a7a90", malta:"#1e5a78", tetto:"#124a66", tettoLuce:"#2a7a98", buio:"#041a2e", luce:"150,240,255", tappeto:["#ff7ac0","#ffd84a"] },
+  { stile:"roccia", lava:1, pavModo:"grezzo", corrModo:"grezzo", pav:["#4a3a3e","#54444a","#403036"], fuga:"#2a1c20", corr:["#44343a","#4e3e44"], corrFuga:"#2a1c20",
+    muro:"#7a4a3a", muroLuce:"#c87a4a", muroOmbra:"#4a2420", malta:"#2a1210", tetto:"#2a1614", tettoLuce:"#5a2c20", buio:"#140404", luce:"255,150,60", tappeto:["#ff5a3a","#ffd84a"] },
+  { stile:"case", pav:["#7a6aa8","#8676b4","#6e5e9c"], fuga:"#4a3c78", corr:["#5a5a8a","#666696"], corrFuga:"#3a3a66",
+    muro:"#b8a8e0", muroLuce:"#e8dcff", muroOmbra:"#7868a8", malta:"#4a2a5a", tetto:"#5a2a8a", tettoLuce:"#8a4ac0", buio:"#0a0420", luce:"255,170,220", tappeto:["#ff5a8a","#5ef8e4"] },
+  { pavModo:"marmo", corrModo:"marmo", pav:["#f0e8d8","#e8dcc8","#8a6a9a"], fuga:"#6a5a78", corr:["#e0d4c0","#d8ccb8","#7a8ab0"], corrFuga:"#5a6488",
+    muro:"#a86a3a", muroLuce:"#e0a060", muroOmbra:"#6a3a1c", malta:"#4a2410", tetto:"#3a2038", tettoLuce:"#6a3c64", buio:"#100818", luce:"255,220,150", tappeto:["#a02a4a","#ffd84a"] },
+  { stile:"roccia", neve:1, pavModo:"neve", corrModo:"neve", pav:["#c8f0ff","#d8f6ff","#b8e6fa"], fuga:"#88c0e0", corr:["#a8dcf4","#b8e4f8"], corrFuga:"#78b0d8",
+    muro:"#6ab8e0", muroLuce:"#e8fcff", muroOmbra:"#3a80b0", malta:"#2a6090", tetto:"#8ad0f0", tettoLuce:"#e8fcff", buio:"#0a2a5a", luce:"200,250,255", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"alberi", fungo:1, frutto:"#ff5ab0", pavModo:"terra", corrModo:"terra", pav:["#4a3a6a","#544476","#40305e"], fuga:"#2a1c48", corr:["#5a4a5a","#665666"], corrFuga:"#3a2c3a",
+    muro:"#a050e0", muroLuce:"#e0a0ff", muroOmbra:"#5a2a98", malta:"#d8c8b0", tetto:"#2a1450", tettoLuce:"#5a30a0", buio:"#0a0420", luce:"230,160,255", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"roccia", cristalli:1, pavModo:"grezzo", corrModo:"grezzo", pav:["#6a4a7a","#765686","#5e3e6e"], fuga:"#402450", corr:["#604470","#6c507c"], corrFuga:"#402450",
+    muro:"#d070b0", muroLuce:"#ffc0e8", muroOmbra:"#8a3a78", malta:"#5a1a50", tetto:"#3a1440", tettoLuce:"#7a3a80", buio:"#12041a", luce:"255,170,230", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"roccia", neve:1, pavModo:"marmo", corrModo:"neve", pav:["#fff4f8","#ffe8f0","#ffd0e4"], fuga:"#e0a8c8", corr:["#fff0f6","#ffe4ee"], corrFuga:"#e8b0d0",
+    muro:"#f0c0e0", muroLuce:"#ffffff", muroOmbra:"#b888c8", malta:"#9a6ab0", tetto:"#ffd8ec", tettoLuce:"#ffffff", buio:"#5a4a9a", luce:"255,240,200", tappeto:["#5ab8ff","#ffd84a"] },
+  { pav:["#4a5a6a","#546476","#40505e"], fuga:"#283440", corr:["#3e4e60","#48586a"], corrFuga:"#243040",
+    muro:"#7a9aa8", muroLuce:"#c8f0f0", muroOmbra:"#48687a", malta:"#243848", tetto:"#18242e", tettoLuce:"#34505e", buio:"#040a10", luce:"150,255,220", tappeto:["#5ef8e4","#c8a0ff"] },
+  { stile:"alberi", secco:1, pavModo:"terra", corrModo:"terra", pav:["#3a3a4a","#444456","#30303e"], fuga:"#1c1c2a", corr:["#4a3a4a","#564656"], corrFuga:"#2a1c2a",
+    muro:"#2a2a3a", muroLuce:"#4a4a6a", muroOmbra:"#12121e", malta:"#3a2a3a", tetto:"#10101a", tettoLuce:"#2a2a40", buio:"#020206", luce:"190,140,255", tappeto:["#ff5a8a","#ffd84a"] },
+  { stile:"roccia", cristalli:1, sabbia:1, pavModo:"sabbia", corrModo:"sabbia", pav:["#a8e8e0","#b8f0e8","#98dcd4"], fuga:"#60b0a8", corr:["#98dcd8","#a8e4e0"], corrFuga:"#58a8a0",
+    muro:"#70d0c8", muroLuce:"#e8fffc", muroOmbra:"#3a9890", malta:"#2a7870", tetto:"#48a8a0", tettoLuce:"#a8f0e8", buio:"#0a3a4a", luce:"220,255,250", tappeto:["#ff5a8a","#ffd84a"] },
+  { pav:["#7a2a3a","#863646","#6e2030"], fuga:"#480c1c", corr:["#5a2a4a","#663656"], corrFuga:"#3a1030",
+    muro:"#e05a5a", muroLuce:"#ffa8a0", muroOmbra:"#a02a3a", malta:"#5a0c1c", tetto:"#3a0814", tettoLuce:"#7a1c2c", buio:"#140208", luce:"255,150,120", tappeto:["#ffd84a","#1a0f33"] },
+  { pavModo:"marmo", corrModo:"lastre", pav:["#2a2440","#34304e","#ffd84a"], fuga:"#141024", corr:["#2a2848","#343254"], corrFuga:"#141228",
+    muro:"#4a4070", muroLuce:"#ffd84a", muroOmbra:"#2a2248", malta:"#141024", tetto:"#0c0818", tettoLuce:"#2a2248", buio:"#020108", luce:"255,220,120", tappeto:["#ffd84a","#1a0f33"] },
 ];
 /* =====================================================================
    GRAFICA A 32 PIXEL: eroi, nemici e oggetti ridisegnati a mano.
@@ -901,8 +1149,8 @@ function eroe32(id,f,eq){
     const zone={spada:[[26,4,3,20]],lancia:[[26,0,4,6]],asciaN:[[29,7,3,10],[25,8,2,6]],martello:[[22,4,10,8]],arcoL:[[2,1,4,32]],arcoC:[[3,7,3,19]]}[forma];
     if(lc&&zone){ g.globalCompositeOperation="source-atop"; g.globalAlpha=.62; g.fillStyle=lc; for(const z of zone) g.fillRect(z[0],z[1]+o,z[2],z[3]); g.globalAlpha=1; g.globalCompositeOperation="source-over"; } });
 }
-function mostro32(t,f){ const K=C32, o=f?-1:0;
-  const s=tela32(32,32,(P)=>{
+function mostro32(t,f){ const t0=t; t=({18:13,19:5,20:17,21:15,23:12})[t]??t; const K=C32, o=f?-1:0;
+  const s=tela32(32,32,(P,g)=>{
     if(t===0){ P(10,28,5,3,K.cuoioS); P(17,28,5,3,K.cuoioS); P(10,28,5,1,K.cuoio); P(17,28,5,1,K.cuoio); P(11,24,3,4,"#2a8a3a"); P(18,24,3,4,"#2a8a3a");
       P(10,16+o,12,9,"#8a3ad0"); P(11,17+o,1,7,"#c080ff"); P(19,16+o,3,9,"#6a20b0"); P(10,22+o,12,2,K.cuoioS); P(15,22+o,2,2,"#fff4d6"); P(10,25+o,2,1,"#8a3ad0"); P(14,25+o,3,1,"#8a3ad0"); P(19,25+o,2,1,"#6a20b0"); P(13,18+o,2,2,"#6a20b0");
       P(7,16+o,3,7,"#58d048"); P(22,16+o,3,7,"#48b838"); P(7,23+o,3,2,"#58d048"); P(22,23+o,3,2,"#58d048");
@@ -967,6 +1215,39 @@ function mostro32(t,f){ const K=C32, o=f?-1:0;
       P(12,8+o,8,8,c1); P(18,9+o,2,7,c2); P(9,0+o,2,5,"#ffffff"); P(21,0+o,2,5,"#ffffff"); P(8,0+o,1,2,"#ffffff"); P(23,0+o,1,2,"#ffffff");
       P(10,1+o,12,9,"#8ad4f8"); P(10,1+o,12,1,c3); P(20,2+o,2,8,c2); P(12,8+o,8,5,c4); P(13,10+o,1,1,K.scuro); P(18,10+o,1,1,K.scuro); P(12,3+o,8,1,c2);
       P(12,4+o,3,3,"#ff4a5a"); P(17,4+o,3,3,"#ff4a5a"); P(13,4+o,1,3,K.scuro); P(18,4+o,1,3,K.scuro); P(12,4+o,1,1,"#fff"); P(17,4+o,1,1,"#fff"); P(13,12+o,1,2,"#fff"); P(15,12+o,1,2,"#fff"); P(18,12+o,1,2,"#fff"); P(16,12+o,2,1,"#ffffff");
+    } else if(t===13){ const re=t0===18, a=re?"#ffd84a":"#d07a2a", b=re?"#fff4a0":"#f0a850", d=re?"#a87a10":"#8a4a10", v=re?"#c03aff":"#7a3a08";
+      for(let k=0;k<3;k++){ const yy=17+k*4, sp=(f&&k%2)?1:0; P(3,yy+sp,7,1,d); P(2,yy+sp+1,2,4,d); P(22,yy+sp,7,1,d); P(28,yy+sp+1,2,4,d); }
+      P(9,14,14,14,a); P(10,13,12,1,a); P(10,28,12,2,d); P(9,14,3,13,b); P(20,15,3,13,d); P(11,17,10,1,d); P(11,21,10,1,d); P(11,25,10,1,d);
+      P(10,8,12,6,a); P(10,8,4,2,b); P(12,10,2,2,"#1a0f33"); P(18,10,2,2,"#1a0f33"); P(12,10,1,1,"#ff3b4a"); P(18,10,1,1,"#ff3b4a");
+      P(3,5+o,5,6,a); P(1,3+o,3,4,a); P(6,3+o,3,3,a); P(3,5+o,2,3,b); P(4,4+o,2,2,"#1a0f33"); P(6,10+o,4,2,d); P(24,5+o,5,6,a); P(28,3+o,3,4,a); P(23,3+o,3,3,a); P(26,5+o,2,3,b); P(26,4+o,2,2,"#1a0f33"); P(22,10+o,4,2,d);
+      P(15,2+o,3,6,d); P(13,0+o,6,3,a); P(12,1+o,2,5,a); P(10,5+o,3,2,v); P(9,6+o,2,2,v); P(10,5+o,1,1,"#fff"); if(re){ P(11,6,10,2,"#ff3b4a"); P(11,4,2,2,"#ffd84a"); P(15,3,2,3,"#ffd84a"); P(19,4,2,2,"#ffd84a"); }
+    } else if(t===14){ const a="#e8dcb8", b="#fff8e0", d="#a89868";
+      P(10,27,5,4,a); P(17,27,5,4,a); P(9,30,6,1,d); P(17,30,6,1,d); P(9,13+o,14,15,a); P(9,13+o,3,15,b); P(20,14+o,3,14,d);
+      for(let k=0;k<5;k++){ P(9,15+k*3+o,14,1,d); P(11+((k*5)%8),14+k*3+o,3,1,b); } P(22,22+o,2,6,a); P(23,27+o,1,3,d);
+      P(2,14+o+(f?1:0),8,4,a); P(1,15+o+(f?1:0),3,4,a); P(2,14+o+(f?1:0),7,1,b); P(4,17+o+(f?1:0),5,1,d); P(22,15+o,8,4,a); P(28,16+o,3,4,a); P(22,15+o,8,1,b);
+      P(10,2+o,12,11,a); P(11,1+o,10,1,a); P(10,2+o,4,3,b); P(20,3+o,2,9,d); P(10,5+o,12,1,d); P(10,10+o,12,1,d); P(12,6+o,3,3,"#1a0f33"); P(18,6+o,3,3,"#1a0f33"); P(13,7+o,2,1,"#5ef8e4"); P(19,7+o,2,1,"#5ef8e4"); P(15,11+o,3,1,"#1a0f33"); P(21,11+o,2,4,a);
+    } else if(t===15){ const re=t0===21, a=re?"#e0b0ff":"#c8f0ff", b="#ffffff", d=re?"#a060d8":"#78b8e0", e=re?"#ffd84a":"#2f7af0";
+      P(8,6+o,16,18,a); P(10,4+o,12,2,a); P(12,3+o,8,1,a); P(6,12+o,2,10,a); P(24,12+o,2,10,a); P(8,6+o,5,14,b); P(11,4+o,5,2,b); P(21,8+o,3,16,d);
+      for(let k=0;k<4;k++){ const yy=24+((k+(f?1:0))%2)*2+o; P(7+k*5,yy,4,4,a); P(7+k*5,yy+4,2,2,d); } P(3,13+o+(f?1:0),4,3,a); P(2,15+o+(f?1:0),2,3,d); P(25,13+o-(f?1:0),4,3,a); P(28,15+o-(f?1:0),2,3,d);
+      P(11,9+o,4,5,"#1a0f33"); P(17,9+o,4,5,"#1a0f33"); P(12,10+o,2,2,e); P(18,10+o,2,2,e); P(12,10+o,1,1,"#fff"); P(18,10+o,1,1,"#fff"); P(13,16+o,6,3,"#1a0f33"); P(14,17+o,4,1,d);
+      if(re){ P(10,1+o,12,3,"#ffd84a"); P(10,-1+o,2,2,"#ffd84a"); P(15,-2+o,2,3,"#ffd84a"); P(20,-1+o,2,2,"#ffd84a"); P(15,1+o,2,2,"#ff3b4a"); P(11,1+o,10,1,"#fff4a0"); P(12,20+o,8,1,"#ffd84a"); P(15,21+o,2,2,"#5ef8e4"); }
+    } else if(t===16){ const a="#4a2a24", b="#7a4a3a", l="#ff7a1a", ll="#ffe040";
+      P(8,26,6,5,a); P(18,26,6,5,a); P(8,30,7,1,"#2a1210"); P(18,30,7,1,"#2a1210"); P(6,10+o,20,17,a); P(8,8+o,16,2,a); P(6,10+o,5,14,b); P(8,8+o,8,2,b); P(22,12+o,4,15,"#2a1210");
+      P(2,13+o+(f?1:0),5,9,a); P(2,13+o+(f?1:0),2,6,b); P(1,21+o+(f?1:0),5,4,l); P(2,22+o+(f?1:0),2,2,ll); P(25,13+o,5,9,a); P(26,21+o,5,4,l); P(28,22+o,2,2,ll);
+      P(10,13+o,4,3,ll); P(18,13+o,4,3,ll); P(10,13+o,4,1,l); P(18,13+o,4,1,l); P(11,19+o,10,3,l); P(12,20+o,8,1,ll); P(13,22+o,2,2,l); P(17,22+o,2,2,l);
+      P(9,24+o,1,3,l); P(15,9+o,1,3,l); P(16,11+o,2,1,l); P(22,18+o,1,4,l); P(7,17+o,2,1,l); P(13,3+o-(f?1:0),2,4,l); P(17,4+o,2,3,l); P(14,2+o-(f?1:0),1,2,ll); P(10,5+o,1,2,l);
+    } else if(t===17){ const re=t0===20, a=re?"#c09a30":"#3a3a52", b=re?"#fff4a0":"#6a6a8a", d=re?"#7a5a10":"#1e1e30", e=re?"#5ef8e4":"#ff3b4a", m=re?"#2f7af0":"#8a1a3a";
+      P(10,26,5,5,a); P(17,26,5,5,a); P(9,30,7,1,d); P(17,30,7,1,d); P(10,26,2,4,b); P(7,13+o,4,12,m); P(21,13+o,4,12,m); P(6,22+o,3,6,m);
+      P(9,12+o,14,14,a); P(9,12+o,4,12,b); P(20,13+o,3,13,d); P(11,16+o,10,1,d); P(14,18+o,4,5,re?"#fff4a0":"#8a1a3a"); P(15,19+o,2,3,e); P(9,24+o,14,2,d);
+      P(5,13+o,5,5,a); P(5,13+o,5,1,b); P(22,13+o,5,5,a); P(22,13+o,5,1,b); P(4,17+o,3,7,a); P(25,17+o,3,7,a);
+      P(10,2+o,12,10,a); P(11,1+o,10,1,a); P(10,2+o,4,8,b); P(20,3+o,2,9,d); P(11,6+o,10,2,"#0a0614"); P(12,6+o,3,2,e); P(17,6+o,3,2,e); P(15,8+o,2,4,d); P(14,-2+o,4,4,m); P(15,-3+o,2,2,m); P(8,0+o,2,5,d); P(22,0+o,2,5,d);
+      P(28,1+o+(f?1:0),2,29,"#8a5a2c"); P(26,0+o+(f?1:0),6,2,"#dfe8ff"); P(27,-3+o+(f?1:0),4,4,"#dfe8ff"); P(28,-4+o+(f?1:0),2,2,"#fff"); P(24,3+o+(f?1:0),3,5,"#dfe8ff"); P(24,3+o+(f?1:0),1,4,"#fff");
+      if(re){ P(13,12+o,6,6,"#fff8e0"); P(14,13+o,4,4,"#1a0f33"); P(16,13+o,1,3,"#ffd84a"); P(16,15+o,2,1,"#ffd84a"); }
+    } else if(t===22){ const a="#1a1030", b="#3a2a5a", d="#0a0614", e="#c070ff";
+      P(8,10+o,16,21,a); P(6,22+o,20,9,a); P(8,10+o,4,20,b); P(21,12+o,3,19,d); for(let k=0;k<5;k++) P(6+k*4+((f+k)%2),30+o,3,2,k%2?a:d);
+      P(10,2+o,12,10,a); P(11,1+o,10,1,a); P(13,-1+o,6,2,a); P(15,-3+o,3,2,a); P(10,2+o,3,8,b); P(12,5+o,8,6,d); P(13,7+o,2,2,e); P(17,7+o,2,2,e); P(13,7+o,1,1,"#fff"); P(17,7+o,1,1,"#fff"); P(14,10+o,4,1,e);
+      P(3,13+o+(f?1:0),6,4,a); P(2,15+o+(f?1:0),3,3,b); P(23,13+o,6,4,a); P(27,6+o,2,25,"#2a1a4a"); P(25,2+o-(f?1:0),6,5,e); P(26,3+o-(f?1:0),4,3,"#f0d0ff"); P(27,4+o-(f?1:0),2,1,"#fff"); P(24,0+o,1,2,e); P(31,1+o,1,2,e);
+      P(12,15+o,8,1,e); P(15,16+o,2,8,e); P(13,19+o,6,1,e); P(1,18+o+(f?1:0),2,2,e); P(4,20+o,1,1,e);
     } else { P(8,26,6,6,"#5a6aa8"); P(18,26,6,6,"#5a6aa8"); P(7,30,8,2,"#7a8ac0"); P(17,30,8,2,"#7a8ac0"); P(7,30,8,1,"#9aaae0"); P(17,30,8,1,"#9aaae0");
       P(6,11,20,16,"#8a9ad0"); P(6,11,20,1,"#c0d0ff"); P(6,12,1,14,"#c0d0ff"); P(22,12,4,15,"#5a6aa8"); P(6,26,20,1,"#5a6aa8"); P(10,14,1,5,"#3a4a88"); P(11,18,3,1,"#3a4a88"); P(19,19,1,5,"#3a4a88"); P(8,22,3,1,"#3a4a88");
       P(12,15,2,7,"#5ef8e4"); P(15,17,4,2,"#5ef8e4"); P(18,21,2,4,"#ff7ac0"); P(14,22,3,1,"#5ef8e4"); P(12,15,1,3,"#d0fffa"); P(6,11,5,2,"#28c070"); P(8,13,2,3,"#28c070"); P(22,11,3,1,"#78f0a8"); P(7,12,2,1,"#78f0a8");
@@ -974,8 +1255,12 @@ function mostro32(t,f){ const K=C32, o=f?-1:0;
       P(0,24+o,7,6,"#9aaae0"); P(25,24+o,7,6,"#9aaae0"); P(0,24+o,7,1,"#d0e0ff"); P(25,24+o,7,1,"#d0e0ff"); P(1,28+o,5,1,"#5a6aa8"); P(26,28+o,5,1,"#5a6aa8"); P(2,26+o,1,2,"#5a6aa8"); P(4,26+o,1,2,"#5a6aa8"); P(27,26+o,1,2,"#5a6aa8"); P(29,26+o,1,2,"#5a6aa8");
       P(10,1+o,12,10,"#9aaae0"); P(10,1+o,12,1,"#d0e0ff"); P(10,2+o,1,8,"#d0e0ff"); P(20,2+o,2,9,"#7a8ac0"); P(10,4+o,12,2,"#5a6aa8"); P(12,6+o,3,2,"#5ef8e4"); P(17,6+o,3,2,"#5ef8e4"); P(13,6+o,1,1,"#fff"); P(18,6+o,1,1,"#fff");
       P(13,9+o,6,1,"#3a4a88"); P(14,9+o,1,1,"#c0d0ff"); P(17,9+o,1,1,"#c0d0ff"); P(15,0+o,2,2,"#ffd84a"); P(11,2+o,2,1,"#28c070"); }
+    if(t0===19){ g.globalCompositeOperation="source-atop"; g.globalAlpha=.62; g.fillStyle="#5a1a08"; g.fillRect(0,0,32,32); g.globalAlpha=1; g.globalCompositeOperation="source-over";
+      for(const [x,y,w,h] of [[9,10,1,6],[10,15,4,1],[20,12,1,7],[14,20,5,1],[16,21,1,5],[7,22,3,1],[23,24,1,4],[12,5,3,1],[18,4,1,3]]){ P(x,y,w,h,"#ff7a1a"); } P(10,15,2,1,"#ffe040"); P(16,22,1,2,"#ffe040"); P(12,6,2,2,"#ffe040"); P(18,6,2,2,"#ffe040"); }
+    if(t0===23){ g.globalCompositeOperation="source-atop"; g.globalAlpha=.72; g.fillStyle="#1a0a30"; g.fillRect(0,0,32,32); g.globalAlpha=.25; g.fillStyle="#c070ff"; g.fillRect(0,0,32,12); g.globalAlpha=1; g.globalCompositeOperation="source-over";
+      for(let k=0;k<9;k++){ const x=3+((k*11)%26), y=3+((k*7)%24); P(x,y,1,1,"#ffd84a"); } P(4,8+o,2,2,"#ffd84a"); P(8,8+o,2,2,"#ffd84a"); P(4,8+o,1,1,"#fff"); P(8,8+o,1,1,"#fff"); }
   });
-  if(!MOSTRI[t].grande) return s; const g=epx(s); g.nativo=true; return g;       // il boss è grande il doppio: lo raddoppio con i bordi morbidi
+  if(!MOSTRI[t0].grande) return s; const g=epx(s); g.nativo=true; return g;       // il boss è grande il doppio: lo raddoppio con i bordi morbidi
 }
 function oggetto32(q,v){ const K=C32;
   if(q==="framm") return tela32(32,32,(P)=>{ const k=[["#3af0e0","#d0fffa","#0a9aa8"],["#ff5ab0","#ffd0e8","#c01a78"],["#ffd020","#fff8c0","#e08800"]][v];
@@ -1121,107 +1406,155 @@ const DLOTTA=[[dadoLotta(0,0),dadoLotta(0,1)],[dadoLotta(1,0),dadoLotta(1,1)]];
 const STILI={ 2:{pav:["#3fb86a","#4cc878","#36a85e"],fuga:"#1f8a48",modo:"erba"}, 3:{pav:["#b8783a","#c88848","#a86a30"],fuga:"#7a4a1c",modo:"assi"},
   4:{pav:["#2a6a7a","#327888","#245e6e"],fuga:"#164450",modo:"grezzo"}, 5:{pav:["#a8663a","#b87446","#985a30"],fuga:"#6a3a18",modo:"assi"},
   6:{pav:["#5c5c80","#68688e","#525274"],fuga:"#38385a",modo:"lastre"}, 7:{pav:["#e0b448","#f0c458","#d0a438"],fuga:"#a07418",modo:"lastre"} };
-function arredo(fn){ const c=tavola(16,16); fn(c.getContext("2d")); return contorna(c,"#160a36"); }
+/* ---------- la mappa, disegnata direttamente a 32 pixel per casella ---------- */
+function arredo(fn){ const c=tavola(32,32), g=c.getContext("2d"); fn((x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); },g); const o=contorna(c,"#160a36"); o.nativo=1; return o; }
 function disegnaMappa(M){
-  const c=tavola(M.W*T,M.H*T), g=c.getContext("2d"), K=TEMI[M.tema], r=casuale(M.seme+M.n*31+5), ri=n=>Math.floor(r()*n);
+  const Q=32, c=tavola(M.W*Q,M.H*Q), g=c.getContext("2d"), K=TEMI[M.tema], r=casuale(M.seme+M.n*31+5), ri=n=>Math.floor(r()*n), BU="#160a36";
+  const ch=a=>"rgba(255,255,255,"+a+")", sc=a=>"rgba(12,6,48,"+a+")", uno=l=>l[ri(l.length)];
   M.lanterne=[]; M.luci=[]; M.acque=[]; M.fuochi=[];
-  for(let y=0;y<M.H;y++) for(let x=0;x<M.W;x++){
-    const t=M.g[y][x], X=x*T, Y=y*T;
-    if(muro(M,x,y)&&K.stile==="alberi"){
-      R(g,X,Y,T,T,K.tetto); for(let i=0;i<5;i++){ const a=X+ri(11), b=Y+ri(11); R(g,a,b,5,4,K.muro); R(g,a+1,b-1,3,1,K.muro); R(g,a+1,b,2,1,K.muroLuce); } for(let i=0;i<3;i++) R(g,X+ri(15),Y+ri(15),1,1,K.tettoLuce);
-      if(!muro(M,x,y+1)){ R(g,X+6,Y+7,4,9,K.malta); R(g,X+6,Y+7,1,9,"#8a5a34"); R(g,X+9,Y+8,1,8,"#3a2414"); R(g,X+4,Y+14,2,2,K.malta); R(g,X+10,Y+14,2,2,K.malta); R(g,X,Y+15,T,1,"#160a36");
-        if(K.secco){ R(g,X+3,Y+4,3,1,K.malta); R(g,X+10,Y+3,3,1,K.malta); R(g,X+5,Y+2,1,3,K.malta); } else { R(g,X+2,Y+2,12,6,K.muro); R(g,X+4,Y+1,8,1,K.muroLuce); R(g,X+3,Y+3,3,1,K.muroLuce); R(g,X+2,Y+7,12,1,K.muroOmbra); if(r()<.2) R(g,X+3+ri(9),Y+4,2,2,"#ff5a5a"); } }
-      if(!muro(M,x-1,y)) R(g,X,Y,1,T,"#160a36"); if(!muro(M,x+1,y)) R(g,X+15,Y,1,T,"#160a36"); if(!muro(M,x,y-1)) R(g,X,Y,T,1,"#160a36");
-      continue;
-    }
-    if(muro(M,x,y)&&K.stile==="roccia"){
-      if(!muro(M,x,y+1)){ R(g,X,Y,T,T,K.muro); R(g,X,Y+12,T,4,K.muroOmbra); R(g,X,Y,T,K.neve?5:3,K.muroLuce); if(K.neve){ R(g,X+2,Y+5,3,2,K.muroLuce); R(g,X+9,Y+5,4,1,K.muroLuce); R(g,X+6,Y+12,1,3,"#dff4ff"); R(g,X+12,Y+11,1,4,"#dff4ff"); }
-        for(let i=0;i<4;i++){ const a=X+ri(12), b=Y+5+ri(8); R(g,a,b,3+ri(2),1,K.malta); R(g,a,b+1,1,2,K.malta); R(g,a+1,b+1,2,1,K.muroLuce); } R(g,X,Y+15,T,1,"#160a36");
-        if(!K.neve&&r()<.25){ const a=X+2+ri(11); R(g,a,Y+15-ri(3)-3,2,4,K.muroOmbra); } }
-      else { R(g,X,Y,T,T,K.tetto); for(let i=0;i<4;i++){ const a=X+ri(12), b=Y+ri(12); R(g,a,b,3,2,K.tettoLuce); R(g,a,b+2,3,1,K.neve?"#9aa8c8":"rgba(0,0,0,.3)"); }
-        if(!muro(M,x-1,y)){ R(g,X,Y,2,T,K.tettoLuce); R(g,X,Y,1,T,"#160a36"); } if(!muro(M,x+1,y)){ R(g,X+14,Y,2,T,K.tettoLuce); R(g,X+15,Y,1,T,"#160a36"); } if(!muro(M,x,y-1)){ R(g,X,Y,T,2,K.tettoLuce); R(g,X,Y,T,1,"#160a36"); } }
-      continue;
-    }
-    if(muro(M,x,y)){
-      if(!muro(M,x,y+1)){
-        R(g,X,Y,T,T,K.muro); R(g,X,Y+13,T,3,K.muroOmbra);
-        for(let ry=0;ry<3;ry++){ R(g,X,Y+4+ry*4+3,T,1,K.malta); const off=(ry%2)*4+((x%2)*2); R(g,X+(off+3)%16,Y+4+ry*4,1,3,K.malta); R(g,X+(off+11)%16,Y+4+ry*4,1,3,K.malta); R(g,X+(off+5)%16,Y+4+ry*4,2,1,K.muroLuce); }
-        R(g,X,Y,T,4,K.tettoLuce); R(g,X,Y+3,T,1,K.muroLuce); R(g,X,Y,T,1,K.tetto); R(g,X,Y+15,T,1,"#160a36");
-        const q=r();
-        if(t==="L"){ M.lanterne.push([x,y]); R(g,X+7,Y+3,2,2,"#4a2a1c"); R(g,X+4,Y+5,8,1,"#160a36"); R(g,X+5,Y+5,6,1,"#ffd84a"); R(g,X+5,Y+12,6,1,"#ffd84a"); R(g,X+4,Y+6,1,6,"#c07a2a"); R(g,X+11,Y+6,1,6,"#c07a2a"); }
-        else if(q<.26){ const ex=X+ri(11); R(g,ex,Y+9,4,4,"#28c070"); R(g,ex+1,Y+7,2,2,"#78f0a8"); R(g,ex+3,Y+11,2,3,"#28c070"); R(g,ex+1,Y+10,1,1,"#ff7ac0"); }
-        else if(q<.38){ const col=K.tappeto[ri(2)]; R(g,X+4,Y+4,8,1,"#ffd84a"); R(g,X+5,Y+5,6,7,col); R(g,X+5,Y+5,1,7,"rgba(255,255,255,.25)"); R(g,X+6,Y+12,1,1,col); R(g,X+9,Y+12,1,1,col); R(g,X+7,Y+7,2,2,"#fff4d6"); }
-        else if(q<.46){ R(g,X+4,Y+5,8,8,"#160a36"); R(g,X+5,Y+6,6,6,"#1a2a8a"); R(g,X+5,Y+6,6,2,"#3a5ad0"); R(g,X+8,Y+7,2,2,"#fff4d6"); R(g,X+7,Y+6,1,6,"#160a36"); R(g,X+5,Y+9,6,1,"#160a36"); }
-        else if(q<.52){ R(g,X+6,Y+5,1,6,"#98a8d0"); R(g,X+9,Y+5,1,7,"#98a8d0"); R(g,X+6,Y+11,1,2,"#dfe8ff"); R(g,X+9,Y+12,1,2,"#dfe8ff"); }
-        else if(q<.58){ R(g,X+5,Y+6,1,3,K.malta); R(g,X+6,Y+8,2,1,K.malta); R(g,X+8,Y+9,1,3,K.malta); R(g,X+9,Y+11,2,1,K.malta); }
-      } else {
-        R(g,X,Y,T,T,K.tetto); for(let i=0;i<3;i++) R(g,X+ri(14),Y+ri(14),2,1,K.tettoLuce);
-        if(K.stile==="case"){ for(let b=0;b<T;b+=4){ R(g,X,Y+b+3,T,1,"#7a2a14"); for(let a=((b/4)%2)*4;a<T;a+=8) R(g,X+a,Y+b,1,3,"#7a2a14"); R(g,X,Y+b,T,1,K.tettoLuce); } }
-        if(!muro(M,x-1,y)){ R(g,X,Y,2,T,K.tettoLuce); R(g,X,Y,1,T,"#160a36"); } if(!muro(M,x+1,y)){ R(g,X+14,Y,2,T,K.tettoLuce); R(g,X+15,Y,1,T,"#160a36"); } if(!muro(M,x,y-1)){ R(g,X,Y,T,2,K.tettoLuce); R(g,X,Y,T,1,"#160a36"); }
-      }
-      continue;
-    }
-    const si=M.stanzaDi[y*M.W+x], stile=si>=0&&M.bio.stili?STILI[M.stanze[si].tipo]:null, corr=t===","||t==="D", ossa=si>=0&&M.stanze[si].tipo===12;
-    const pv=corr?K.corr:stile?stile.pav:K.pav, fg=corr?K.corrFuga:stile?stile.fuga:K.fuga, modo=corr?(K.corrModo||"ciottoli"):stile?stile.modo:(K.pavModo||"lastre");
-    R(g,X,Y,T,T,pv[ri(pv.length)]);
-    if(modo==="ciottoli"){ for(let i=0;i<5;i++){ const a=X+ri(12), b=Y+ri(12); R(g,a,b,4,3,pv[ri(pv.length)]); R(g,a,b,4,1,"rgba(255,255,255,.12)"); R(g,a,b+3,4,1,fg); R(g,a+4,b,1,3,fg); } }
-    else if(modo==="assi"){ for(let k=0;k<4;k++){ R(g,X,Y+k*4,T,1,"rgba(255,255,255,.14)"); R(g,X,Y+k*4+3,T,1,fg); R(g,X+((k*5+x*3)%13)+1,Y+k*4,1,3,fg); if(r()<.2) R(g,X+ri(12),Y+k*4+1,2,1,fg); } }
-    else if(modo==="erba"){ for(let k=0;k<8;k++){ const a=X+ri(15), b=Y+ri(14); R(g,a,b,1,2,k%2?"#9cf8b4":"#1f8a48"); } if(r()<.3){ const a=X+2+ri(11), b=Y+3+ri(10); R(g,a,b,2,2,"#7a8a9a"); R(g,a,b,1,1,"#c8d4e0"); } }
-    else if(modo==="terra"){ for(let k=0;k<5;k++){ const a=X+ri(12), b=Y+ri(13); R(g,a,b,3+ri(3),2,pv[ri(pv.length)]); R(g,a,b+2,3,1,fg); } if(r()<.4){ const a=X+2+ri(11), b=Y+2+ri(11); R(g,a,b,2,2,"#d8c8a8"); R(g,a,b+1,2,1,"#8a7a5a"); } }
-    else if(modo==="neve"){ for(let k=0;k<4;k++) R(g,X+ri(13),Y+ri(14),3+ri(3),1,pv[ri(pv.length)]); for(let k=0;k<2;k++) R(g,X+ri(15),Y+ri(15),1,1,"#ffffff"); if(r()<.25){ const a=X+2+ri(9), b=Y+3+ri(9); R(g,a,b,4,2,fg); R(g,a+1,b+2,3,1,"#ffffff"); } }
-    else if(modo==="grezzo"){ for(let k=0;k<4;k++){ const a=X+ri(11), b=Y+ri(11); R(g,a,b,4+ri(3),3,pv[ri(pv.length)]); R(g,a,b+3,4,1,fg); } }
-    else { R(g,X,Y+15,T,1,fg); R(g,X+15,Y,1,T,fg); R(g,X,Y,T,1,"rgba(255,255,255,.16)"); R(g,X,Y,1,T,"rgba(255,255,255,.12)");
-      if((x+y)%2){ R(g,X+7,Y,1,8,fg); R(g,X,Y+7,T,1,fg); R(g,X+8,Y+1,7,1,"rgba(255,255,255,.10)"); R(g,X+1,Y+8,14,1,"rgba(255,255,255,.10)"); }
-      else { R(g,X+7,Y+8,1,7,fg); R(g,X,Y+7,T,1,fg); R(g,X+1,Y+8,6,1,"rgba(255,255,255,.10)"); R(g,X+8,Y+8,7,1,"rgba(255,255,255,.10)"); }
-      if(r()<.10){ const a=X+3+ri(8), b=Y+3+ri(8); R(g,a,b,1,3,fg); R(g,a+1,b+2,2,1,fg); R(g,a+2,b+3,1,2,fg); }
-      if(stile&&stile===STILI[7]&&(x+y)%2===0){ R(g,X+6,Y+3,2,2,"#fff4c0"); R(g,X+10,Y+11,2,2,"#fff4c0"); }
-      if(stile&&stile===STILI[6]&&r()<.14){ const a=X+3+ri(8), b=Y+5+ri(7); R(g,a,b,4,1,"#f4f0e0"); R(g,a-1,b-1,1,3,"#f4f0e0"); R(g,a+4,b-1,1,3,"#f4f0e0"); } }
-    for(let i=0;i<3;i++) R(g,X+1+ri(13),Y+1+ri(13),1,1,"rgba(255,255,255,.16)");
-    if(ossa&&r()<.22){ const a=X+3+ri(8), b=Y+4+ri(8); R(g,a,b,5,1,"#f4f0e0"); R(g,a-1,b-1,1,3,"#f4f0e0"); R(g,a+5,b-1,1,3,"#f4f0e0"); if(r()<.4){ R(g,a+1,b+3,3,3,"#f4f0e0"); R(g,a+1,b+4,1,1,"#1a0f33"); R(g,a+3,b+4,1,1,"#1a0f33"); } }
-    if(t==="N"){ for(let i=0;i<5;i++){ const a=X+1+ri(13), h=5+ri(6); R(g,a,Y+15-h,1,h,i%2?"#7ab85a":"#4a8a3a"); R(g,a,Y+14-h,1,2,"#8a5a2c"); } }
-    if(modo!=="assi"&&r()<.10){ const a=X+2+ri(10), b=Y+4+ri(9); R(g,a,b,3,1,"#78f0a8"); R(g,a+1,b-1,1,1,"#c0ffd8"); }
-    if(muro(M,x,y-1)) R(g,X,Y,T,4,"rgba(10,5,50,.40)");
-    if(muro(M,x-1,y)){ R(g,X,Y,2,T,"rgba(10,5,50,.24)"); }
-    if(t==="D"){ const vert=muro(M,x-1,y)&&muro(M,x+1,y);
-      if(vert){ R(g,X,Y,3,T,"#8a4a1c"); R(g,X+13,Y,3,T,"#8a4a1c"); R(g,X,Y,1,T,"#e09a4a"); R(g,X+13,Y,1,T,"#e09a4a"); R(g,X+3,Y,1,T,"#160a36"); R(g,X+12,Y,1,T,"#160a36"); R(g,X,Y,T,2,"#e09a4a"); R(g,X+1,Y+7,2,2,"#ffd84a"); R(g,X+13,Y+7,2,2,"#ffd84a"); }
-      else { R(g,X,Y,T,3,"#8a4a1c"); R(g,X,Y+13,T,3,"#8a4a1c"); R(g,X,Y,T,1,"#e09a4a"); R(g,X,Y+13,T,1,"#e09a4a"); R(g,X,Y+3,T,1,"#160a36"); R(g,X,Y+12,T,1,"#160a36"); R(g,X+7,Y+1,2,2,"#ffd84a"); R(g,X+7,Y+13,2,2,"#ffd84a"); }
-    } else if(t==="A"){
-      M.acque.push([x,y]); R(g,X,Y,T,T,K.neve?"#bfe8ff":K.secco?"#2a6a5a":"#20c8f8"); if(M.g[y-1][x]!=="A"){ R(g,X,Y,T,2,"#0a70b8"); R(g,X,Y,T,1,"#160a36"); } if(M.g[y][x-1]!=="A"){ R(g,X,Y,1,T,"#0a70b8"); } if(M.g[y+1][x]!=="A") R(g,X,Y+15,T,1,"#b8f4ff"); 
-      for(let i=0;i<3;i++) R(g,X+ri(11),Y+3+ri(11),4,1,"#70e8ff");
-      if(r()<.5){ const a=X+3+ri(7), b=Y+5+ri(6); R(g,a,b,5,3,"#28c070"); R(g,a+1,b,3,1,"#78f0a8"); R(g,a+2,b+1,1,1,"#ff7ac0"); R(g,a+4,b+1,1,1,"#20c8f8"); }
-    } else if(t==="F"){
-      M.luci.push([x,y,1.6]);
-      for(let i=0;i<5;i++){ const a=X+2+ri(11), b=Y+3+ri(10), col=["#ff5ab0","#ffd020","#b8fff4","#ffffff","#ff8a3a"][ri(5)]; R(g,a,b+1,1,3,"#1fb068"); R(g,a-1,b,3,1,col); R(g,a,b-1,1,3,col); R(g,a,b,1,1,"#fff8c0"); }
-    } else if(t==="M"){
-      M.luci.push([x,y,2.2]);
-      for(let i=0;i<3;i++){ const a=X+2+ri(10), b=Y+5+ri(8), col=["#5ef8e4","#ff7ac0","#c8a0ff"][ri(3)]; R(g,a+1,b+1,1,3,"#fff4d6"); R(g,a-1,b,5,2,col); R(g,a,b-1,3,1,col); R(g,a,b,1,1,"#ffffff"); R(g,a+2,b,1,1,"#ffffff"); R(g,a-1,b+2,5,1,"#160a36"); }
-    } else if("PBSCZXVYQTEI".includes(t)){
-      R(g,X+1,Y+13,14,3,"rgba(10,5,50,.42)");
-      g.drawImage(arredo(q=>{
-        if(t==="P"){ R(q,3,2,10,11,"#f0e8ff"); R(q,3,2,3,11,"#ffffff"); R(q,10,2,3,11,"#b8a0f0"); R(q,6,2,1,11,"#d8c8ff"); R(q,8,2,1,11,"#d8c8ff"); R(q,2,1,12,3,"#fff4d6"); R(q,2,3,12,1,"#ffd84a"); R(q,2,11,12,3,"#d8c8ff"); R(q,2,13,12,1,"#9080d8"); R(q,4,6,2,1,"#28c070"); R(q,5,7,1,2,"#28c070"); R(q,9,9,2,1,"#ff7ac0"); }
-        else if(t==="B"){ R(q,3,3,10,11,"#d07a2a"); R(q,2,5,12,7,"#d07a2a"); R(q,3,3,3,11,"#f0a850"); R(q,11,4,2,9,"#9a5210"); R(q,2,5,12,1,"#ffd84a"); R(q,2,11,12,1,"#ffd84a"); R(q,4,2,8,2,"#f0a850"); R(q,5,2,6,1,"#7a3a08"); R(q,7,7,2,2,"#7a3a08"); }
-        else if(t==="S"){ R(q,1,1,14,14,"#7a4a1c"); R(q,1,1,14,1,"#c88848"); R(q,14,2,1,13,"#5a3410"); for(const b of [2,6,10]){ R(q,2,b,12,4,"#3a2008"); for(let a=2;a<13;a+=2){ const h=2+ri(2); R(q,a,b+4-h,2,h,["#ff4a5a","#2f9cf0","#ffd84a","#28c070","#c070ff","#fff4d6"][ri(6)]); } } }
-        else if(t==="C"){ R(q,3,1,10,14,"#b8b8d8"); R(q,3,1,10,1,"#ffffff"); R(q,3,1,1,14,"#e0e0f4"); R(q,11,2,2,13,"#8080a8"); R(q,3,14,10,1,"#606088"); R(q,7,4,2,7,"#5ef8e4"); R(q,5,6,6,2,"#5ef8e4"); R(q,4,12,8,1,"#8080a8"); }
-        else if(t==="Z"){ R(q,3,12,10,3,"#9090b8"); R(q,3,12,10,1,"#d8d8f0"); R(q,5,4,6,8,"#c8c8e0"); R(q,9,4,2,8,"#9090b8"); R(q,6,1,4,3,"#e0e0f4"); R(q,7,2,1,1,"#5ef8e4"); R(q,9,2,1,1,"#5ef8e4"); R(q,4,5,1,5,"#c8c8e0"); R(q,11,5,1,5,"#9090b8"); R(q,7,6,2,2,"#ffd84a"); R(q,12,3,1,9,"#d8d8f0"); R(q,12,2,1,1,"#ffffff"); }
-        else if(t==="X"){ R(q,4,13,9,2,"#2a6a7a"); R(q,7,2,3,12,"#5ef8e4"); R(q,5,6,2,8,"#3ac8e0"); R(q,10,7,2,7,"#3ac8e0"); R(q,7,2,1,8,"#ffffff"); R(q,8,1,1,1,"#ffffff"); R(q,5,6,1,3,"#d0fffa"); R(q,9,5,1,9,"#28a0b8"); }
-        else if(t==="Y"){ if(K.secco){ R(q,7,4,2,11,"#5a4a3a"); R(q,4,5,3,1,"#5a4a3a"); R(q,9,3,4,1,"#5a4a3a"); R(q,3,3,1,3,"#5a4a3a"); R(q,12,1,1,3,"#5a4a3a"); R(q,7,4,1,11,"#7a6a56"); }
-          else if(K.neve){ R(q,7,11,2,4,"#6a4424"); R(q,3,8,10,4,"#1f7a50"); R(q,5,5,6,4,"#2a9060"); R(q,6,2,4,3,"#3aa870"); R(q,7,1,2,1,"#ffffff"); R(q,3,8,10,1,"#ffffff"); R(q,5,5,6,1,"#ffffff"); R(q,6,2,4,1,"#ffffff"); R(q,11,9,2,3,"#145a38"); }
-          else { R(q,7,10,2,5,"#6a4424"); R(q,7,10,1,5,"#8a5a34"); R(q,2,3,12,8,"#2a9a50"); R(q,4,1,8,2,"#3ab060"); R(q,3,4,4,2,"#6ad080"); R(q,10,5,4,6,"#1a7a3a"); R(q,4,10,8,1,"#1a7a3a"); R(q,6,6,2,2,"#ff5a5a"); R(q,10,4,1,1,"#ff5a5a"); } }
-        else if(t==="Q"){ const c1=K.neve?"#c8d4ec":K.muro, c2=K.neve?"#ffffff":K.muroLuce, c3=K.muroOmbra; R(q,3,8,10,7,c1); R(q,5,5,6,3,c1); R(q,6,3,3,2,c1); R(q,5,5,3,1,c2); R(q,3,8,4,1,c2); R(q,6,3,2,1,c2); R(q,10,7,3,8,c3); R(q,3,14,10,1,c3); R(q,7,9,1,3,c3); }
-        else if(t==="T"){ R(q,1,6,14,9,"#d8a050"); R(q,3,3,10,3,"#e8b868"); R(q,6,1,4,2,"#f0c880"); R(q,1,6,14,1,"#f0c880"); R(q,11,7,4,8,"#a87830"); R(q,6,8,4,7,"#3a2414"); R(q,7,9,2,6,"#1a0f1a"); R(q,7,0,2,1,"#ff4a5a"); R(q,1,14,14,1,"#8a6020"); }
-        else if(t==="E"){ R(q,3,11,10,3,"#5a3a1c"); R(q,2,12,3,2,"#8a5a2c"); R(q,11,12,3,2,"#8a5a2c"); R(q,4,10,8,1,"#3a2414"); R(q,2,9,2,2,"#8a8a9a"); R(q,12,9,2,2,"#8a8a9a"); R(q,6,13,4,2,"#8a8a9a"); }
-        else if(t==="I"){ R(q,5,2,6,13,"#9aa0b8"); R(q,6,1,4,1,"#9aa0b8"); R(q,5,2,2,13,"#c8cce0"); R(q,9,3,2,12,"#6a7088"); R(q,7,5,2,1,"#5ef8e4"); R(q,7,7,1,3,"#5ef8e4"); R(q,8,9,1,2,"#5ef8e4"); R(q,4,14,8,1,"#6a7088"); if(K.neve) R(q,5,1,6,2,"#ffffff"); }
-        else { R(q,1,5,14,6,"#c88848"); R(q,1,5,14,1,"#e8a868"); R(q,1,10,14,1,"#7a4a1c"); R(q,2,11,2,4,"#7a4a1c"); R(q,12,11,2,4,"#7a4a1c"); R(q,4,6,3,2,"#ff4a5a"); R(q,4,6,3,1,"#ff9ab0"); R(q,10,3,1,3,"#fff4d6"); R(q,10,2,1,1,"#ffd84a"); R(q,7,8,4,1,"#fff4d6"); }
-      }),X,Y);
-      if(t==="X") M.luci.push([x,y,2.8]); if(t==="E"){ M.luci.push([x,y,4.6]); M.fuochi.push([x,y]); }
+  let X=0, Y=0;
+  const P=(x,y,w,h,col)=>{ const a=Math.max(0,x), b=Math.max(0,y), w2=Math.min(Q,x+w)-a, h2=Math.min(Q,y+h)-b; if(w2>0&&h2>0){ g.fillStyle=col; g.fillRect(X+a,Y+b,w2,h2); } };
+  const sasso=(a,b,w,h,col)=>{ P(a+1,b,w-2,h,col); P(a,b+1,w,h-2,col); P(a+1,b+1,Math.max(1,w-4),1,ch(.30)); P(a+1,b+2,1,Math.max(1,h-4),ch(.18)); P(a+1,b+h-1,w-2,1,sc(.25)); P(a+w-1,b+2,1,h-3,sc(.20)); };
+  const ciuffo=(a,b,c1,c2)=>{ P(a,b+2,1,3,c1); P(a+2,b,1,5,c1); P(a+4,b+1,1,4,c1); P(a+1,b+3,1,2,c2); P(a+3,b+2,1,3,c2); P(a+2,b,1,1,c2); };
+  const fiore=(a,b,col)=>{ P(a+1,b+3,1,3,"#1fb068"); P(a,b+1,3,1,col); P(a+1,b,1,3,col); P(a+1,b+1,1,1,"#fff8c0"); };
+  const crepa=(a,b,col)=>{ P(a,b,1,3,col); P(a+1,b+2,2,1,col); P(a+3,b+3,1,3,col); P(a+4,b+5,2,1,col); P(a+5,b+6,1,2,col); };
+  const ossa=(a,b)=>{ P(a,b+1,9,2,"#f4f0e0"); P(a-1,b,2,1,"#f4f0e0"); P(a-1,b+3,2,1,"#f4f0e0"); P(a+8,b,2,1,"#f4f0e0"); P(a+8,b+3,2,1,"#f4f0e0"); P(a,b+2,9,1,"#c8c0a8"); };
+  const teschio=(a,b)=>{ P(a+1,b,6,5,"#f4f0e0"); P(a,b+1,8,3,"#f4f0e0"); P(a+2,b+5,4,2,"#f4f0e0"); P(a+1,b+2,2,2,"#1a0f33"); P(a+5,b+2,2,2,"#1a0f33"); P(a+3,b+4,2,1,"#1a0f33"); P(a+3,b+6,1,1,"#1a0f33"); P(a+1,b,4,1,"#ffffff"); };
+
+  function pavimento(modo,pv,fg,x,y){
+    P(0,0,Q,Q,uno(pv));
+    if(modo==="ciottoli"){ P(0,0,Q,Q,fg); for(let j=0;j<4;j++) for(let i=-1;i<4;i++){ const a=i*8+((j+y)%2?4:0)+ri(2), b=j*8+ri(2); sasso(a,b,7,7,uno(pv)); } }
+    else if(modo==="assi"){ for(let k=0;k<4;k++){ const b=k*8, col=uno(pv); P(0,b,Q,8,col); P(0,b,Q,1,ch(.20)); P(0,b+7,Q,1,fg); P(0,b+6,Q,1,sc(.10)); const gx=(k*11+x*7)%26+3; P(gx,b,1,7,fg); P(gx+1,b+1,1,6,ch(.10));
+        P(2+ri(10),b+3,8+ri(8),1,sc(.14)); P(14+ri(10),b+5,5+ri(6),1,sc(.10)); P(gx-2,b+2,1,1,"#3a2008"); P(gx+3,b+5,1,1,"#3a2008"); if(r()<.18){ const a=4+ri(22); P(a,b+2,3,3,sc(.22)); P(a+1,b+3,1,1,fg); } } }
+    else if(modo==="erba"){ for(let k=0;k<5;k++){ const a=ri(24), b=ri(26); P(a+1,b,6,4,uno(pv)); P(a,b+1,8,2,uno(pv)); } for(let k=0;k<9;k++) ciuffo(ri(27),ri(26),"#1f8a48",k%3?"#6ad890":"#9cf8b4");
+      if(r()<.30){ const a=3+ri(22), b=5+ri(20); sasso(a,b,5,4,"#8a9aa8"); } if(r()<.22) fiore(2+ri(26),2+ri(22),uno(["#ff5ab0","#ffd020","#ffffff","#b8a0ff"])); }
+    else if(modo==="terra"){ for(let k=0;k<6;k++){ const a=ri(22), b=ri(25), w=5+ri(6); P(a+1,b,w-2,4,uno(pv)); P(a,b+1,w,2,uno(pv)); P(a+1,b+4,w-2,1,fg); } for(let k=0;k<3;k++){ const a=2+ri(26), b=2+ri(26); P(a,b,2,2,"#d8c8a8"); P(a,b+1,2,1,"#8a7a5a"); P(a,b,1,1,"#fff4d6"); }
+      if(r()<.25) ciuffo(2+ri(24),4+ri(20),"#3a7a3a","#6aa85a"); if(r()<.12) crepa(4+ri(18),4+ri(18),fg); }
+    else if(modo==="neve"){ for(let k=0;k<4;k++){ const a=ri(18), b=3+ri(24), w=9+ri(8); P(a,b,w,2,"#ffffff"); P(a+2,b-1,w-5,1,"#ffffff"); P(a+1,b+2,w-1,1,fg); } for(let k=0;k<5;k++) P(ri(31),ri(31),1,1,k%2?"#ffffff":"#9fd0ff");
+      if(r()<.18){ const a=4+ri(18), b=6+ri(16); sasso(a,b,7,5,"#8a9ab8"); P(a+1,b,5,2,"#ffffff"); } if(r()<.10){ P(8+ri(10),8+ri(10),3,4,fg); P(16+ri(6),14+ri(8),3,4,fg); } }
+    else if(modo==="grezzo"){ for(let k=0;k<7;k++){ const a=ri(22)-1, b=ri(24)-1, w=7+ri(6), h=5+ri(4), col=uno(pv); P(a+1,b,w-2,h,col); P(a,b+1,w,h-2,col); P(a+1,b,w-3,1,ch(.16)); P(a+1,b+h-1,w-2,1,fg); P(a+w-1,b+1,1,h-2,sc(.16)); }
+      for(let k=0;k<3;k++){ const a=2+ri(26), b=2+ri(26); P(a,b,2,2,ch(.22)); P(a,b+1,2,1,sc(.3)); } if(r()<.14) crepa(4+ri(18),4+ri(18),fg);
+      if(K.lava&&r()<.16){ const a=4+ri(18), b=4+ri(16); crepa(a,b,"#ff7a1a"); P(a+1,b+2,1,1,"#ffe040"); } if(K.cristalli&&r()<.10){ const a=4+ri(20), b=6+ri(18); P(a+1,b,2,5,"#5ef8e4"); P(a,b+2,1,3,"#3ac8e0"); P(a+3,b+1,1,4,"#3ac8e0"); P(a+1,b,1,2,"#ffffff"); } }
+    else if(modo==="sabbia"){ for(let j=0;j<5;j++){ const b=2+j*6+ri(2); for(let a=0;a<Q;a+=4){ const dy=Math.round(Math.sin((a+x*32+j*9)*.26)*1.6); P(a,b+dy,4,1,ch(.26)); P(a,b+dy+1,4,1,fg); } }
+      for(let k=0;k<3;k++) P(ri(31),ri(31),1,1,"#fff4d6"); if(r()<.14){ const a=4+ri(20), b=4+ri(20); sasso(a,b,5,4,"#c8a070"); } if(r()<.07){ const a=6+ri(16), b=6+ri(16); P(a,b,4,3,"#ffe8f0"); P(a+1,b+1,1,2,"#ff9ab0"); P(a+3,b+1,1,2,"#ff9ab0"); } }
+    else if(modo==="marmo"){ for(let j=0;j<2;j++) for(let i=0;i<2;i++){ const a=i*16, b=j*16, col=(i+j+x+y)%2?pv[0]:pv[pv.length-1]; P(a,b,16,16,col); P(a,b,16,1,ch(.30)); P(a,b,1,16,ch(.18)); P(a,b+15,16,1,fg); P(a+15,b,1,16,fg);
+        P(a+3+ri(6),b+3,1,4,ch(.22)); P(a+4+ri(6),b+7,3,1,ch(.22)); P(a+8+ri(4),b+8,1,5,sc(.12)); P(a+2,b+2,4,1,ch(.35)); P(a+2,b+3,1,2,ch(.35)); } }
+    else { for(let j=0;j<2;j++) for(let i=0;i<2;i++){ const a=i*16, b=j*16; P(a,b,16,16,uno(pv)); P(a,b,16,1,ch(.22)); P(a,b,1,16,ch(.14)); P(a,b+15,16,1,fg); P(a+15,b,1,16,fg); P(a+1,b+14,14,1,sc(.10)); P(a+14,b+1,1,13,sc(.08));
+        for(let k=0;k<3;k++) P(a+2+ri(12),b+2+ri(12),1,1,k?ch(.20):sc(.24)); if(r()<.13) crepa(a+3+ri(6),b+3+ri(5),fg); if(r()<.09){ const u=a+1+ri(8), w=b+12; P(u,w,4+ri(4),2,"#3fb86a"); P(u+1,w,2,1,"#9cf8b4"); } } }
+  }
+  function muroMattoni(x,y,t){
+    if(!muro(M,x,y+1)){
+      P(0,0,Q,Q,K.muro);
+      if(K.stile==="case"){ P(0,8,Q,24,K.muro); for(let k=0;k<10;k++) P(ri(30),9+ri(21),2+ri(3),1,k%2?ch(.20):sc(.10)); P(0,8,3,24,K.malta); P(0,8,1,24,"#b07a44"); P(2,8,1,24,"#4a2a10"); P(0,18,Q,3,K.malta); P(0,18,Q,1,"#b07a44"); P(0,20,Q,1,"#4a2a10");
+        if(t!=="L"&&r()<.34){ P(10,9,13,8,"#4a2a10"); const acc=r()<.6; P(11,10,11,6,acc?"#ffd070":"#22305a"); P(11,10,11,2,acc?"#fff0b0":"#3a4a80"); P(16,10,1,6,"#4a2a10"); P(11,13,11,1,"#4a2a10"); P(9,17,15,1,"#b07a44"); if(acc) M.luci.push([x,y+1,1.8]); P(11,23,4,3,"#c03a4a"); P(17,23,4,3,"#ffd84a"); P(10,25,13,2,"#6a3a14"); }
+        else if(t!=="L"&&r()<.2){ P(12,22,8,9,"#8a5a2c"); P(12,22,8,1,"#c88848"); P(13,24,6,1,"#5a3410"); P(13,27,6,1,"#5a3410"); } }
+      else { for(let ry=0;ry<4;ry++){ const b=8+ry*6, off=((ry%2)*6+(x%2)*3)%12; P(0,b+5,Q,1,K.malta); for(let a=-12+off;a<Q;a+=12){ P(a,b,1,5,K.malta); const q=r(); if(q<.25) P(a+1,b,11,5,sc(.10)); else if(q<.45) P(a+1,b,11,5,ch(.08)); P(a+1,b,11,1,ch(.18)); P(a+1,b+4,11,1,sc(.14)); if(r()<.2) P(a+3+ri(5),b+2,2,1,K.muroLuce); } } }
+      P(0,0,Q,8,K.tettoLuce); P(0,0,Q,1,K.tetto); P(0,1,Q,1,ch(.28)); P(0,6,Q,1,K.muroLuce); P(0,7,Q,1,sc(.40)); for(let a=(x%2)*8;a<Q;a+=16) P(a,2,1,4,sc(.22));
+      P(0,26,Q,6,sc(.16)); P(0,30,Q,2,sc(.18)); P(0,31,Q,1,BU);
+      const q=r();
+      if(t==="L"){ M.lanterne.push([x,y]); P(14,6,4,4,"#4a2a1c"); P(15,7,2,2,"#8a5a34"); P(8,10,16,2,BU); P(9,10,14,1,"#ffd84a"); P(8,12,2,12,"#c07a2a"); P(22,12,2,12,"#c07a2a"); P(8,12,1,12,"#f0b050"); P(10,12,12,12,"#3a2410"); P(8,24,16,2,BU); P(9,24,14,1,"#ffd84a"); P(12,26,8,1,"#c07a2a"); P(15,12,2,12,"#c07a2a"); }
+      else if(K.stile==="case"){ }
+      else if(q<.22){ const a=2+ri(18); for(let k=0;k<7;k++){ const u=a+ri(9), w=10+k*3; P(u,w,4,3,"#28c070"); P(u+1,w,2,1,"#78f0a8"); P(u+3,w+2,2,2,"#1a8a4a"); } P(a+3,13,2,2,"#ff7ac0"); P(a+7,20,2,2,"#ffd020"); P(a+4,13,1,1,"#fff"); }
+      else if(q<.34){ const col=uno(K.tappeto), a=8; P(a-1,8,18,2,"#ffd84a"); P(a-1,8,18,1,"#fff4a0"); P(a,10,16,15,col); P(a,10,2,15,ch(.25)); P(a+14,10,2,15,sc(.2)); P(a,25,4,2,col); P(a+6,25,4,3,col); P(a+12,25,4,2,col); P(a+5,14,6,6,"#fff4d6"); P(a+6,15,4,4,col); P(a+7,16,2,2,"#ffd84a"); P(a,22,16,1,"#ffd84a"); }
+      else if(q<.42){ P(8,9,16,17,BU); P(10,11,12,15,"#1a2a8a"); P(10,11,12,4,"#3a5ad0"); P(11,9,10,2,BU); P(12,10,8,1,"#3a5ad0"); P(17,13,3,3,"#fff4d6"); P(18,12,1,1,"#fff4d6"); P(12,20,1,1,"#fff"); P(20,17,1,1,"#fff"); P(15,10,2,16,BU); P(10,18,12,1,BU); P(7,26,18,2,K.muroLuce); P(7,27,18,1,sc(.3)); }
+      else if(q<.48){ P(9,9,2,3,"#586890"); P(21,9,2,3,"#586890"); for(let k=0;k<6;k++){ P(9+(k%2),12+k*2,2,2,"#98a8d0"); P(21+(k%2),12+k*2,2,2,"#98a8d0"); } P(8,24,4,3,"#dfe8ff"); P(20,24,4,3,"#dfe8ff"); P(9,25,2,1,K.muro); P(21,25,2,1,K.muro); }
+      else if(q<.54){ P(10,10,12,13,"#c8ccd8"); P(9,11,14,10,"#c8ccd8"); P(11,23,10,2,"#c8ccd8"); P(14,25,4,1,"#c8ccd8"); P(10,10,3,12,"#ffffff"); P(20,11,2,11,"#8088a0"); P(15,11,2,13,uno(K.tappeto)); P(10,16,12,2,uno(K.tappeto)); P(6,8,2,18,"#a8b0c8"); P(24,8,2,18,"#a8b0c8"); P(5,8,4,2,"#ffd84a"); P(23,8,4,2,"#ffd84a"); }
+      else if(q<.62) crepa(8+ri(12),10+ri(8),K.malta);
+    } else {
+      P(0,0,Q,Q,K.tetto);
+      if(K.stile==="case"){ for(let b=0;b<Q;b+=8){ P(0,b,Q,8,K.tetto); P(0,b,Q,2,K.tettoLuce); P(0,b+7,Q,1,"#6a2410"); for(let a=((b/8+x)%2)*4-4;a<Q;a+=8){ P(a,b+2,1,6,"#7a2a14"); P(a+1,b+2,1,5,ch(.14)); P(a+1,b+6,6,1,sc(.20)); } } if(r()<.1){ P(12,6,8,10,"#8a5a4a"); P(12,6,8,2,"#b88070"); P(14,8,4,3,"#2a1a1a"); } }
+      else { for(let j=0;j<2;j++) for(let i=0;i<2;i++){ const a=i*16+((j+y)%2?8:0)-8, b=j*16; P(a,b,16,16,r()<.4?K.tetto:sc(.0)); P(a,b,16,1,K.tettoLuce); P(a,b,1,16,sc(.25)); P(a+1,b+1,5+ri(6),1,ch(.10)); } for(let i=0;i<5;i++) P(ri(30),ri(31),2+ri(2),1,K.tettoLuce); }
+      if(!muro(M,x-1,y)){ P(0,0,4,Q,K.tettoLuce); P(3,0,1,Q,sc(.35)); P(0,0,1,Q,BU); } if(!muro(M,x+1,y)){ P(28,0,4,Q,K.tettoLuce); P(28,0,1,Q,ch(.25)); P(31,0,1,Q,BU); } if(!muro(M,x,y-1)){ P(0,0,Q,4,K.tettoLuce); P(0,1,Q,1,ch(.25)); P(0,3,Q,1,sc(.35)); P(0,0,Q,1,BU); }
     }
   }
-  // bordi netti tra pavimento e muri visti dall'alto
-  for(let y=1;y<M.H-1;y++) for(let x=1;x<M.W-1;x++){ if(muro(M,x,y)) continue; const X=x*T, Y=y*T;
-    if(muro(M,x+1,y)&&muro(M,x+1,y+1)) R(g,X+15,Y,1,T,"#160a36"); if(muro(M,x-1,y)&&muro(M,x-1,y+1)) R(g,X,Y,1,T,"#160a36"); if(muro(M,x,y+1)) R(g,X,Y+15,T,1,"#160a36"); }
-  M.stanze.forEach((s,i)=>{ if(M.bio.stili&&(i===0||s.tipo===0||s.tipo===3||s.tipo===5)){ if(s.w<5||s.h<4) return; const K2=K.tappeto, a=(s.cx-1)*T+2, b=(s.cy-1)*T+3, w=3*T-4, h=3*T-6;
-    g.globalAlpha=.88; R(g,a-1,b-1,w+2,h+2,"#160a36"); R(g,a,b,w,h,K2[0]); R(g,a+2,b+2,w-4,h-4,K2[1]); R(g,a+4,b+4,w-8,h-8,K2[0]); g.globalAlpha=1;
-    for(let k=0;k<w;k+=3){ R(g,a+k,b-2,1,1,K2[1]); R(g,a+k,b+h+1,1,1,K2[1]); } R(g,a+w/2-2,b+h/2-2,4,4,"#fff4d6"); R(g,a+w/2-1,b+h/2-1,2,2,K2[1]); } });
+  function chioma(a,b){ P(a+2,b,7,10,K.muro); P(a,b+2,11,6,K.muro); P(a+1,b+1,9,8,K.muro); P(a+3,b+1,4,2,K.muroLuce); P(a+2,b+3,2,2,K.muroLuce); P(a+7,b+2,1,1,ch(.5)); P(a+2,b+8,7,2,K.muroOmbra); P(a+8,b+4,2,4,K.muroOmbra); }
+  function muroAlberi(x,y){
+    const sotto=!muro(M,x,y+1);
+    P(0,0,Q,Q,K.tetto);
+    if(K.secco){ for(let k=0;k<6;k++){ const a=ri(26), b=ri(26); P(a,b,1,7,K.malta); P(a+1,b+2,5,1,K.malta); P(a-3,b+4,4,1,K.malta); P(a+5,b,1,3,K.malta); P(a,b,1,2,"#8a7a66"); } for(let k=0;k<4;k++) P(ri(30),ri(30),2,1,K.tettoLuce); }
+    else if(K.cactus){ for(let k=0;k<4;k++){ const a=ri(20)-2, b=ri(18)-2, w=10+ri(6), h=8+ri(5); P(a+2,b,w-4,h,K.muro); P(a,b+2,w,h-4,K.muro); P(a+2,b,w-6,2,K.muroLuce); P(a+1,b+2,2,h-6,K.muroLuce); P(a+2,b+h-2,w-4,2,K.muroOmbra); P(a+w-2,b+3,2,h-5,K.muroOmbra); P(a+4,b+4,w-9,1,sc(.2)); } }
+    else { for(let k=0;k<7;k++) chioma(ri(24)-2,ri(24)-2); for(let k=0;k<4;k++) P(ri(30),ri(30),1,1,K.tettoLuce); if(r()<.22){ const a=4+ri(22), b=4+ri(20); P(a,b,3,3,K.frutto||"#ff5a5a"); P(a,b,1,1,"#fff"); } }
+    if(sotto){
+      if(K.cactus){ P(0,14,Q,18,K.muro); P(0,14,Q,3,K.muroLuce); for(let a=2;a<Q;a+=7){ P(a,17,1,13,K.muroOmbra); P(a+1,17,1,13,ch(.12)); } P(0,26,Q,6,sc(.22)); for(let k=0;k<3;k++) sasso(ri(24),25+ri(3),7,5,K.muroLuce); P(0,31,Q,1,BU); }
+      else { const tr=K.malta; P(11,10,10,22,tr); P(11,10,3,22,"#8a5a34"); P(19,11,2,21,"#3a2414"); P(14,13,1,6,"#3a2414"); P(16,19,1,7,"#3a2414"); P(15,25,1,4,"#8a5a34"); P(7,27,5,4,tr); P(20,27,6,4,tr); P(5,29,3,2,tr); P(25,29,3,2,tr); P(7,27,4,1,"#8a5a34"); P(0,31,Q,1,BU);
+        if(K.secco){ P(5,8,7,2,tr); P(20,6,8,2,tr); P(4,3,2,6,tr); P(26,1,2,6,tr); P(13,3,2,8,tr); P(5,8,6,1,"#8a7a66"); for(let k=0;k<3;k++) P(2+ri(26),22+ri(6),2,3,"#6a8a5a"); }
+        else { chioma(1,0); chioma(11,-2); chioma(21,0); chioma(5,6); chioma(16,6); P(2,15,28,2,K.muroOmbra); P(4,17,4,1,K.muroOmbra); P(14,17,5,1,K.muroOmbra); P(24,17,4,1,K.muroOmbra); if(r()<.3){ const a=5+ri(20); P(a,8,3,3,K.frutto||"#ff5a5a"); P(a,8,1,1,"#fff"); } ciuffo(1+ri(4),25,"#1f8a48","#6ad890"); ciuffo(24+ri(3),25,"#1f8a48","#6ad890"); } } }
+    if(!muro(M,x-1,y)) P(0,0,1,Q,BU); if(!muro(M,x+1,y)) P(31,0,1,Q,BU); if(!muro(M,x,y-1)) P(0,0,Q,1,BU);
+  }
+  function muroRoccia(x,y){
+    if(!muro(M,x,y+1)){
+      P(0,0,Q,Q,K.muro); const cima=K.neve?9:5; P(0,0,Q,cima,K.muroLuce); P(0,0,Q,1,ch(.4));
+      for(let a=0;a<Q;a+=4){ const d=ri(3); P(a,cima,4,d,K.muroLuce); if(K.neve&&r()<.35){ const h=3+ri(6); P(a+1,cima+d,2,h,"#dff4ff"); P(a+1,cima+d+h,1,2,"#ffffff"); } }
+      for(let k=0;k<5;k++){ const a=ri(26), b=cima+3+ri(14); P(a,b,1,5+ri(5),K.malta); P(a+1,b,1,4,ch(.14)); P(a+1,b+4+ri(3),3+ri(4),1,K.malta); } for(let k=0;k<4;k++){ const a=ri(24), b=cima+2+ri(14); P(a,b,5+ri(4),1,ch(.18)); P(a,b+1,2,2,ch(.10)); }
+      P(0,23,Q,9,sc(.22)); P(0,28,Q,4,sc(.20)); for(let k=0;k<3;k++) sasso(ri(24),26+ri(2),6+ri(3),5,K.muro); P(0,31,Q,1,BU);
+      if(K.lava&&r()<.4){ const a=6+ri(16); crepa(a,12,"#ff7a1a"); P(a+1,14,1,1,"#ffe040"); P(a+3,16,1,2,"#ffe040"); }
+      if(K.cristalli&&r()<.35){ const a=5+ri(18), b=13+ri(6); P(a+2,b,3,9,"#5ef8e4"); P(a,b+3,2,6,"#3ac8e0"); P(a+5,b+4,2,5,"#3ac8e0"); P(a+2,b,1,6,"#ffffff"); P(a+4,b+2,1,7,"#28a0b8"); }
+      if(K.sabbia&&r()<.3){ const a=6+ri(14), b=11+ri(5); P(a,b,8,1,K.malta); P(a,b+3,8,1,K.malta); P(a+2,b+1,1,2,K.malta); P(a+5,b+1,1,2,K.malta); P(a,b+5,3,3,K.malta); P(a+5,b+5,3,1,K.malta); P(a+6,b+6,1,3,K.malta); }
+    } else {
+      P(0,0,Q,Q,K.tetto); for(let k=0;k<5;k++){ const a=ri(22)-1, b=ri(22)-1, w=8+ri(6), h=7+ri(5); P(a+1,b,w-2,h,K.tettoLuce); P(a,b+1,w,h-2,K.tettoLuce); P(a+1,b+2,w-2,h-3,K.tetto); P(a+2,b+h-1,w-3,1,K.neve?"#9aa8c8":sc(.35)); P(a+2,b+1,w-5,1,ch(K.neve?.9:.14)); }
+      if(K.neve) for(let k=0;k<4;k++) P(ri(31),ri(31),1,1,"#ffffff"); if(K.lava&&r()<.25) crepa(6+ri(16),6+ri(16),"#ff7a1a");
+      if(!muro(M,x-1,y)){ P(0,0,4,Q,K.tettoLuce); P(0,0,1,Q,BU); } if(!muro(M,x+1,y)){ P(28,0,4,Q,K.tettoLuce); P(31,0,1,Q,BU); } if(!muro(M,x,y-1)){ P(0,0,Q,4,K.tettoLuce); P(0,1,Q,1,ch(.3)); P(0,0,Q,1,BU); }
+    }
+  }
+  const albero=(p)=>{ if(K.secco){ p(14,8,4,22,"#5a4a3a"); p(14,8,1,22,"#7a6a56"); p(17,10,1,20,"#3a2e24"); p(7,11,7,2,"#5a4a3a"); p(18,7,8,2,"#5a4a3a"); p(6,5,2,7,"#5a4a3a"); p(25,2,2,6,"#5a4a3a"); p(3,4,3,1,"#5a4a3a"); p(21,3,1,4,"#5a4a3a"); p(10,28,5,2,"#5a4a3a"); p(18,28,5,2,"#5a4a3a"); p(9,14,2,3,"#6a8a5a"); p(22,10,2,3,"#6a8a5a"); }
+    else if(K.cactus){ p(13,5,6,25,"#3aa860"); p(13,5,2,25,"#7ae090"); p(17,6,2,24,"#1f7a40"); p(14,3,4,2,"#3aa860"); p(6,12,4,10,"#3aa860"); p(6,12,1,9,"#7ae090"); p(8,20,5,3,"#3aa860"); p(22,9,4,11,"#3aa860"); p(24,10,2,10,"#1f7a40"); p(19,17,4,3,"#3aa860"); for(let b=8;b<28;b+=4){ p(15,b,1,1,"#fff4d6"); p(12,b+2,1,1,"#fff4d6"); } p(14,1,3,3,"#ff5ab0"); p(15,2,1,1,"#ffe040"); p(6,10,3,2,"#ff5ab0"); }
+    else if(K.fungo){ const c1=K.frutto||"#c070ff"; p(13,16,6,14,"#f4ead8"); p(13,16,2,14,"#ffffff"); p(17,17,2,13,"#c8b8a0"); p(11,28,10,2,"#c8b8a0"); p(4,6,24,9,c1); p(7,3,18,3,c1); p(2,9,28,5,c1); p(7,3,10,2,ch(.35)); p(4,6,3,5,ch(.25)); p(2,13,28,2,sc(.30)); p(6,15,20,1,"#f4ead8"); p(9,6,4,3,"#fff4d6"); p(19,5,3,3,"#fff4d6"); p(23,9,3,2,"#fff4d6"); p(13,10,2,2,"#fff4d6"); }
+    else if(K.neve){ p(14,22,4,8,"#6a4424"); p(14,22,1,8,"#8a5a34"); p(5,17,22,7,"#1f7a50"); p(8,11,16,7,"#2a9060"); p(11,5,10,7,"#3aa870"); p(13,2,6,4,"#3aa870"); p(15,0,2,3,"#ffffff"); p(5,17,22,2,"#ffffff"); p(8,11,16,2,"#ffffff"); p(11,5,10,2,"#ffffff"); p(13,2,6,1,"#ffffff"); p(22,19,5,5,"#145a38"); p(20,13,4,5,"#1f7a50"); p(7,19,3,2,"#dff4ff"); p(16,13,4,1,"#dff4ff"); p(6,23,20,1,"#145a38"); }
+    else { const a=K.muro, b=K.muroLuce, d=K.muroOmbra; p(14,19,4,11,"#6a4424"); p(14,19,1,11,"#8a5a34"); p(17,20,1,10,"#3a2414"); p(11,28,4,2,"#6a4424"); p(17,28,4,2,"#6a4424"); p(4,6,24,14,a); p(8,2,16,5,a); p(2,9,28,8,a); p(8,2,10,2,b); p(5,6,6,3,b); p(3,10,3,4,b); p(13,7,4,2,b); p(20,9,8,10,d); p(6,18,20,2,d); p(11,11,2,2,d); p(16,14,3,2,d); const f=K.frutto||"#ff5a5a"; p(10,12,3,3,f); p(10,12,1,1,"#fff"); p(21,7,2,2,f); p(16,16,2,2,f); } };
+  const ARR={
+    P:p=>{ p(7,3,18,25,"#f0e8ff"); p(7,3,5,25,"#ffffff"); p(20,3,5,25,"#b8a0f0"); for(const a of [12,15,18]) p(a,5,1,21,"#d8c8ff"); p(4,1,24,5,"#fff4d6"); p(4,1,24,1,"#ffffff"); p(4,5,24,1,"#ffd84a"); p(5,6,22,1,"#c8a8e0"); p(4,25,24,5,"#d8c8ff"); p(4,25,24,1,"#ffffff"); p(4,29,24,1,"#9080d8"); p(8,11,3,2,"#28c070"); p(10,13,2,4,"#28c070"); p(12,16,3,2,"#28c070"); p(9,11,1,1,"#78f0a8"); p(11,15,2,2,"#ff7ac0"); p(22,9,1,5,"#9080d8"); p(21,13,1,3,"#9080d8"); },
+    B:p=>{ p(6,5,20,24,"#d07a2a"); p(4,9,24,16,"#d07a2a"); p(6,5,5,24,"#f0a850"); p(22,7,4,20,"#9a5210"); for(const a of [11,16,21]) p(a,5,1,24,"#9a5210"); p(4,9,24,2,"#ffd84a"); p(4,9,24,1,"#fff4a0"); p(4,22,24,2,"#ffd84a"); p(4,23,24,1,"#c09020"); p(8,3,16,3,"#f0a850"); p(10,3,12,2,"#7a3a08"); p(11,4,10,1,"#3a1a04"); p(14,14,4,4,"#7a3a08"); p(15,15,2,2,"#3a1a04"); p(6,27,20,2,"#9a5210"); },
+    S:p=>{ p(2,1,28,29,"#7a4a1c"); p(2,1,28,2,"#c88848"); p(2,1,2,29,"#a86a30"); p(28,3,2,27,"#5a3410"); for(const b of [4,13,22]){ p(4,b,24,8,"#3a2008"); p(4,b+7,24,2,"#a86a30"); let a=4; while(a<26){ const w=2+ri(3), h=4+ri(4), col=uno(["#ff4a5a","#2f9cf0","#ffd84a","#28c070","#c070ff","#fff4d6","#ff8a3a"]); if(a+w>28) break; p(a,b+7-h,w,h,col); p(a,b+7-h,1,h,ch(.3)); p(a,b+8-h,w,1,"#ffd84a"); a+=w+(r()<.2?2:0); } } p(22,6,4,5,"#5ef8e4"); p(23,5,2,1,"#5ef8e4"); p(23,7,1,2,"#ffffff"); },
+    C:p=>{ p(6,2,20,27,"#b8b8d8"); p(8,1,16,1,"#b8b8d8"); p(6,2,20,2,"#ffffff"); p(6,2,2,27,"#e0e0f4"); p(22,4,4,25,"#8080a8"); p(6,28,20,2,"#606088"); p(14,7,4,15,"#5ef8e4"); p(10,11,12,4,"#5ef8e4"); p(14,7,1,15,"#d0fffa"); p(10,11,12,1,"#d0fffa"); p(8,24,16,2,"#8080a8"); p(9,5,3,1,"#8080a8"); p(20,5,3,1,"#8080a8"); p(7,20,3,2,"#28c070"); p(8,22,2,3,"#28c070"); },
+    Z:p=>{ p(6,24,20,6,"#9090b8"); p(6,24,20,2,"#d8d8f0"); p(8,28,16,2,"#686890"); p(10,9,12,15,"#c8c8e0"); p(18,9,4,15,"#9090b8"); p(12,2,8,7,"#e0e0f4"); p(18,3,2,6,"#b0b0d0"); p(13,5,2,2,"#5ef8e4"); p(17,5,2,2,"#5ef8e4"); p(14,8,4,1,"#9090b8"); p(7,10,3,10,"#c8c8e0"); p(22,10,3,10,"#9090b8"); p(14,12,4,4,"#ffd84a"); p(15,13,2,2,"#fff4a0"); p(25,3,2,22,"#d8d8f0"); p(24,1,4,3,"#ffd84a"); p(11,1,10,2,"#ffd84a"); p(13,0,2,1,"#ffd84a"); p(17,0,2,1,"#ffd84a"); p(12,18,8,1,"#9090b8"); },
+    X:p=>{ p(8,26,18,4,"#2a6a7a"); p(8,26,18,1,"#4a9aaa"); p(13,3,6,24,"#5ef8e4"); p(15,1,2,2,"#5ef8e4"); p(8,12,5,15,"#3ac8e0"); p(10,10,2,2,"#3ac8e0"); p(20,14,5,13,"#3ac8e0"); p(21,12,2,2,"#3ac8e0"); p(13,3,2,18,"#ffffff"); p(15,1,1,3,"#ffffff"); p(8,12,2,7,"#d0fffa"); p(17,6,2,21,"#28a0b8"); p(23,15,2,12,"#28a0b8"); p(20,14,1,6,"#d0fffa"); p(5,20,2,2,"#ffffff"); p(26,8,1,3,"#ffffff"); p(25,9,3,1,"#ffffff"); },
+    V:p=>{ p(2,10,28,12,"#c88848"); p(2,10,28,2,"#e8a868"); p(2,20,28,2,"#7a4a1c"); p(4,22,4,8,"#7a4a1c"); p(24,22,4,8,"#7a4a1c"); p(4,22,1,8,"#a86a30"); p(4,14,24,1,"#a86a30"); p(8,12,7,5,"#ff4a5a"); p(8,12,7,1,"#ff9ab0"); p(9,14,5,1,"#fff4d6"); p(20,5,2,7,"#fff4d6"); p(20,3,2,2,"#ffd84a"); p(20,2,1,1,"#fff4a0"); p(19,11,4,1,"#c09020"); p(15,16,8,2,"#fff4d6"); p(16,17,6,1,"#a8a090"); p(25,13,3,4,"#2f9cf0"); p(25,13,1,3,"#b8f0ff"); p(26,11,1,2,"#7a4a1c"); },
+    Y:albero,
+    Q:p=>{ const c1=K.neve?"#c8d4ec":K.muro, c2=K.neve?"#ffffff":K.muroLuce, c3=K.muroOmbra; p(6,15,20,15,c1); p(9,9,13,7,c1); p(12,5,7,5,c1); p(4,20,3,9,c1); p(9,9,7,2,c2); p(6,15,8,2,c2); p(12,5,4,2,c2); p(7,17,2,6,c2); p(20,12,6,18,c3); p(6,28,20,2,c3); p(14,17,1,7,c3); p(15,23,4,1,c3); p(10,21,1,5,c3); if(K.neve){ p(11,4,9,3,"#ffffff"); p(8,9,10,2,"#ffffff"); } if(K.lava){ p(13,14,1,6,"#ff7a1a"); p(14,19,3,1,"#ff7a1a"); p(13,16,1,1,"#ffe040"); } if(K.cristalli){ p(21,5,3,8,"#5ef8e4"); p(21,5,1,5,"#ffffff"); p(24,8,2,5,"#3ac8e0"); } },
+    T:p=>{ p(2,12,28,18,"#d8a050"); p(6,6,20,6,"#e8b868"); p(11,2,10,4,"#f0c880"); p(2,12,28,2,"#f0c880"); p(6,6,20,1,"#fff0c0"); p(22,13,8,17,"#a87830"); p(12,15,8,15,"#3a2414"); p(14,17,4,13,"#1a0f1a"); p(12,15,1,15,"#f0c880"); p(19,15,1,15,"#8a6020"); p(15,0,2,3,"#8a5a2c"); p(17,0,5,3,"#ff4a5a"); p(17,0,5,1,"#ff9ab0"); p(2,28,28,2,"#8a6020"); p(5,18,5,1,"#c08a40"); p(4,23,6,1,"#c08a40"); p(0,29,3,1,"#8a5a2c"); p(29,29,3,1,"#8a5a2c"); },
+    E:p=>{ p(6,22,20,6,"#5a3a1c"); p(4,24,7,4,"#8a5a2c"); p(21,24,7,4,"#8a5a2c"); p(4,24,7,1,"#b07a44"); p(21,24,7,1,"#b07a44"); p(8,20,16,3,"#3a2414"); p(9,21,14,1,"#ff7a1a"); for(const [a,b] of [[3,19],[25,19],[12,27],[1,25],[28,25],[19,28]]){ p(a,b,4,3,"#8a8a9a"); p(a,b,3,1,"#c8c8d8"); } },
+    I:p=>{ p(10,4,12,25,"#9aa0b8"); p(12,2,8,2,"#9aa0b8"); p(10,4,4,25,"#c8cce0"); p(18,6,4,23,"#6a7088"); p(14,9,4,2,"#5ef8e4"); p(14,13,2,6,"#5ef8e4"); p(16,17,2,4,"#5ef8e4"); p(14,22,4,1,"#5ef8e4"); p(14,9,1,2,"#ffffff"); p(8,28,16,2,"#6a7088"); p(12,6,1,3,"#6a7088"); p(19,14,1,5,"#4a5068"); if(K.neve){ p(10,2,12,4,"#ffffff"); p(9,5,3,2,"#ffffff"); } else { p(9,24,3,4,"#28c070"); p(10,23,2,1,"#78f0a8"); } },
+    O:p=>{ p(11,6,10,22,K.sabbia?"#e0b878":"#a8a0c0"); p(13,2,6,4,K.sabbia?"#e0b878":"#a8a0c0"); p(15,0,2,2,"#ffd84a"); p(11,6,3,22,ch(.3)); p(18,6,3,22,sc(.25)); p(8,27,16,3,K.sabbia?"#b88848":"#7870a0"); p(8,27,16,1,ch(.3)); for(const b of [9,14,19]){ p(14,b,4,1,"#5a3a1c"); p(15,b+1,2,2,"#5a3a1c"); } p(14,23,4,2,"#2f9cf0"); },
+    W:p=>{ p(4,14,24,14,"#8a8aa0"); p(4,14,24,2,"#c8c8d8"); p(4,26,24,2,"#5a5a70"); p(7,16,18,9,"#1a2a5a"); p(8,17,16,3,"#20c8f8"); p(9,18,5,1,"#b8f4ff"); p(6,4,2,11,"#7a4a1c"); p(24,4,2,11,"#7a4a1c"); p(4,2,24,3,"#a86a30"); p(4,2,24,1,"#e8a868"); p(15,5,2,8,"#c8b8a0"); p(13,12,6,4,"#8a5a2c"); p(13,12,6,1,"#c88848"); },
+  };
+  const immArr={};
+  for(let y=0;y<M.H;y++) for(let x=0;x<M.W;x++){
+    const t=M.g[y][x]; X=x*Q; Y=y*Q;
+    if(muro(M,x,y)){ if(K.stile==="alberi") muroAlberi(x,y); else if(K.stile==="roccia") muroRoccia(x,y); else muroMattoni(x,y,t); continue; }
+    const si=M.stanzaDi[y*M.W+x], stile=si>=0&&M.bio.stili?STILI[M.stanze[si].tipo]:null, corr=t===","||t==="D", conOssa=si>=0&&M.stanze[si].tipo===12;
+    const pv=corr?K.corr:stile?stile.pav:K.pav, fg=corr?K.corrFuga:stile?stile.fuga:K.fuga, modo=corr?(K.corrModo||"ciottoli"):stile?stile.modo:(K.pavModo||"lastre");
+    pavimento(modo,pv,fg,x,y);
+    if(stile&&stile===STILI[7]&&(x+y)%2===0){ P(12,6,3,3,"#fff4c0"); P(13,5,1,5,"#fff4c0"); P(21,22,3,3,"#fff4c0"); P(22,21,1,5,"#fff4c0"); }
+    if((conOssa||(stile&&stile===STILI[6]))&&r()<.22){ if(r()<.4) teschio(8+ri(14),8+ri(14)); else ossa(6+ri(14),8+ri(16)); }
+    if(t==="N"){ for(let i=0;i<8;i++){ const a=1+ri(29), h=12+ri(12); P(a,31-h,1,h,i%2?"#7ab85a":"#4a8a3a"); P(a+1,31-h+3,1,h-3,"#3a6a2a"); P(a-1,29-h,3,5,"#8a5a2c"); P(a-1,29-h,1,4,"#b07a44"); } }
+    if(muro(M,x,y-1)){ P(0,0,Q,3,sc(.44)); P(0,3,Q,3,sc(.30)); P(0,6,Q,3,sc(.16)); }
+    if(muro(M,x-1,y)){ P(0,0,2,Q,sc(.28)); P(2,0,2,Q,sc(.14)); }
+    if(t==="D"){ const vert=muro(M,x-1,y)&&muro(M,x+1,y), L="#8a4a1c", Lc="#e09a4a", Ls="#5a2c0c";
+      if(vert){ for(const a of [0,26]){ P(a,0,6,Q,L); P(a,0,2,Q,Lc); P(a+5,0,1,Q,Ls); for(let b=3;b<Q;b+=9) P(a+2,b,3,1,Ls); P(a+1,14,4,4,"#ffd84a"); P(a+2,15,2,2,"#fff4a0"); } P(6,0,1,Q,BU); P(25,0,1,Q,BU); P(0,0,Q,3,Lc); P(0,3,Q,1,Ls); P(7,4,3,24,"#b06a2a"); P(7,4,1,24,Lc); P(9,15,2,3,"#ffd84a"); }
+      else { for(const b of [0,26]){ P(0,b,Q,6,L); P(0,b,Q,2,Lc); P(0,b+5,Q,1,Ls); for(let a=3;a<Q;a+=9) P(a,b+2,1,3,Ls); P(14,b+1,4,4,"#ffd84a"); P(15,b+2,2,2,"#fff4a0"); } P(0,6,Q,1,BU); P(0,25,Q,1,BU); P(4,7,24,3,"#b06a2a"); P(4,7,24,1,Lc); P(15,9,3,2,"#ffd84a"); }
+    } else if(t==="A"){ M.acque.push([x,y]); const lava=K.lava, base=lava?"#ff6a10":K.neve?"#bfe8ff":K.secco?"#2a6a5a":"#20c8f8", cu=lava?"#8a1a04":K.neve?"#7ab8e0":K.secco?"#143a34":"#0a70b8", lu=lava?"#ffe040":K.neve?"#ffffff":K.secco?"#5a9a8a":"#70e8ff";
+      P(0,0,Q,Q,base); if(lava) M.luci.push([x,y,2.2]);
+      if(M.g[y-1][x]!=="A"){ P(0,0,Q,5,cu); P(0,0,Q,1,BU); P(0,4,Q,1,lu); } if(M.g[y][x-1]!=="A"){ P(0,0,3,Q,cu); } if(M.g[y+1][x]!=="A"){ P(0,29,Q,2,lu); P(0,31,Q,1,cu); } if(M.g[y][x+1]!=="A") P(30,0,2,Q,lu);
+      for(let i=0;i<5;i++){ const a=3+ri(20), b=7+ri(20); P(a,b,6+ri(4),1,lu); P(a+2,b+1,3,1,lava?"#ffb030":ch(.35)); }
+      if(lava){ for(let i=0;i<3;i++){ const a=4+ri(20), b=8+ri(18); P(a,b,5,3,"#5a1408"); P(a+1,b,3,1,"#8a2a10"); } }
+      else if(K.neve){ crepa(6+ri(14),8+ri(12),"#7ab8e0"); P(5,7,8,1,"#ffffff"); P(6,8,3,1,"#ffffff"); }
+      else if(r()<.5){ const a=6+ri(14), b=10+ri(12); P(a+1,b,8,6,"#28c070"); P(a,b+1,10,4,"#28c070"); P(a+2,b+1,5,2,"#78f0a8"); P(a+5,b+3,4,1,base); P(a+3,b+2,3,3,"#ff7ac0"); P(a+4,b+3,1,1,"#fff8c0"); }
+    } else if(t==="F"){ M.luci.push([x,y,1.6]); for(let i=0;i<7;i++) fiore(2+ri(26),2+ri(22),uno(["#ff5ab0","#ffd020","#b8fff4","#ffffff","#ff8a3a","#c070ff"])); for(let i=0;i<4;i++) ciuffo(ri(26),ri(26),"#1f8a48","#9cf8b4");
+    } else if(t==="M"){ M.luci.push([x,y,2.2]); for(let i=0;i<4;i++){ const a=3+ri(20), b=8+ri(16), col=uno(["#5ef8e4","#ff7ac0","#c8a0ff"]); P(a+3,b+3,2,6,"#fff4d6"); P(a+3,b+3,1,6,"#ffffff"); P(a,b,8,4,col); P(a+1,b-1,6,1,col); P(a+2,b-2,4,1,col); P(a+2,b-1,3,1,ch(.5)); P(a+1,b+1,2,2,"#ffffff"); P(a+5,b,2,1,"#ffffff"); P(a,b+3,8,1,sc(.35)); }
+    } else if(ARR[t]){ P(2,26,28,6,sc(.42)); P(5,24,22,2,sc(.22)); const k=t; if(!immArr[k]||t==="S") immArr[k]=arredo(ARR[t]); g.drawImage(immArr[k],X,Y);
+      if(t==="X") M.luci.push([x,y,2.8]); if(t==="E"){ M.luci.push([x,y,4.6]); M.fuochi.push([x,y]); } }
+  }
+  // bordi netti tra pavimento e muri, tappeti
+  for(let y=1;y<M.H-1;y++) for(let x=1;x<M.W-1;x++){ if(muro(M,x,y)) continue; X=x*Q; Y=y*Q;
+    if(muro(M,x+1,y)&&muro(M,x+1,y+1)) P(31,0,1,Q,BU); if(muro(M,x-1,y)&&muro(M,x-1,y+1)) P(0,0,1,Q,BU); if(muro(M,x,y+1)) P(0,31,Q,1,BU); }
+  M.stanze.forEach((s,i)=>{ if(M.bio.stili&&(i===0||s.tipo===0||s.tipo===3||s.tipo===5)){ if(s.w<5||s.h<4) return; const K2=K.tappeto, a=(s.cx-1)*Q+4, b=(s.cy-1)*Q+6, w=3*Q-8, h=3*Q-12, F=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); };
+    g.globalAlpha=.92; F(a-1,b-1,w+2,h+2,BU); F(a,b,w,h,K2[0]); F(a+3,b+3,w-6,h-6,K2[1]); F(a+5,b+5,w-10,h-10,K2[0]); F(a+8,b+8,w-16,h-16,"rgba(255,255,255,.12)"); F(a,b,w,1,"rgba(255,255,255,.3)"); g.globalAlpha=1;
+    for(let k=1;k<w;k+=4){ F(a+k,b-4,2,3,K2[1]); F(a+k,b+h+1,2,3,K2[1]); } for(let k=8;k<w-8;k+=8){ F(a+k,b+6,3,3,K2[1]); F(a+k,b+h-9,3,3,K2[1]); }
+    const mx=a+w/2, my=b+h/2; F(mx-8,my-2,16,4,K2[1]); F(mx-2,my-8,4,16,K2[1]); F(mx-5,my-5,10,10,K2[1]); F(mx-3,my-3,6,6,"#fff4d6"); F(mx-1,my-1,2,2,K2[0]); } });
+  // grana leggera, per togliere l'effetto "tinta piatta"
+  const im=g.getImageData(0,0,c.width,c.height), d=im.data, w=c.width;
+  for(let j=0,n=d.length>>2;j<n;j++){ const x=j%w, y=(j/w)|0, q=(Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(x+y,2246822519))>>>0, k=1+(((q>>>9)%13)-6)/110, o=j*4; d[o]=Math.min(255,d[o]*k); d[o+1]=Math.min(255,d[o+1]*k); d[o+2]=Math.min(255,d[o+2]*k); }
+  g.putImageData(im,0,0);
   return c;
 }
 
@@ -1275,14 +1608,14 @@ function ciclo(ora){
   limita();
   const ox=Math.round(cam.x*T*S)/S, oy=Math.round(cam.y*T*S)/S, x0=Math.floor(cam.x), y0=Math.floor(cam.y), x1=Math.min(M.W-1,Math.ceil(cam.x+VWt)), y1=Math.min(M.H-1,Math.ceil(cam.y+VHt)); camOx=ox; camOy=oy;
   g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.imageSmoothingEnabled=false;
-  if(S>=3){ if(fondoHDdi!==fondoMappa){ fondoHD=creaFondoHD(M); fondoHDdi=fondoMappa; } g.drawImage(fondoHD,ox*2,oy*2,tela.width/S*2,tela.height/S*2,0,0,tela.width,tela.height); }
-  else g.drawImage(fondoMappa,ox,oy,tela.width/S,tela.height/S,0,0,tela.width,tela.height);
+  g.drawImage(fondoMappa,ox*2,oy*2,tela.width/S*2,tela.height/S*2,0,0,tela.width,tela.height);
   g.setTransform(S,0,0,S,-ox*S,-oy*S);
   const inVista=(x,y)=>x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1;
   for(const [x,y] of M.acque){ if(!inVista(x,y)) continue; const f=Math.floor(t*2+x*1.7+y)%4; R(g,x*T+2+f*3,y*T+4+(x%3)*3,3,1,"#e8ffff"); R(g,x*T+9-f*2,y*T+11-(y%2)*4,2,1,"#b8f4ff"); }
   for(const [x,y] of M.lanterne){ if(!inVista(x,y)) continue; const X=x*T,Y=y*T, f=Math.floor(t*7+x*3)%3;
     R(g,X+5,Y+6,6,6,"#ff8a1a"); R(g,X+6,Y+7+(f===1?1:0),4,4-(f===1?1:0),"#ffd84a"); R(g,X+7,Y+8+(f===2?1:0),2,2,"#fffbe0");
     g.globalAlpha=.10+.04*Math.sin(t*8+x); g.fillStyle="#ffd84a"; g.fillRect(X-4,Y+2,24,22); g.fillRect(X-8,Y+12,32,14); g.globalAlpha=1; }
+  if(M.gallina&&v.visto[M.gallina.y*M.W+M.gallina.x]&&inVista(M.gallina.x,M.gallina.y)){ const q=M.gallina; R(g,q.x*T+4,q.y*T+13,9,2,"rgba(10,5,50,.35)"); DS(g,GALLINA[Math.floor(t*2.5+q.x)%4===0?1:0],q.x*T,q.y*T); if(Math.floor(t*3)%7===0) R(g,q.x*T+3+Math.floor(t*11)%10,q.y*T+4,1,1,"#fff4a0"); }
   for(const [x,y] of M.fuochi||[]){ if(!inVista(x,y)) continue; const X=x*T, Y=y*T, f=Math.floor(t*8+x)%3; R(g,X+5,Y+5-(f===0?1:0),6,6,"#ff7a1a"); R(g,X+6,Y+3+(f===1?1:0),4,6,"#ffb030"); R(g,X+7,Y+5+(f===2?1:0),2,4,"#fff4a0"); R(g,X+7+f-1,Y+1,1,2,"#ffb030");
     g.globalAlpha=.10+.04*Math.sin(t*9+x); g.fillStyle="#ffb030"; g.fillRect(X-8,Y-6,32,30); g.globalAlpha=1; }
   if(M.bio.meteo==="lucciole"){ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ if(!v.visto[y*M.W+x]) continue; const h=(Math.imul(x,2654435761)^Math.imul(y,40503))>>>0; if(h%4) continue; const ph=t*1.3+(h%100); if(Math.sin(ph)>.2) R(g,x*T+(h>>3)%13+Math.round(Math.sin(ph*.7)*2),y*T+(h>>7)%13+Math.round(Math.cos(ph*.9)*2),1,1,Math.sin(ph)>.7?"#ffffff":"#fff48a"); } }
@@ -1332,11 +1665,13 @@ function ciclo(ora){
     let b=0; for(const l of luci){ const d=Math.hypot(l[0]-x,l[1]-y); if(d<l[2]) b=Math.max(b,1-d/l[2]); }
     const q=Math.round(Math.max(0,1-b)*5)/5; if(q>0){ g.globalAlpha=q*M.bio.buio; g.fillStyle=K.buio; g.fillRect(X,Y,T,T); }
     if(b>.35){ g.globalAlpha=(b-.35)*.14; g.fillStyle="rgb("+K.luce+")"; g.fillRect(X,Y,T,T); } g.globalAlpha=1; }
-  for(const s of v.scintille){ s.x+=s.vx; s.y+=s.vy; s.vy+=.07; s.vita-=.03; g.fillStyle=s.c; g.fillRect(Math.round(s.x),Math.round(s.y),s.vita>.5?2:1,s.vita>.5?2:1); }
-  v.scintille=v.scintille.filter(s=>s.vita>0);
+  for(const s of v.scintille){ s.x+=s.vx; s.y+=s.vy; s.vy+=s.g??.07; s.vita-=s.dv||.03; g.fillStyle=s.c; g.fillRect(Math.round(s.x),Math.round(s.y),s.vita>.5?2:1,s.vita>.5?2:1); }
+  v.scintille=v.scintille.filter(s=>s.vita>0); disegnaFx(g,v,ora);
   // strato dell'interfaccia: minimappa e dadi, sempre alla stessa grandezza
   g.setTransform(4,0,0,4,0,0); const UW=176, UH=208;
   if(M.bio.meteo==="neve"){ g.fillStyle="#ffffff"; for(let k=0;k<46;k++){ const sx=((k*47.3+t*(6+k%5)*2.2+Math.sin(t*.8+k)*7)%UW+UW)%UW, sy=(k*31.7+t*(13+k%7)*2.4)%UH; g.globalAlpha=.55+.4*((k%3)/2); g.fillRect(Math.round(sx),Math.round(sy),k%6?1:2,k%6?1:2); } g.globalAlpha=1; }
+  { const W2=({sabbia:["#f0d8a0",70,7,44,5,.5],foglie:["#ff8a3a",9,17,26,2,.9],braci:["#ffb030",4,-22,36,1,.9],bolle:["#b8f4ff",0,-13,26,1,.6],spore:["#d8b0ff",3,-5,30,1,.7]})[M.bio.meteo];
+    if(W2){ g.fillStyle=W2[0]; for(let k=0;k<W2[3];k++){ const sx=((k*47.3+t*W2[1]*(.6+(k%5)*.2)+Math.sin(t*.9+k)*6)%UW+UW)%UW, sy=((k*31.7+t*W2[2]*(.6+(k%7)*.15))%UH+UH)%UH; g.globalAlpha=W2[5]*(.5+.5*((k%3)/2)); g.fillRect(Math.round(sx),Math.round(sy),k%4?W2[4]:W2[4]+1,W2[0]==="#ff8a3a"&&k%2?2:1); } g.globalAlpha=1; } }
   if(M.bio.meteo==="nebbia"){ g.fillStyle="#c8ffd8"; for(let k=0;k<5;k++){ const bx=((t*(5+k*2)+k*70)%(UW+140))-140; for(let q=0;q<6;q++){ g.globalAlpha=.022; g.fillRect(Math.round(bx)+q*9,20+k*38+q,140-q*18,14-q*2); } } g.globalAlpha=1; }
   if(!miniPronta) disegnaMini();
   const mx=UW-M.W-3, my=3; g.fillStyle="rgba(10,5,40,.72)"; g.fillRect(mx-2,my-2,M.W+4,M.H+4); g.drawImage(mini,mx,my);
@@ -1350,6 +1685,10 @@ function ciclo(ora){
     L.da.forEach((q,k)=>g.drawImage(DLOTTA[gira?Math.floor(ora/70+k)%2:q][0],Math.round(cx-L.da.length*7+k*14+1),cy));
     L.di.forEach((q,k)=>g.drawImage(DLOTTA[gira?Math.floor(ora/70+k+1)%2:q][1],Math.round(cx-L.di.length*7+k*14+1),cy+14)); }
   g.setTransform(1,0,0,1,0,0);
+  if(v.bagliore){ const b=v.bagliore, p=(ora-b.t0)/b.d; if(p<1){ g.globalAlpha=b.a*(1-p); g.fillStyle=b.c; g.fillRect(0,0,tela.width,tela.height); g.globalAlpha=1; } else v.bagliore=null; }
+  if(v.trema){ const q=v.trema, p=(ora-q.t0)/q.d; if(p<1){ const f=q.f*(1-p); tela.style.transform="translate("+((Math.random()-.5)*f*2).toFixed(1)+"px,"+((Math.random()-.5)*f*2).toFixed(1)+"px)"; } else { v.trema=null; tela.style.transform=""; } }
+  if(v.festa) disegnaFesta(g,v,ora);
+  disegnaFumetto(g,v,ora,ox,oy,S);
   if(v.testi.length){ g.font="21px 'Press Start 2P',ui-monospace,monospace"; g.textAlign="center";
     for(const q of v.testi){ q.vita-=.014; const sx=Math.max(90,Math.min(tela.width-90,(q.x-ox)*S)), sy=(q.y-oy)*S-(1-q.vita)*66; g.fillStyle="#1a0f33"; g.fillText(q.t,sx+2,sy+2); g.fillStyle=q.c; g.fillText(q.t,sx,sy); }
     v.testi=v.testi.filter(q=>q.vita>0); }
@@ -1430,7 +1769,7 @@ function mostraPergamena(n){ const st=Cliente.stato; if(!st) return; const l=LIV
 function cielo(g,a,b,c){ const gr=g.createLinearGradient(0,0,0,96); gr.addColorStop(0,a); gr.addColorStop(.6,b); gr.addColorStop(1,c); g.fillStyle=gr; g.fillRect(0,0,160,96); }
 function stelle(g,t,n,h){ const r=casuale(11); for(let i=0;i<n;i++){ const x=Math.floor(r()*160), y=Math.floor(r()*h); if(Math.floor(t*2+i)%5) R(g,x,y,1,1,i%4?"#fff4d6":"#5ef8e4"); } }
 function monti(g,col,base,amp,f,fase){ g.fillStyle=col; for(let x=0;x<160;x+=2){ const h=amp+Math.sin(x*f+fase)*amp+Math.sin(x*f*2.7+fase)*amp*.4; g.fillRect(x,base-h,2,96); } }
-function fila(g,t,x,y,sc,passo){ CLASSI.forEach((k,i)=>g.drawImage(SPR16[k.id][Math.floor(t*2+i)%2],x+i*passo,y+(i%2)*2,16*sc,18*sc)); }
+function fila(g,t,x,y,sc,passo){ CLASSI.forEach((k,i)=>g.drawImage(SPR[k.id][Math.floor(t*2+i)%2],x+i*passo,y+(i%2)*2,16*sc,18*sc)); }
 const SCENE={
   valle(g,t){ cielo(g,"#141a6a","#6a3ab8","#ff8ac4"); stelle(g,t,50,56); R(g,124,10,12,12,"#fff4d6"); R(g,122,12,16,8,"#fff4d6"); R(g,127,13,3,3,"#ffe38f");
     monti(g,"#5a44c0",62,9,.05,0); monti(g,"#3b2c8a",70,7,.08,2);
@@ -1483,6 +1822,20 @@ SCENE.montagna=function(g,t){ cielo(g,"#3a5a9a","#9ab8e8","#e8f0ff"); monti(g,"#
   g.globalAlpha=.18+.1*Math.sin(t*3); g.fillStyle="#ffd84a"; g.beginPath(); g.arc(80,15,12,0,7); g.fill(); g.globalAlpha=1;
   R(g,0,86,160,10,"#ffffff"); g.fillStyle="#ffffff"; for(let k=0;k<60;k++){ const x=((k*47.3+t*(8+k%5)*3+Math.sin(t+k)*6)%160+160)%160, y=(k*31.7+t*(14+k%7)*3)%96; g.fillRect(Math.round(x),Math.round(y),k%5?1:2,k%5?1:2); }
   fila(g,t,44,72,1,20); };
+SCENE.deserto=function(g,t){ cielo(g,"#ff9a4a","#ffd08a","#fff0c0"); R(g,118,10,16,16,"#fff8e0"); g.globalAlpha=.25; R(g,112,4,28,28,"#fff8e0"); g.globalAlpha=1;
+  monti(g,"#e8b070",62,8,.05,1); monti(g,"#d89850",72,7,.08,3); R(g,0,82,160,14,"#c88840"); for(let x=0;x<160;x+=4) R(g,x,82+Math.round(Math.sin(x*.2)*1.5),4,1,"#f0c880");
+  R(g,24,40,8,44,"#b88848"); R(g,22,36,12,5,"#d8a868"); R(g,24,40,2,44,"#e8c080"); R(g,40,52,7,32,"#b88848"); R(g,38,48,11,5,"#d8a868"); R(g,126,34,6,50,"#b88848"); R(g,127,28,4,6,"#d8a868"); R(g,128,26,2,2,"#ffd84a");
+  for(let k=0;k<14;k++){ const x=((k*37+t*26)%190)-15, y=30+(k*13)%50; g.globalAlpha=.4; R(g,Math.round(x),y,6,1,"#fff0c0"); } g.globalAlpha=1; fila(g,t,60,70,1,18); };
+SCENE.vulcano=function(g,t){ cielo(g,"#1a0408","#5a1408","#c83a10"); g.fillStyle="#2a1210"; g.beginPath(); g.moveTo(20,96); g.lineTo(66,26); g.lineTo(94,26); g.lineTo(140,96); g.fill(); g.fillStyle="#4a2420"; g.beginPath(); g.moveTo(66,26); g.lineTo(80,26); g.lineTo(52,96); g.lineTo(20,96); g.fill();
+  R(g,66,24,28,4,"#ff7a1a"); R(g,70,23,20,2,"#ffe040"); for(const [x,l] of [[74,40],[82,56],[88,30]]){ R(g,x,28,2,l,"#ff7a1a"); R(g,x,28,1,l,"#ffe040"); }
+  g.globalAlpha=.25+.1*Math.sin(t*3); g.fillStyle="#ff7a1a"; g.beginPath(); g.arc(80,22,22,0,7); g.fill(); g.globalAlpha=1;
+  for(let k=0;k<24;k++){ const ph=(t*.5+k*.137)%1, x=80+Math.sin(k*2.4)*(6+ph*40), y=24-ph*30+ph*ph*20; R(g,Math.round(x),Math.round(y),k%3?1:2,k%3?1:2,k%2?"#ffe040":"#ff7a1a"); }
+  R(g,0,86,160,10,"#1a0a08"); for(let x=0;x<160;x+=9) R(g,x+((x*7)%5),88,4,1,"#ff7a1a"); fila(g,t,8,72,1,17); };
+SCENE.sala=function(g,t){ R(g,0,0,160,96,"#0c0818"); for(let k=0;k<7;k++){ const x=6+k*24; R(g,x,10,8,70,"#2a2248"); R(g,x,10,2,70,"#4a4070"); R(g,x-2,8,12,4,"#4a4070"); R(g,x-2,78,12,4,"#4a4070"); }
+  R(g,0,82,160,14,"#141024"); for(let x=0;x<160;x+=16) R(g,x+((Math.floor(x/16))%2?0:8),84,8,1,"#ffd84a");
+  const a=Math.sin(t*1.4)*3; R(g,79,0,2,22,"#a8672a"); R(g,66+a,22,28,24,"#ffd84a"); R(g,70+a,18,20,5,"#ffd84a"); R(g,66+a,22,7,24,"#fff4a0"); R(g,86+a,24,8,22,"#c09020"); R(g,62+a,44,36,5,"#ffb020"); R(g,62+a,44,36,1,"#fff4a0");
+  g.strokeStyle="#ffd84a"; g.lineWidth=1; for(let k=0;k<3;k++){ const rr=((t*18+k*18)%54); g.globalAlpha=Math.max(0,.8-rr/54); g.beginPath(); g.arc(80,36,rr,0,7); g.stroke(); } g.globalAlpha=1;
+  for(let k=0;k<18;k++){ const ph=t*.6+k; R(g,Math.round(20+(k*29)%120+Math.sin(ph)*3),Math.round(80-((t*8+k*11)%70)),1,1,k%2?"#ffd84a":"#c070ff"); } fila(g,t,46,70,1,18); };
 const RACCONTI={
   intro:[ {i:"valle",h:"PROLOGO",t:"Per trecento anni la campana di Valdombra ha suonato ogni sera, e ogni sera la valle ha dormito tranquilla. Da cento notti tace. E a ogni notte muta, una lanterna in più si spegne."},
           {i:"archivio",h:"L'ARCHIVISTA",t:"«Sotto la città dormono sette Sigilli» disse Aldebrando, posando sul tavolo una chiave d'argento. «Il primo si è spezzato. Scendete, ricomponetelo, e la campana tornerà a suonare.» Non disse altro. E nessuno pensò di chiedere perché un archivista sapesse tanto di ciò che sta sotto terra." } ],
@@ -1498,13 +1851,34 @@ const RACCONTI={
   dopo6:[ {i:"campana",h:"IL CAMPANILE VUOTO",t:"Nel campanile del villaggio la campana non c'è. C'è il segno di dove è stata appesa per trecento anni, e una botola aperta sulle miniere. Durgan passa la mano sul legno: «Era la gemella. L'ha portata via lui.»"} ],
   dopo7:[ {i:"grotta",h:"CIÒ CHE RICORDANO I CRISTALLI",t:"Il secondo Sigillo, ricomposto, vi mostra un'ultima immagine: Aldebrando giovane, davanti a un trono vuoto, che firma qualcosa. Poi la galleria finisce, e vi investe il freddo della montagna."} ],
   dopo8:[ {i:"montagna",h:"IL PASSO È LIBERO",t:"Il Capobranco si accuccia e vi guarda passare. Non era un nemico: era un avvertimento. Sopra di voi, sulla vetta, qualcosa di metallico manda un bagliore nella tormenta."} ],
-  fine:[ {i:"montagna",h:"IL DRAGO DI BRINA",t:"Il drago cade nella neve senza rabbia, quasi con sollievo. «Trecento anni di guardia» dice Brando piano. «E noi gli abbiamo aperto la porta.» Aldebrando alza il battaglio."},
-         {i:"campana",h:"LA GEMELLA SUONA",t:"Un rintocco che non si sente con le orecchie. Giù nella valle tutte le lanterne si riaccendono insieme, di una luce azzurra. Dietro Aldebrando, nella neve, compare una bambina. Lo guarda senza riconoscerlo."} ],
+  dopo9:[ {i:"montagna",h:"IL DRAGO DI BRINA",t:"Il drago cade nella neve senza rabbia, quasi con sollievo. «Trecento anni di guardia» dice Brando piano. «E noi gli abbiamo aperto la porta.» Aldebrando alza il battaglio."},
+          {i:"campana",h:"LA GEMELLA SUONA",t:"Un rintocco che non si sente con le orecchie. Nella neve, dietro Aldebrando, compare una bambina. Lo guarda senza riconoscerlo. Lui le lascia la lanterna, e sparisce verso sud. Fine dell'Atto I."} ],
+  dopo10:[ {i:"deserto",h:"SOTTO LA SABBIA",t:"Il terzo Sigillo, ricomposto, non mostra nulla: manca un pezzo. Lia lo gira tra le dita. «Se l'è tenuto qualcuno.» Selene indica l'oasi all'orizzonte."} ],
+  dopo11:[ {i:"deserto",h:"L'ULTIMO NIDO",t:"Sotto l'ultimo nido di scorpioni c'è una lastra con un anello di bronzo. Durgan la solleva con una mano sola. Una scala scende nel buio, e dal buio sale odore di incenso vecchio."} ],
+  dopo12:[ {i:"sigillo",h:"IL TERZO SIGILLO",t:"Il Re Scorpione si disfa in sabbia, e la sabbia in vento. Sulla punta della coda brilla il pezzo mancante. Tre Sigilli. Selene apre la bocca come per dire qualcosa. Non esce niente. Non ancora."} ],
+  dopo13:[ {i:"bosco",h:"DALL'ALTRA PARTE",t:"Fuori dal bosco vi voltate. Tra gli ultimi tronchi c'è una sagoma nera che vi guarda andare via. Ha la forma di un uomo con una lanterna. Ma la lanterna ce l'avete voi."} ],
+  dopo14:[ {i:"porta",h:"LA PORTA DELLA CITTÀ",t:"La chiave gira, e l'acqua si ritira dalla soglia come una tenda. Dall'altra parte la strada sale, e si scalda. In fondo, una montagna con la cima rossa."} ],
+  dopo15:[ {i:"vulcano",h:"I PEZZI ANCORA CALDI",t:"Durgan rimette insieme il quarto Sigillo a mani nude, bruciandosi le dita senza un lamento. «Lo fusero i miei. Lo aggiusto io.» Manca il centro. Il centro è più in basso, dove la roccia respira."} ],
+  dopo16:[ {i:"vulcano",h:"IL GOLEM SI SPEGNE",t:"Il Golem si raffredda in piedi, e diventa una statua. Nel petto, dove aveva il fuoco, c'è il cuore del quarto Sigillo. Durgan gli batte una mano sul ginocchio. «Buon lavoro, collega. Smonta pure.»"} ],
+  dopo17:[ {i:"valle",h:"LA MAPPA RITROVATA",t:"I tagliaborse restituiscono la mappa e, già che ci sono, anche il borsellino di Brando, che non si era accorto di nulla. Sulla mappa qualcuno ha aggiunto una torre, e una freccia: «Qui si entra dal tetto.»"} ],
+  dopo18:[ {i:"archivio",h:"L'ULTIMO PIANO, CIOÈ IL PRIMO",t:"La serratura scatta. Dietro la porta non ci sono libri: c'è il ticchettio di un orologio enorme. Merovio posa a malincuore il volume che stava leggendo. «Lo finisco dopo.» Non ci crede nemmeno lui."} ],
+  dopo19:[ {i:"sigillo",h:"IL TEMPO RIPARTE",t:"L'orologio batte un'ora che non esiste, e il Custode si inchina. Cinque Sigilli. Nel biglietto di Aldebrando ora leggete tutto: Selene è sua figlia. La voce di lei fu il prezzo. Fine dell'Atto II."} ],
+  dopo20:[ {i:"montagna",h:"LA NINNA NANNA",t:"Il sesto Sigillo canta mentre lo ricomponete. Selene muove le labbra insieme al ghiaccio. Nessun suono, ma il tempo è giusto. Sotto i vostri piedi il ghiacciaio si apre in una scala di radici."} ],
+  dopo21:[ {i:"grotta",h:"SOTTO LE RAGNATELE",t:"Tagliata l'ultima tela, i funghi si accendono uno dopo l'altro come lampioni. La strada scende ancora. «Più giù di così c'è solo l'inizio» dice Merovio, e nessuno gli chiede cosa significhi."} ],
+  dopo22:[ {i:"grotta",h:"IL CANCELLO NEL CRISTALLO",t:"Il cancello si apre e dall'altra parte non c'è terra. C'è il cielo, visto da sopra. Brando guarda giù, poi guarda voi. «Io lo dico: non mi piace.»"} ],
+  dopo23:[ {i:"montagna",h:"L'ALTRA SPONDA",t:"Il ponte si scioglie alle vostre spalle. L'ombra resta dall'altra parte, senza fretta. Sa dove state andando. Davanti a voi, appesa a testa in giù, una fortezza illuminata a festa."} ],
+  dopo24:[ {i:"sigillo",h:"IL BALLO È FINITO",t:"La Regina si toglie il fermaglio e ve lo porge con un inchino. «Finalmente posso andare a dormire.» Sei Sigilli. Selene canticchia, a bocca chiusa, per la prima volta."} ],
+  dopo25:[ {i:"bosco",h:"SILENZIO SULLA PALUDE",t:"Spento l'ultimo fuoco, la palude tace. Lia si toglie le mani dalle orecchie. «Non era lui» dice, più a sé stessa che a voi. Oltre i canneti, qualcosa luccica come un mare fermo."} ],
+  dopo26:[ {i:"deserto",h:"IL SETTIMO",t:"Selene posa l'ultima scheggia. Sette Sigilli, interi, per la prima volta da trecento anni. Nel vetro sotto i vostri piedi si apre una scala che conoscete: è quella di Valdombra, vista dal basso."} ],
+  dopo27:[ {i:"porta",h:"SENZA OMBRA",t:"Aldebrando si alza quando vi vede. Alla luce della vostra lanterna non proietta nulla sul muro. «La chiave l'avete. Dietro quella porta c'è la mia ombra, e ha avuto trecento anni per pensare.»"} ],
+  dopo28:[ {i:"sala",h:"L'OMBRA TORNA AL SUO POSTO",t:"L'ombra si stende sul pavimento, ai piedi di Aldebrando, come un cane stanco. Lui non la guarda. Guarda la porta, che adesso è aperta. Dall'altra parte, qualcuno chiama con la voce di sua figlia."} ],
+  fine:[ {i:"sala",h:"IL NOME",t:"Il Senza Nome si disfa, e la voce resta sospesa nell'aria come un uccello che non sa dove posarsi. La bambina fa un passo. «Selene» dice. È la prima parola che sentite da lei. La campana suona, una volta sola."},
+         {i:"valle",h:"VALDOMBRA, AL MATTINO",t:"Aldebrando resta giù, a fare la guardia al posto di quelli che avete abbattuto. «Mi sembra equo.» Voi risalite. In cima alla scala c'è il sole, e Durgan dice l'unica cosa sensata: «Adesso, una birra.» Fine della Stagione 1."} ],
 };
 let tScena=0;
 function mostraRacconto(lista,poi,k){ k=k||0; clearInterval(tScena); if(!lista||k>=lista.length){ poi(); return; } const q=lista[k], p=apriVelo("storia");
-  const cv=tavola(160,96); cv.style.cssText="width:100%;height:auto;display:block;border:3px solid #4a2500;margin-bottom:10px;image-rendering:pixelated"; p.appendChild(cv);
-  const g=cv.getContext("2d"), dis=()=>{ g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; try{ SCENE[q.i](g,performance.now()/1000); }catch(e){} }; dis(); tScena=setInterval(dis,110);
+  const cv=tavola(320,192); cv.style.cssText="width:100%;height:auto;display:block;border:3px solid #4a2500;margin-bottom:10px;image-rendering:pixelated"; p.appendChild(cv);
+  const g=cv.getContext("2d"), dis=()=>{ g.setTransform(2,0,0,2,0,0); g.imageSmoothingEnabled=false; g.globalAlpha=1; try{ SCENE[q.i](g,performance.now()/1000); }catch(e){} }; dis(); tScena=setInterval(dis,110);
   p.appendChild(el("h3",null,q.h+" · "+(k+1)+"/"+lista.length)); p.appendChild(el("p",null,q.t));
   p.appendChild(bottone(k+1<lista.length?"Avanti":"Continua","",()=>mostraRacconto(lista,poi,k+1)));
   if(k===0&&lista.length>1) p.appendChild(bottone("Salta il racconto","blu",()=>{ clearInterval(tScena); poi(); })); }
@@ -1518,14 +1892,14 @@ function apriAdmin(){ if(!Cliente.stato) return; if(adminOk()) return pannelloAd
   const p=apriVelo("admin"); p.appendChild(el("h3",null,"STRUMENTI SVILUPPATORE")); p.appendChild(el("h2",null,"Password"));
   const inp=el("input"); inp.type="password"; inp.autocomplete="off"; inp.style.cssText="width:100%;padding:10px;border:3px solid #a8672a;background:#fffaf0;color:#4a2a12;margin:8px 0;box-sizing:border-box"; p.appendChild(inp);
   const msg=el("div","rigaUp",""); p.appendChild(msg);
-  const prova=()=>{ if(impronta(inp.value.trim().toLowerCase(),9157)===ADMIN_H){ try{ localStorage.setItem("vd_admin",ADMIN_H); }catch(e){} pannelloAdmin(); } else { msg.textContent="Password sbagliata."; inp.value=""; } };
+  const prova=()=>{ if(impronta(inp.value.trim().toLowerCase(),9157)===ADMIN_H){ try{ localStorage.setItem("vd_admin",ADMIN_H); }catch(e){} pannelloAdmin(); } else { msg.textContent=PAROLE_MAGICHE[inp.value.trim().toLowerCase()]||"Password sbagliata."; inp.value=""; } };
   inp.onkeydown=e=>{ if(e.key==="Enter") prova(); }; p.appendChild(bottone("Entra","",prova)); p.appendChild(bottone("Annulla","rosa",tornaVelo)); setTimeout(()=>inp.focus(),50); }
 let cfgAdmin=null;
 function pannelloAdmin(){ const st=Cliente.stato; if(!cfgAdmin) cfgAdmin={cap:st.fase==="sala"?0:st.livello,pot:CLASSI.map(()=>[0,0,0,0,0]),oro:60,poz:3,tutti:false};
   const c=cfgAdmin, p=apriVelo("admin"), ridisegna=()=>{ const y=p.scrollTop; pannelloAdmin(); $("pergamena").scrollTop=y; };
   p.appendChild(el("h3",null,"STRUMENTI SVILUPPATORE · v"+VERSIONE)); p.appendChild(el("h2",null,"Parti da un capitolo"));
   p.appendChild(el("div","rigaUp","Vale per tutto il party «"+st.nome+"»: la partita in corso viene sostituita."));
-  p.appendChild(el("h3",null,"CAPITOLO")); const bc=el("div","scelte"); bc.style.gridTemplateColumns="repeat(5,1fr)";
+  p.appendChild(el("h3",null,"CAPITOLO")); const bc=el("div","scelte"); bc.style.gridTemplateColumns="repeat(6,1fr)";
   LIVELLI.forEach((L,n)=>{ const d=el("div","scelta"+(c.cap===n?" sel":""),String(n+1)); d.style.textAlign="center"; d.title=L.titolo; d.onclick=()=>{ suono("tasto"); c.cap=n; ridisegna(); }; bc.appendChild(d); }); p.appendChild(bc);
   p.appendChild(el("div","rigaUp",LIVELLI[c.cap].titolo+" · "+testoMissioneBreve(LIVELLI[c.cap])));
   const rapido=el("div","scelte"); rapido.style.gridTemplateColumns="1fr 1fr";
@@ -1570,8 +1944,8 @@ function mostraPremi(){
   if(!tutti) p.appendChild(el("div","rigaUp","Si prosegue quando tutti hanno scelto. La partita aspetta."));
 }
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
-  p.appendChild(el("h3",null,"FINE DELL'ATTO I · v"+VERSIONE)); p.appendChild(el("h2",null,"La campana gemella ha suonato"));
-  p.appendChild(el("p",null,"Dieci capitoli, due Sigilli, due guardiani caduti. Aldebrando ha ottenuto ciò che voleva, e nella neve c'è una bambina che non dovrebbe essere sveglia. L'Atto II comincia da qui."));
+  p.appendChild(el("h3",null,"FINE DELLA STAGIONE 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene ha detto il suo nome"));
+  p.appendChild(el("p",null,"Trenta capitoli, sette Sigilli, nove custodi. La campana ha suonato una volta sola, come promesso. Grazie per aver giocato fino in fondo: la Stagione 2 comincia da una birra."));
   CLASSI.forEach((c,i)=>{ const r=el("div","rigaUp"); r.appendChild(ritratto(c.id,24,st.eroi[i].eq)); r.appendChild(el("span",null,c.nome+": ◆"+st.eroi[i].framm+" · nemici sconfitti "+(st.eroi[i].uccisi||0)+" · "+(st.eroi[i].pot.join(", ")||"—"))); p.appendChild(r); });
   p.appendChild(bottone("Ricomincia l'avventura","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); }
 function scheda(i){ const st=Cliente.stato, c=CLASSI[i], h=st.eroi[i], e=effetti(h), mio=Cliente.mio(i), p=apriVelo("scheda"); schedaAperta=i;
@@ -1664,7 +2038,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
