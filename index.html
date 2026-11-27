@@ -149,11 +149,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   CRIPTE DI VALDOMBRA — v1.1
+   CRIPTE DI VALDOMBRA — v1.2
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "1.1";
+const VERSIONE = "1.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -519,7 +519,7 @@ function raggiungibili(M,v,s,eroe,passi){
 function occupata(s,x,y,tranne){ return s.eroi.some((h,i)=>i!==tranne&&h.pv>0&&h.x===x&&h.y===y); }   // un eroe a terra non blocca il passo
 function percorso(da,x,y){ const p=[]; let c=[x,y]; while(c){ p.unshift(c); c=da[chiave(c[0],c[1])].prev; } return p; }
 const DIR=[[1,0],[-1,0],[0,1],[0,-1]];
-const PVMOSTRO=n=>Math.floor((n+1)/2), PVCAPO=n=>Math.floor(n/3)*2, ATTMOSTRO=n=>Math.floor(n/4), ATTCAPO=n=>Math.floor(n/6);
+const PVMOSTRO=n=>Math.floor((n+1)/2)+(n>=2?1:0), PVCAPO=n=>Math.floor(n*.8)+2, ATTMOSTRO=n=>n<3?0:1+Math.floor(n/5), ATTCAPO=n=>Math.floor(n/5)+(n>=2?1:0);
 const MOSTRI=[{nome:"Folletto",art:"il",pv:2,att:2,dif:1,mov:6},{nome:"Melma",art:"la",pv:4,att:2,dif:0,mov:3},{nome:"Scheletro",art:"lo",pv:3,att:3,dif:2,mov:5},
   {nome:"Pipistrello",art:"il",pv:1,att:2,dif:0,mov:9},{nome:"Arciere d'ossa",art:"l'",pv:2,att:3,dif:1,mov:4,git:4},{nome:"Guardiano di Pietra",art:"il",pv:22,att:5,dif:3,mov:4,grande:1,capo:1},
   {nome:"Lupo",art:"il",pv:3,att:3,dif:1,mov:8},{nome:"Ragno delle grotte",art:"il",pv:3,att:2,dif:1,mov:6},{nome:"Fuoco fatuo",art:"il",pv:2,att:3,dif:2,mov:5,git:3},
@@ -644,10 +644,19 @@ const Motore={
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); return b.length?colpisci(b):this.fine(s); }
     const tutto=raggiungibili(M,v,s,i,9999), W=M.W; let meta=null, best=1e9;
     const prova=(x,y,bonus)=>{ const q=tutto[chiave(x,y)]; if(q&&q.d+bonus<best&&!(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y))){ best=q.d+bonus; meta=[x,y]; } };
+    // dopo aver colpito, l'eroe del computer si sposta: cerca la casella meno esposta ai nemici e non resta a fare da tappo nei passaggi
+    const att=this.attivi(s,v);
+    if(s.agito&&att.length){ const lim=this.passi(s), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length; let mig=null, bm=1e9;
+      for(const k in tutto){ const q=tutto[k]; if(q.d>lim) continue; const [x,y]=k.split(",").map(Number); if(q.d>0&&occupata(s,x,y,i)) continue; if(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y)) continue;
+        let p=q.d*.15; for(const m of att){ const d=Math.abs(m.x-x)+Math.abs(m.y-y), tm=MOSTRI[m.t]; if(d<=tm.mov+(tm.git||1)) p+=10; if(d<=1) p+=6; else if(d<=3) p+=2; }
+        const g0=M.g[y][x]; if(g0===","||g0==="D") p+=7; else if(aperta(x,y)<=2) p+=5;
+        let da=99; s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0) da=Math.min(da,Math.abs(c.x-x)+Math.abs(c.y-y)); }); if(da<99) p+=Math.max(0,da-5)*1.5;
+        if(p<bm){ bm=p; mig=[x,y]; } }
+      if(mig) return this.muovi(s,mig[0],mig[1]); }
     for(const f of s.frammenti) if(v[f.y*W+f.x]) prova(f.x,f.y,0);
     for(const o of s.cose) if(v[o.y*W+o.x]&&!occupata(s,o.x,o.y,i)&&(o.k!=="font"||(o.u>0&&h.pv<vitaMax(h)))) prova(o.x,o.y,o.k==="font"?-3:1);
     if(((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga")&&M.uscita&&v[M.uscita.y*W+M.uscita.x]) prova(M.uscita.x,M.uscita.y,-30);
-    for(const m of this.attivi(s,v)) for(const [dx,dy] of DIR) prova(m.x+dx,m.y+dy,GITTATA[CLASSI[i].id]?4:-2);
+    for(const m of att) for(const [dx,dy] of DIR) prova(m.x+dx,m.y+dy,GITTATA[CLASSI[i].id]?4:-2);
     if(i===1) for(const t of s.trappole) if(t.v) prova(t.x,t.y,1);
     if(!meta) for(const k in tutto){ const q=tutto[k]; if(q.d===0) continue; const [x,y]=k.split(",").map(Number);
       if(DIR.some(([dx,dy])=>camminabile(M,x+dx,y+dy)&&!v[(y+dy)*W+x+dx])) prova(x,y,0); }
