@@ -8,3 +8,6 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => { if (r.ok && !u.search) { const copia = r.clone(); caches.open(MEM).then(c => c.put(e.request, copia)); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./"))));
 });
+
+self.addEventListener("notificationclick", e => { e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { for (const c of l) if ("focus" in c) return c.focus(); return self.clients.openWindow("./"); })); });
