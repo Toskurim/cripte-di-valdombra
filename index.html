@@ -126,7 +126,8 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
   <div class="posti" id="posti"></div>
   <div id="statoSala" class="tenue centro" style="font-size:8px;min-height:28px"></div>
   <button class="btn" id="bInizia">Inizia l'avventura</button>
-  <button class="btn piccolo" id="bAdmin1" style="margin-top:14px;opacity:.75">Strumenti sviluppatore</button>
+  <button class="btn piccolo blu" id="bSfida" style="margin-top:14px">Sfida della settimana</button>
+  <button class="btn piccolo" id="bAdmin1" style="margin-top:8px;opacity:.75">Strumenti sviluppatore</button>
 </section>
 
 <section class="schermo" id="sGioco" style="padding-top:8px">
@@ -146,7 +147,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <button class="btn blu" id="bFermo" style="display:none">Resta fermo</button>
     <button class="btn rosa" id="bFine" style="display:none">Fine turno</button>
   </div>
-  <div id="extra"><button class="btn piccolo" id="bAbil" style="display:none"></button><button class="btn piccolo rosa" id="bPoz" style="display:none"></button><button class="btn piccolo blu" id="bRia" style="display:none"></button></div>
+  <div id="extra"><button class="btn piccolo" id="bAbil" style="display:none"></button><button class="btn piccolo rosa" id="bPoz" style="display:none"></button><button class="btn piccolo blu" id="bRia" style="display:none"></button><button class="btn piccolo" id="bTat" style="display:none"></button></div>
   <div id="squadra"></div>
 </section>
 
@@ -156,11 +157,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.3
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.0
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "2.3";
+const VERSIONE = "3.0";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -374,6 +375,7 @@ const ARMA_BASE={guerriero:"spada",nano:"asciaN",esploratrice:"arcoC",stregone:"
 const NOME_STAT={att:"Attacco",dif:"Difesa",mov:"Movimento",mag:"Magia",vita:"Vita",git:"Gittata"};
 function effetti(h){ const b=h.stat, e={att:b.att,dif:b.dif,mov:b.mov,mag:b.mag,vita:b.vita,git:0};
   if(h.eq) for(const k of SLOT){ const o=OGG[h.eq[k]]; if(o) for(const q in o.m) e[q]+=o.m[q]; }
+  { const sp=h.sp&&SPECK[h.sp]; if(sp) for(const k in sp.m) e[k]=(e[k]||0)+sp.m[k]; }
   if(h.prov) e.dif+=2; if(h.scudo) e.dif+=3; if(h.ba){ e.att+=h.ba; e.mag+=h.ba; }
   if(h.fg&&h.eq) for(const k of SLOT){ const l=h.fg[k], o=OGG[h.eq[k]]; if(l&&o){ const m=o.m||{}, q=o.slot==="arma"?((m.mag||0)>(m.att||0)?"mag":"att"):o.slot==="corpo"?"dif":(Object.keys(m).find(z=>m[z]>0)||"vita"); e[q]+=l; } }
   e.att=Math.max(1,e.att); e.mag=Math.max(0,e.mag); e.dif=Math.max(0,e.dif); e.vita=Math.max(1,e.vita); return e; }
@@ -393,10 +395,10 @@ const SBLOCCO=[0,3,8];   // la seconda abilità arriva al capitolo 4, la terza a
 function abSbloccata(s,k){ return k>=0&&k<3&&s.livello>=SBLOCCO[k]; }
 function abil(i,h){ const l=ABILS[CLASSI[i].id]; return l[Math.min(h.abSel||0,l.length-1)]; }
 const ST={vel:{n:"Avvelenato",c:"#6aff8a"},fuo:{n:"In fiamme",c:"#ff8a3a"},gel:{n:"Rallentato",c:"#9fe0ff"},sto:{n:"Stordito",c:"#ffd84a"}};
-function restanti(st){ const L=LIVELLI[st.livello]; return st.mostri.filter(m=>m.t===L.preda).length; }
-function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIVELLI[st.livello];
+function restanti(st){ const L=LIV(st); return st.mostri.filter(m=>m.t===L.preda).length; }
+function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
   return ob==="frammenti"?"◆"+(st.totale-st.frammenti.length)+"/"+st.totale:ob==="chiave"?(st.zaino.chiave?"Chiave ✓":"Chiave ✗"):ob==="fuga"?"Al portale":ob==="caccia"?MOSTRI[L.preda].nome.split(" ")[0]+" ×"+restanti(st):MOSTRI[L.capo].nome.split(" ")[0]; }
-function missione(st){ const ob=st.obiettivo||"frammenti", L=LIVELLI[st.livello];
+function missione(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
   return "Missione: "+(ob==="frammenti"?"esplorate e raccogliete i "+st.totale+" frammenti del Sigillo.":ob==="chiave"?"trovate la chiave nascosta in un forziere e portatela al portale.":ob==="fuga"?"attraversate tutto il luogo e raggiungete il portale: basta che ci arrivi un eroe.":ob==="caccia"?"trovate e sconfiggete tutti i nemici di tipo «"+MOSTRI[L.preda].nome+"».":"trovate e sconfiggete "+MOSTRI[L.capo].art+(MOSTRI[L.capo].art.endsWith("'")?"":" ")+MOSTRI[L.capo].nome+".")+" "+(st.q?" Missione secondaria: "+testoMissione2(st.q)+" (premio: 15 monete e 2 materiali).":"")+" Aprite i forzieri, parlate con chi incontrate, cercate i nascondigli negli angoli. Ricordate di cambiare equipaggiamento: tocca il tuo eroe in basso."; }
 
 /* ---------- utilità ---------- */
@@ -423,11 +425,11 @@ function tempoFa(ms){ const d=Date.now()-ms; if(d<90e3) return "poco fa"; if(d<3
             P colonna  B botte  A acqua  F fiori  M funghi luminosi
    ===================================================================== */
 const MAPPE={};
-function mappaDi(s){ const k=s.livello+":"+s.seme; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme); return MAPPE[k]; }
+function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); return MAPPE[k]; }
 function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
 function muro(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return true; const t=M.g[y][x]; return t==="#"||t==="L"; }
-function generaLivello(n,seme){
-  const r=casuale((seme>>>0)+n*7919+1), ri=(a,b)=>a+Math.floor(r()*(b-a+1)), L=LIVELLI[n%LIVELLI.length], bio=BIOMI[L.bioma];
+function generaLivello(n,seme,Lx){
+  const r=casuale((seme>>>0)+n*7919+1), ri=(a,b)=>a+Math.floor(r()*(b-a+1)), L=Lx||LIVELLI[n%LIVELLI.length], bio=BIOMI[L.bioma];
   const W=Math.min(46,30+n*5), H=W, g=[]; for(let y=0;y<H;y++) g.push(new Array(W).fill("#"));
   const stanze=[{x:(W>>1)-3,y:H-7,w:7,h:5}], volute=8+n*2;
   for(let t=0;t<500&&stanze.length<volute;t++){ const w=ri(5,9),h=ri(4,7),x=ri(2,W-w-2),y=ri(2,H-h-2);
@@ -443,7 +445,7 @@ function generaLivello(n,seme){
   for(const [a,b] of coll){ const A=stanze[a],B=stanze[b]; let x=A.cx,y=A.cy;
     const vx=()=>{ while(x!==B.cx){ x+=Math.sign(B.cx-x); scava(x,y); } }, vy=()=>{ while(y!==B.cy){ y+=Math.sign(B.cy-y); scava(x,y); } };
     if(r()<.5){ vx(); vy(); } else { vy(); vx(); } }
-  const M={n,seme,W,H,g,stanze,stanzaDi,tema:L.tema,bio};
+  const M={n,seme,W,H,g,stanze,stanzaDi,tema:L.tema,bio,L};
   // porte: dove un corridoio attraversa il muro di una stanza
   for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ if(!bio.porte||g[y][x]!==",") continue;
     if(!stanze.some(s=>x>=s.x-1&&x<=s.x+s.w&&y>=s.y-1&&y<=s.y+s.h)) continue;
@@ -546,7 +548,7 @@ function raggiungibili(M,v,s,eroe,passi){
 function occupata(s,x,y,tranne){ return s.eroi.some((h,i)=>i!==tranne&&h.pv>0&&h.x===x&&h.y===y); }   // un eroe a terra non blocca il passo
 function percorso(da,x,y){ const p=[]; let c=[x,y]; while(c){ p.unshift(c); c=da[chiave(c[0],c[1])].prev; } return p; }
 const DIR=[[1,0],[-1,0],[0,1],[0,-1]];
-const PVMOSTRO=n=>Math.floor((n+1)/2)+(n>=2?1:0), PVCAPO=n=>Math.floor(n*.8)+2, ATTMOSTRO=n=>n<3?0:1+Math.floor(n/5), ATTCAPO=n=>Math.floor(n/5)+(n>=2?1:0);
+const PVMOSTRO=n=>Math.floor((n+1)/2)+(n>=2?1:0)+Math.floor(n/5), PVCAPO=n=>Math.floor(n*1.2)+3, ATTMOSTRO=n=>n<3?0:1+Math.floor(n/5)+(n>=12?1:0), ATTCAPO=n=>Math.floor(n/5)+(n>=2?1:0)+(n>=9?1:0);
 const MOSTRI=[{nome:"Folletto",art:"il",pv:2,att:2,dif:1,mov:6},{nome:"Melma",art:"la",pv:4,att:2,dif:0,mov:3},{nome:"Scheletro",art:"lo",pv:3,att:3,dif:2,mov:5},
   {nome:"Pipistrello",art:"il",pv:1,att:2,dif:0,mov:9},{nome:"Arciere d'ossa",art:"l'",pv:2,att:3,dif:1,mov:4,git:4},{nome:"Guardiano di Pietra",art:"il",pv:22,att:5,dif:3,mov:4,grande:1,capo:1},
   {nome:"Lupo",art:"il",pv:3,att:3,dif:1,mov:8},{nome:"Ragno delle grotte",art:"il",pv:3,att:2,dif:1,mov:6},{nome:"Fuoco fatuo",art:"il",pv:2,att:3,dif:2,mov:5,git:3},
@@ -579,6 +581,33 @@ const MISSIONI={illesi:"nessun eroe deve finire a terra",rapidi:"finite il capit
 function testoMissione2(q){ return q?MISSIONI[q.k].replace("{n}",q.n):""; }
 const CHIACCHIERE=["«Dicono che il nano russi così forte da svegliare i sigilli.»","«Se vedete una gallina d'oro, non fatele domande.»","«Lo sciamano cura gli altri. Menatelo per primo, date retta.»","«I barili rossi? Mai starci accanto. Chiedete a mio cugino. Anzi no.»","«Il fabbro lavora meglio se gli portate materiali. E monete. Soprattutto monete.»","«Un eroe a terra si rialza con una pozione, se gli state vicino.»","«I lupi puntano sempre il più debole. Tenetelo dietro.»","«Ho visto un forziere mordere un uomo. Non scherzo.»"];
 MOSTRI.push({nome:"Forziere affamato",art:"il",pv:6,att:4,dif:2,mov:5});
+/* ---------- bivi della storia: capitoli alternativi ---------- */
+const ALT={
+  5:{titolo:"Le Colline dei Mulini", bioma:"villaggio", tema:6, ob:"fuga", mostri:[10,10,6,0,3],
+     bivio:"Dalle grotte escono due sentieri: uno scende nella palude, tra le luci dei fuochi fatui; l'altro sale sulle colline, dove i mulini girano anche senza vento.",
+     storia:["Avete scelto le colline. I mulini girano piano, senza un filo di vento, e a ogni giro si sente un rintocco lontano.","Tra i mulini si nasconde una banda di banditi che non ama i forestieri. Non serve batterli tutti: basta arrivare dall'altra parte."],
+     pergamene:["Registro del mugnaio: «Oggi il mulino ha macinato da solo. Di nuovo. Ho smesso di chiedermi cosa.»","«Le pale non le muove il vento. Le muove la campana, quando qualcuno la cerca.»"]},
+  13:{titolo:"Le Catacombe dei Mercanti", bioma:"cripta", tema:10, ob:"chiave", mostri:[14,2,10,15,2],
+     bivio:"Oltre il deserto ci sono due strade: il bosco fermo all'ultimo giorno d'autunno, oppure la vecchia via dei mercanti, che passa sotto terra tra le loro tombe.",
+     storia:["Avete scelto la via sotterranea. I mercanti di un tempo si facevano seppellire con la merce, per continuare a vendere anche dopo.","L'uscita è chiusa da una grata, e la chiave è in uno dei loro forzieri. Qualche mercante è ancora di guardia, e non fa sconti."],
+     pergamene:["Epitaffio: «Qui giace Ottone, mercante. Comprava a uno, vendeva a tre. Ora non compra più.»","«Un uomo con una lanterna è passato di qui. Ha pagato il pedaggio a tutti i morti, uno per uno. Con la sua ombra.»"]},
+  23:{titolo:"Il Passaggio sotto il Ghiaccio", bioma:"neve", tema:16, ob:"caccia", preda:9, mostri:[9,6,8,9,15],
+     bivio:"Il cancello di cristallo si apre sul cielo: davanti a voi un ponte di nuvole. Ma Durgan ha trovato anche una galleria scavata nel ghiaccio, che passa sotto la montagna.",
+     storia:["Avete scelto la galleria. È fredda, stretta e buia, ma ha un pavimento vero, e Brando ne è molto contento.","I troll delle nevi hanno fatto della galleria la loro tana. Finché ce n'è uno in piedi, non si passa."],
+     pergamene:["Inciso nel ghiaccio: «Troll delle nevi: non svegliare. Se svegli: non correre. Se corri: più veloce.»","«Sopra le vostre teste, sul ponte, cammina qualcosa di nero. Vi segue da sopra, passo dopo passo.»"]},
+};
+function LIVN(s,n){ return (s&&s.vie&&s.vie[n]==="b"&&ALT[n])||LIVELLI[n%LIVELLI.length]; }
+function LIV(s){ return LIVN(s,s.livello); }
+const SPEC={
+  guerriero:[{k:"paladino",n:"Paladino",d:"+1 scudo. Ogni nemico che abbatte gli ridà 1 vita",m:{dif:1}},{k:"berserker",n:"Berserker",d:"+2 dadi d'attacco, ma 1 scudo in meno",m:{att:2,dif:-1}}],
+  nano:[{k:"guardiano",n:"Guardiano",d:"+2 scudi e +1 vita",m:{dif:2,vita:1}},{k:"geniere",n:"Geniere",d:"Le sue bombe fanno 1 danno in più, e ne riceve una a ogni capitolo",m:{}}],
+  esploratrice:[{k:"cacciatrice",n:"Cacciatrice",d:"+1 gittata e +1 dado d'attacco",m:{git:1,att:1}},{k:"ombra",n:"Ombra",d:"+2 movimento; se il nemico è preso tra lei e un compagno, 2 dadi in più invece di 1",m:{mov:2}}],
+  stregone:[{k:"chierico",n:"Chierico",d:"+1 vita. A ogni suo turno ridà 1 vita al compagno più ferito entro 3 caselle",m:{vita:1}},{k:"piromante",n:"Piromante",d:"+1 magia; ogni incantesimo che ferisce incendia il bersaglio",m:{mag:1}}] };
+const SPECK={}; for(const c in SPEC) for(const q of SPEC[c]) SPECK[q.k]=q;
+const MALE={veloci:["Nemici svelti","si muovono di 2 caselle in più"],feroci:["Nemici feroci","attaccano con 1 dado in più"],coriacei:["Nemici coriacei","hanno 2 vite in più"],arido:["Gola secca","niente pozioni per curarsi durante il capitolo"]};
+const TATTICI={bomba:["Bomba","3 danni a un nemico entro 4 caselle e 2 a chi gli sta accanto",15],fumo:["Fumogeno","tu e i compagni entro 2 caselle non potete essere presi di mira fino al vostro prossimo turno",12],richiamo:["Pergamena del richiamo","tutti i compagni in piedi compaiono accanto a te",18]};
+function riparo(M,o){ return DIR.some(([dx,dy])=>{ const t=M.g[o.y+dy]&&M.g[o.y+dy][o.x+dx]; return !!t&&"PBSCZXVYQTIOW".includes(t); }); }
+function settimana(){ return Math.floor((Date.now()/86400000+3)/7); }
 const vistoDa=s=>{ const v=new Uint8Array(s.visto.length); for(let i=0;i<v.length;i++) v[i]=s.visto.charCodeAt(i)-48; return v; };
 
 /* =====================================================================
@@ -587,22 +616,23 @@ const vistoDa=s=>{ const v=new Uint8Array(s.visto.length); for(let i=0;i<v.lengt
 const Motore={
   nuovo(nomeParty,capo){ return { v:3, nome:nomeParty, capo, seme:1+rnd(2e9), fase:"sala", livello:0, turno:0, passo:"tiro", agito:false, dadi:null, seq:0, log:[],
     posti:CLASSI.map(()=>({g:null})), eroi:CLASSI.map(c=>({x:0,y:0,framm:0,uccisi:0,ab:0,eq:{arma:ARMA_BASE[c.id],corpo:"cuoio",acc:"nessuno",acc2:"nessuno",tinta:"t0"},pv:c.base.vita,stat:clona(c.base),pot:[]})),
-    frammenti:[], mostri:[], trappole:[], cose:[], zaino:{oro:0,pozioni:1,piume:1,chiave:0,ogg:["lancia","accette","pugnali","brina","amuleto"]}, obiettivo:"frammenti", totale:0, visto:"", scelte:[null,null,null,null] }; },
+    frammenti:[], mostri:[], trappole:[], cose:[], zaino:{oro:0,pozioni:1,piume:1,tat:{bomba:1},chiave:0,ogg:["lancia","accette","pugnali","brina","amuleto"]}, obiettivo:"frammenti", totale:0, visto:"", scelte:[null,null,null,null] }; },
   ev(s,o){ o.q=++s.seq; o.o=Date.now(); s.log.push(o); if(s.log.length>70) s.log.splice(0,s.log.length-70); },
   chi(s,i){ return s.posti[i].g||"Computer"; },
   prendi(s,i,nome){ const p=s.posti[i]; if(!p||p.g) return false; p.g=nome; this.ev(s,{t:"posto",e:i,chi:nome,su:1}); },
   lascia(s,i,nome){ const p=s.posti[i]; if(!p||!p.g||!(uguale(p.g,nome)||uguale(s.capo,nome))) return false; this.ev(s,{t:"posto",e:i,chi:p.g,su:0}); p.g=null; },
   inizia(s){ if(s.fase!=="sala"||!s.posti.some(p=>p.g)) return false; this.livello(s,0); },
-  autoEq(s){ const val=(o,cl)=>{ const m=o.m||{}; return (cl==="stregone"?(m.mag||0)*3+(m.att||0)*.2:(m.att||0)*3)+(m.dif||0)*2.6+(m.vita||0)*1.2+(m.mov||0)*.6+(m.git||0)*1.5; };
+  autoEq(s){ if(s.livello>=4) s.eroi.forEach((h,i)=>{ if(!s.posti[i].g&&!h.sp) h.sp=SPEC[CLASSI[i].id][0].k; });
+    const val=(o,cl)=>{ const m=o.m||{}; return (cl==="stregone"?(m.mag||0)*3+(m.att||0)*.2:(m.att||0)*3)+(m.dif||0)*2.6+(m.vita||0)*1.2+(m.mov||0)*.6+(m.git||0)*1.5; };
     s.eroi.forEach((h,i)=>{ if(s.posti[i].g) return; const cl=CLASSI[i].id; for(const slot of SLOT){ const tipo=slot==="acc2"?"acc":slot; let best=null, bv=val(OGG[h.eq[slot]]||{},cl)+.01;
       for(const k of s.zaino.ogg){ const o=OGG[k]; if(o.slot!==tipo||(o.cl&&!o.cl.includes(cl))) continue; const q=val(o,cl); if(q>bv){ bv=q; best=k; } }
       if(best){ s.zaino.ogg.splice(s.zaino.ogg.indexOf(best),1); const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio); h.eq[slot]=best; } } }); },
-  livello(s,n){ this.autoEq(s); this.allinea(s); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
+  livello(s,n){ this.autoEq(s); this.allinea(s); s.mal=s.male||[]; s.male=[]; s.record=Math.max(s.record||0,n+1); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; if(s.eroi.some(h=>h.sp==="geniere")){ s.zaino.tat=s.zaino.tat||{}; s.zaino.tat.bomba=(s.zaino.tat.bomba||0)+1; } s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
     const M=mappaDi(s), v=new Uint8Array(M.W*M.H);
     s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.ba=s.elisir?1:0; h.pv=vitaMax(h); h.ab=0; if(!abSbloccata(s,h.abSel||0)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
     s.frammenti=clona(M.framm); s.totale=s.frammenti.length; s.cose=clona(M.cose); s.obiettivo=M.obiettivo; s.zaino.chiave=0; if(s.oro0===undefined||s.liv0!==n){ s.oro0=s.zaino.oro; s.poz0=s.zaino.pozioni; s.liv0=n; s.tent=0; } else { s.tent=(s.tent||0)+1; s.zaino.oro=s.oro0; s.zaino.pozioni=Math.max(1,s.poz0)+Math.min(3,s.tent); }
-    s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].fermo?1:MOSTRI[m.t].capo?MOSTRI[m.t].pv+PVCAPO(n):MOSTRI[m.t].pv+PVMOSTRO(n); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
-    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n}); },
+    s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].fermo?1:(MOSTRI[m.t].capo?MOSTRI[m.t].pv+PVCAPO(n):MOSTRI[m.t].pv+PVMOSTRO(n))+(s.mal.includes("coriacei")?2:0); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
+    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo}); },
   attivi(s,v){ const W=mappaDi(s).W; return s.mostri.filter(m=>v[m.y*W+m.x]&&!MOSTRI[m.t].fermo); },
   tuttiKo(s){ return s.eroi.every(h=>h.pv<=0); },
   sconfitta(s){ s.persi=(s.persi||0)+1; s.incontro=null; s.fase="sconfitta"; s.dadi=null; this.ev(s,{t:"sconfitta"}); },
@@ -610,7 +640,9 @@ const Motore={
   stato(ent,k,n){ ent.st=ent.st||{}; ent.st[k]=Math.max(ent.st[k]||0,n); },
   ticEroe(s,i){ const h=s.eroi[i], st=h.st||{}; let d=0; if(st.vel){ d++; st.vel--; } if(st.fuo){ d++; st.fuo--; } if(h.prov) h.prov--; if(h.scudo) h.scudo--; if(h.nasc) h.nasc--;
     const salta=st.sto>0; if(st.sto) st.sto--; h.lento=st.gel>0?1:0; if(st.gel) st.gel--;
-    if(d) h.pv=Math.max(1,h.pv-d); if(d||salta) this.ev(s,{t:"tic",e:i,d,pv:h.pv,salta:salta?1:0}); return salta; },
+    if(d) h.pv=Math.max(1,h.pv-d); if(d||salta) this.ev(s,{t:"tic",e:i,d,pv:h.pv,salta:salta?1:0});
+    if(h.sp==="chierico"&&!salta){ const fer=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=3).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(fer){ fer[0].pv++; this.ev(s,{t:"prega",e:i,b:fer[1],pv:fer[0].pv}); } }
+    return salta; },
   prossimo(s){ const v=vistoDa(s); let i=s.turno; s.agito=false; s.dadi=null;
     for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
@@ -619,11 +651,11 @@ const Motore={
   passa(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; this.ev(s,{t:"passa",e:s.turno}); this.prossimo(s); },
   tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi}); },
   lancio(n,p){ const a=[]; for(let k=0;k<n;k++) a.push(Math.random()<p?1:0); return a; },
-  muore(s,q,i){ s.mostri=s.mostri.filter(z=>z!==q); let oro=0, bot=null; const tm=MOSTRI[q.t]; if(i>=0&&!tm.fermo){ const h=s.eroi[i]; h.uccisi=(h.uccisi||0)+1; }
+  muore(s,q,i){ s.mostri=s.mostri.filter(z=>z!==q); let oro=0, bot=null; const tm=MOSTRI[q.t]; if(i>=0&&!tm.fermo){ const h=s.eroi[i]; h.uccisi=(h.uccisi||0)+1; if(h.sp==="paladino"&&h.pv>0) h.pv=Math.min(vitaMax(h),h.pv+1); }
     if(!tm.fermo){ oro=tm.capo?25:1+rnd(2); s.zaino.oro+=oro; s.best=s.best||{}; s.best[q.t]=(s.best[q.t]||0)+1; if(tm.capo) s.zaino.mat=(s.zaino.mat||0)+3; else if(rnd(3)===0) s.zaino.mat=(s.zaino.mat||0)+1; }
-    if(q.id===99){ s.zaino.piume=(s.zaino.piume||0)+1; const b=LIVELLI[s.livello].bottino; if(b&&OGG[b]&&!posseduti(s).includes(b)){ s.zaino.ogg.push(b); bot=b; } }
+    if(q.id===99){ s.zaino.piume=(s.zaino.piume||0)+1; const b=LIV(s).bottino; if(b&&OGG[b]&&!posseduti(s).includes(b)){ s.zaino.ogg.push(b); bot=b; } }
     return {oro,bot}; },
-  vinto(s){ const ob=s.obiettivo; return (ob==="boss"&&!s.mostri.some(z=>z.id===99))||(ob==="caccia"&&!s.mostri.some(z=>z.t===LIVELLI[s.livello].preda)); },
+  vinto(s){ const ob=s.obiettivo; return (ob==="boss"&&!s.mostri.some(z=>z.id===99))||(ob==="caccia"&&!s.mostri.some(z=>z.t===LIV(s).preda)); },
   esplodi(s,q,i){ const col=[], vic=(a)=>Math.max(Math.abs(a.x-q.x),Math.abs(a.y-q.y))<=1;
     for(const z of s.mostri.slice()){ if(z===q||!vic(z)) continue; z.pv-=3; col.push({m:z.id,mt:z.t,x:z.x,y:z.y,danno:3,morto:z.pv<=0?1:0}); }
     s.eroi.forEach((h,j)=>{ if(h.pv>0&&vic(h)){ h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; col.push({e:j,danno:2,pv:h.pv}); } });
@@ -636,10 +668,14 @@ const Motore={
     if(!spec) colpi=[[m,base]]; else if(k==="possente") colpi=[[m,base+3]]; else if(k==="turbine") colpi=attorno(h).map(q=>[q,base+1]); else if(k==="spazzata") colpi=attorno(h).map(q=>[q,base]);
     else if(k==="stordente") colpi=[[m,base+1]]; else if(k==="doppio") colpi=[[m,base],[m,base]]; else if(k==="veleno") colpi=[[m,base]]; else if(k==="gelo") colpi=attorno(m).map(q=>[q,Math.max(1,base-1)]); else colpi=attorno(m).map(q=>[q,base]);
     s.quiete=0; if(!colpi.length) colpi=[[m,base]]; if(spec) h.ab=(h.ab||0)+1; const arma=OGG[h.eq&&h.eq.arma]||{}, somma=a=>a.reduce((x,y)=>x+y,0);
-    colpi.forEach(([q,forza],n)=>{ if(q.pv<=0||!s.mostri.includes(q)) return; const tm=MOSTRI[q.t], da=this.lancio(forza,.5), di=this.lancio(tm.dif,1/6), danno=Math.max(0,somma(da)-somma(di)); q.pv-=danno; let stq=null;
-      if(q.pv>0&&!tm.fermo){ if(k==="stordente"&&danno>0) stq="sto"; else if(k==="veleno") stq="vel"; else if(k==="gelo") stq="gel"; else if(danno>0&&arma.st&&Math.random()<.6) stq=arma.st; if(stq) this.stato(q,stq,stq==="sto"?1:stq==="vel"?3:2); }
+    colpi.forEach(([q,forza],n)=>{ if(q.pv<=0||!s.mostri.includes(q)) return; const tm=MOSTRI[q.t], sq=q.st||{}, vicino=Math.max(Math.abs(q.x-h.x),Math.abs(q.y-h.y))<=1, ox2=q.x+Math.sign(q.x-h.x), oy2=q.y+Math.sign(q.y-h.y), altri=vicino&&s.eroi.some((z,j)=>j!==i&&z.pv>0&&z.x===ox2&&z.y===oy2), fi=!tm.fermo&&altri?(h.sp==="ombra"?2:1):0, rip=!vicino&&!tm.fermo&&riparo(M,q)?1:0;
+      const da=this.lancio(forza+fi,.5), di=sq.sto>0?[]:this.lancio(tm.dif+rip,1/6); let danno=Math.max(0,somma(da)-somma(di)), combo=sq.sto>0&&!tm.fermo&&danno>0?"indifeso":null;
+      if(danno>0&&sq.gel>0&&(c==="guerriero"||c==="nano")){ danno*=2; combo="frantumi"; sq.gel=0; }
+      else if(danno>0&&sq.vel>0&&(arma.st==="fuo"||k==="globo"||h.sp==="piromante")){ danno+=2; combo="tossica"; sq.vel=0; for(const z of s.mostri) if(z!==q&&!MOSTRI[z.t].fermo&&Math.max(Math.abs(z.x-q.x),Math.abs(z.y-q.y))<=1) z.pv=Math.max(1,z.pv-1); }
+      q.pv-=danno; let stq=null;
+      if(q.pv>0&&!tm.fermo){ if(k==="stordente"&&danno>0) stq="sto"; else if(k==="veleno") stq="vel"; else if(k==="gelo") stq="gel"; else if(danno>0&&arma.st&&Math.random()<.6) stq=arma.st; else if(danno>0&&c==="stregone"&&h.sp==="piromante") stq="fuo"; if(stq) this.stato(q,stq,stq==="sto"?1:stq==="vel"?3:2); }
       const morto=q.pv<=0; let r={oro:0,bot:null}; if(morto) r=this.muore(s,q,i);
-      this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro:r.oro,bot:r.bot,st:stq,ab:spec&&n===0?1:0,an:spec&&n===0?A.nome:undefined});
+      this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro:r.oro,bot:r.bot,st:stq,combo,fi,rip,ab:spec&&n===0?1:0,an:spec&&n===0?A.nome:undefined});
       if(morto&&tm.fermo) this.esplodi(s,q,i); });
     this.dopoColpo(s); },
   /* abilità che non sono un attacco: valgono come azione del turno */
@@ -648,7 +684,7 @@ const Motore={
     else if(k==="cura"){ cur=[]; s.eroi.forEach((c,j)=>{ if(c.pv>0&&c.pv<vitaMax(c)){ c.pv=Math.min(vitaMax(c),c.pv+3); cur.push([j,c.pv]); } }); }
     this.ev(s,{t:"abil",e:i,chi:this.chi(s,i),k,an:A.nome,cur}); s.agito=true; if(s.passo==="dopo") this.prossimo(s); },
   scegliAb(s,i,k,nome){ const h=s.eroi[i]; if(!h||s.fase==="sala"||!uguale(s.posti[i].g,nome)||!abSbloccata(s,k)||!ABILS[CLASSI[i].id][k]) return false; if((h.abSel||0)===k) return false; h.abSel=k; },
-  bevi(s){ if(s.fase!=="gioco"||s.turno>3||!s.zaino.pozioni) return false; const h=s.eroi[s.turno]; if(h.pv>=vitaMax(h)||h.pv<=0) return false;
+  bevi(s){ if(s.fase!=="gioco"||s.turno>3||!s.zaino.pozioni||(s.mal&&s.mal.includes("arido"))) return false; const h=s.eroi[s.turno]; if(h.pv>=vitaMax(h)||h.pv<=0) return false;
     h.pv=Math.min(vitaMax(h),h.pv+3); s.zaino.pozioni--; this.ev(s,{t:"bevi",e:s.turno,chi:this.chi(s,s.turno),pv:h.pv}); },
   // chi può essere rialzato adesso dall'eroe di turno, e con cosa: pozione (da vicino, torna con metà vita) o piuma di fenice (da ovunque, vita piena)
   rianimabili(s){ if(s.fase!=="gioco"||s.turno>3) return []; const h=s.eroi[s.turno], l=[]; if(!h||h.pv<=0) return l;
@@ -661,7 +697,7 @@ const Motore={
   /* ---------- incontri, eventi a sorpresa, missioni secondarie, villaggio ---------- */
   spunta(s,h,t,r0,r1){ const M=mappaDi(s), v=vistoDa(s); for(let g=0;g<80;g++){ const x=h.x+rnd(r1*2+1)-r1, y=h.y+rnd(r1*2+1)-r1; if(Math.abs(x-h.x)+Math.abs(y-h.y)<r0||!M.g[y]) continue;
       if(camminabile(M,x,y)&&v[y*M.W+x]&&!s.mostri.some(m=>m.x===x&&m.y===y)&&!s.eroi.some(c=>c.x===x&&c.y===y)&&!s.cose.some(o=>o.x===x&&o.y===y)){ if(t<0) return [x,y]; const pv=MOSTRI[t].pv+PVMOSTRO(s.livello), q={id:500+((s.seq*7+g)%4000),t,x,y,pv,pm:pv}; s.mostri.push(q); return clona(q); } } return null; },
-  incontro(s,k,nome){ const I=s.incontro; if(!I||s.fase!=="gioco"||(nome!==null&&!uguale(s.posti[I.e].g,nome))) return false; const D=INCONTRI[I.i], e=I.e, h=s.eroi[e], L=LIVELLI[s.livello]; let esito="", nuovi=[];
+  incontro(s,k,nome){ const I=s.incontro; if(!I||s.fase!=="gioco"||(nome!==null&&!uguale(s.posti[I.e].g,nome))) return false; const D=INCONTRI[I.i], e=I.e, h=s.eroi[e], L=LIV(s); let esito="", nuovi=[];
     const tutti=f=>s.eroi.forEach(c=>{ if(c.pv>0) f(c); }), piu=(c,n)=>{ c.pv=Math.min(vitaMax(c),c.pv+n); };
     if(D.enigma){ const E=ENIGMI[(I.q||0)%ENIGMI.length]; if(k===E[2]){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; esito="«Esatto!» Il viandante applaude, vi lascia 15 monete e 2 materiali, e sparisce."; } else esito="«Sbagliato!» Il viandante ride fino alle lacrime. La risposta era: "+E[1][E[2]].toLowerCase()+"."; }
     else { const sc=D.s[k]; if(!sc||(sc.oro&&s.zaino.oro<sc.oro)||(sc.a==="gattoPoz"&&!s.zaino.pozioni)) return false; if(sc.oro) s.zaino.oro-=sc.oro; const a=sc.a;
@@ -680,11 +716,13 @@ const Motore={
       else if(a==="smetti"){ tutti(c=>piu(c,1)); esito="Il silenzio è una medicina: +1 vita a tutti."; }
       else esito="Proseguite per la vostra strada."; }
     s.incontro=null; this.ev(s,{t:"png",e,chi:this.chi(s,e),i:I.i,esito,nuovi,pv:s.eroi.map(c=>c.pv)}); },
-  caso(s){ if((s.giri||0)<4||rnd(100)>=7) return; const vivi=s.eroi.filter(h=>h.pv>0); if(!vivi.length) return; const h=vivi[rnd(vivi.length)], e=s.eroi.indexOf(h), k=rnd(3), L=LIVELLI[s.livello];
+  caso(s){ if((s.giri||0)<4||rnd(100)>=7) return; const vivi=s.eroi.filter(h=>h.pv>0); if(!vivi.length) return; const h=vivi[rnd(vivi.length)], e=s.eroi.indexOf(h), k=rnd(3), L=LIV(s);
     if(k===0){ const nuovi=[]; for(let j=0;j<2;j++){ const q=this.spunta(s,h,L.mostri[rnd(L.mostri.length)],3,5); if(q) nuovi.push(q); } if(nuovi.length) this.ev(s,{t:"caso",k:"imboscata",e,nuovi}); }
     else if(k===1){ if(h.pv>1){ h.pv--; this.ev(s,{t:"caso",k:"crollo",e,pv:h.pv}); } }
     else { const p=this.spunta(s,h,-1,1,3); if(p){ const o={x:p[0],y:p[1],k:"forz",c:"oro"}; s.cose.push(o); this.ev(s,{t:"caso",k:"dono",e,o}); } } },
-  premia(s){ const q=s.q; if(q&&q.ok===undefined){ const ok=q.k==="illesi"?!(s.caduti>0):q.k==="rapidi"?(s.giri||0)<=q.n:q.k==="forzieri"?!s.cose.some(o=>o.k==="forz"):!(s.scattate>0); q.ok=ok?1:0; if(ok){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; s.mfatte=(s.mfatte||0)+1; } this.ev(s,{t:"missione",ok:q.ok,k:q.k}); }
+  premia(s){ if(s.sfida){ s.sfida.p=Math.max(0,1000-(s.giri||0)*10-(s.caduti||0)*40-(s.sfida.r||0)*150+(s.eroi.filter(h=>h.pv>0).length*25)); s.sfida.giri=s.giri||0; s.fase="fine"; s.dadi=null; s.incontro=null; this.ev(s,{t:"sfidafine",p:s.sfida.p}); return; }
+    if(s.mal&&s.mal.length){ const k=s.mal.length; s.zaino.oro+=12*k; s.zaino.mat=(s.zaino.mat||0)+2*k; this.ev(s,{t:"maledetto",k}); }
+    const q=s.q; if(q&&q.ok===undefined){ const ok=q.k==="illesi"?!(s.caduti>0):q.k==="rapidi"?(s.giri||0)<=q.n:q.k==="forzieri"?!s.cose.some(o=>o.k==="forz"):!(s.scattate>0); q.ok=ok?1:0; if(ok){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; s.mfatte=(s.mfatte||0)+1; } this.ev(s,{t:"missione",ok:q.ok,k:q.k}); }
     s.fase="premio"; s.dadi=null; s.incontro=null; },
   allinea(s){ s.eroi.forEach(h=>{ h.fg={}; if(h.eq) for(const k of SLOT){ const l=(s.fg||{})[h.eq[k]]; if(l) h.fg[k]=l; } }); },
   forgia(s,id){ const o=OGG[id]; if(s.fase!=="premio"||!o||o.base||o.slot==="tinta"||!posseduti(s).includes(id)) return false; s.fg=s.fg||{}; const l=s.fg[id]||0; if(l>=3||s.zaino.oro<(l+1)*15||(s.zaino.mat||0)<(l+1)*2) return false;
@@ -692,6 +730,28 @@ const Motore={
   elisir(s){ if(s.fase!=="premio"||s.elisir||s.zaino.oro<25) return false; s.zaino.oro-=25; s.elisir=1; },
   distilla(s){ if(s.fase!=="premio"||(s.zaino.mat||0)<3) return false; s.zaino.mat-=3; s.zaino.pozioni++; },
   gallina(s){ if(s.fase!=="gioco"||s.gallLiv===s.livello) return false; s.gallLiv=s.livello; s.galline=(s.galline||0)+1; },
+  /* ---------- oggetti tattici, bivi, maledizioni, specializzazioni, modalità infinita, sfida ---------- */
+  bersagliBomba(s){ const M=mappaDi(s), v=vistoDa(s), h=s.eroi[s.turno]; if(!h) return []; return s.mostri.filter(q=>v[q.y*M.W+q.x]&&Math.max(Math.abs(q.x-h.x),Math.abs(q.y-h.y))<=4&&lineaLibera(M,h.x,h.y,q.x,q.y)); },
+  usa(s,k,id){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false; const Z=s.zaino.tat=s.zaino.tat||{}; if(!(Z[k]>0)) return false; const i=s.turno, h=s.eroi[i], chi=this.chi(s,i);
+    if(k==="bomba"){ const m=this.bersagliBomba(s).find(q=>q.id===id); if(!m) return false; Z.bomba--; const piu=h.sp==="geniere"?1:0, col=[];
+      for(const z of s.mostri.slice()){ if(Math.max(Math.abs(z.x-m.x),Math.abs(z.y-m.y))>1) continue; const dn=(z===m?3:2)+piu; z.pv-=dn; col.push({m:z.id,mt:z.t,x:z.x,y:z.y,danno:dn,morto:z.pv<=0?1:0}); }
+      this.ev(s,{t:"usa",k,e:i,chi,x:m.x,y:m.y,col}); s.quiete=0;
+      for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ this.muore(s,z,i); if(MOSTRI[z.t].fermo) this.esplodi(s,z,i); } }
+      this.dopoColpo(s); return; }
+    if(k==="fumo"){ Z.fumo--; const chiL=[]; s.eroi.forEach((c,j)=>{ if(c.pv>0&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=2){ c.nasc=1; chiL.push(j); } }); this.ev(s,{t:"usa",k,e:i,chi,x:h.x,y:h.y,chiL}); }
+    else if(k==="richiamo"){ Z.richiamo--; const M=mappaDi(s), pos=[], libera=(x,y)=>camminabile(M,x,y)&&!s.eroi.some(q=>q.pv>0&&q.x===x&&q.y===y)&&!s.mostri.some(q=>q.x===x&&q.y===y);
+      s.eroi.forEach((c,j)=>{ if(j===i||c.pv<=0) return; let p=null; for(let r=1;r<4&&!p;r++) for(let dy=-r;dy<=r&&!p;dy++) for(let dx=-r;dx<=r&&!p;dx++) if(libera(h.x+dx,h.y+dy)) p=[h.x+dx,h.y+dy]; if(p){ c.x=p[0]; c.y=p[1]; pos.push([j,p[0],p[1]]); } });
+      this.ev(s,{t:"usa",k,e:i,chi,x:h.x,y:h.y,pos}); }
+    else return false;
+    s.agito=true; if(s.passo==="dopo") this.prossimo(s); },
+  compraTat(s,k){ const q=TATTICI[k]; if(s.fase!=="premio"||!q||s.zaino.oro<q[2]) return false; s.zaino.oro-=q[2]; s.zaino.tat=s.zaino.tat||{}; s.zaino.tat[k]=(s.zaino.tat[k]||0)+1; },
+  via(s,k,nome){ const n=s.livello+1; if(s.fase!=="premio"||!ALT[n]||!nome||(k!=="a"&&k!=="b")) return false; s.vie=s.vie||{}; if(s.vie[n]===k) return false; s.vie[n]=k; },
+  maledici(s,k,nome){ if(s.fase!=="premio"||!MALE[k]||!nome) return false; s.male=s.male||[]; const j=s.male.indexOf(k); if(j>=0) s.male.splice(j,1); else s.male.push(k); },
+  specializza(s,i,k,nome){ const h=s.eroi[i]; if(!h||s.fase==="sala"||s.livello<4||!uguale(s.posti[i].g,nome)||!SPEC[CLASSI[i].id].some(q=>q.k===k)||h.sp===k) return false; h.sp=k; if(h.pv>0) h.pv=Math.max(1,Math.min(h.pv,vitaMax(h))); },
+  infinito(s){ if(s.fase!=="fine"||s.sfida) return false; s.infinito=1; this.livello(s,s.livello+1); },
+  sfida(s,w,nome){ if((s.fase!=="sala"&&s.fase!=="fine")||!nome) return false; const posti=s.posti, n=this.nuovo(s.nome,s.capo); n.posti=posti; n.seq=s.seq; n.log=s.log; Object.keys(s).forEach(k=>delete s[k]); Object.assign(s,n);
+    s.seme=(Math.imul(w,2654435761)>>>0)%1000000007; s.sfida={w,r:0}; s.eroi.forEach((h,i)=>{ const ups=POTENZIAMENTI[CLASSI[i].id]; for(let k=0;k<3;k++) for(let v=0;v<2;v++){ const u=ups[k]; for(const z in u.s) h.stat[z]+=u.s[z]; if(u.x==="ab") h.abMax=(h.abMax||1)+1; } });
+    s.zaino.pozioni=3; s.zaino.piume=1; s.zaino.tat={bomba:2,fumo:1}; this.ev(s,{t:"sfida",chi:nome,w}); this.livello(s,6+(w*7)%20); },
   compraPiuma(s){ if(s.fase!=="premio"||s.zaino.oro<30) return false; s.zaino.oro-=30; s.zaino.piume=(s.zaino.piume||0)+1; },
   compra(s){ if(s.fase!=="premio"||s.zaino.oro<12) return false; s.zaino.oro-=12; s.zaino.pozioni++; },
   nuovoOgg(s){ const ha=posseduti(s), l=Object.keys(OGG).filter(k=>!OGG[k].base&&!OGG[k].leg&&!ha.includes(k)); return l.length?l[rnd(l.length)]:null; },
@@ -738,12 +798,12 @@ const Motore={
     for(const m of this.attivi(s,v)){ if(this.tuttiKo(s)) break; if(!s.mostri.includes(m)) continue; const tipo=MOSTRI[m.t], st=m.st||{}; m.pm=m.pm||m.pv;
       let d=0; if(st.vel){ d++; st.vel--; } if(st.fuo){ d++; st.fuo--; } if(d) m.pv=Math.max(1,m.pv-d); const salta=st.sto>0; if(st.sto) st.sto--; const lento=st.gel>0; if(st.gel) st.gel--;
       if(d||salta) this.ev(s,{t:"mtic",m:m.id,mt:m.t,x:m.x,y:m.y,d,pv:m.pv,salta:salta?1:0}); if(salta) continue;
-      if(tipo.capo&&!m.f2&&m.pv<=m.pm/2){ m.f2=1; const nuovi=[], tr=LIVELLI[n].scorta||0;
+      if(tipo.capo&&!m.f2&&m.pv<=m.pm/2){ m.f2=1; const nuovi=[], tr=LIV(s).scorta||0;
         for(let k=0;k<2;k++){ let p=null; for(let r=1;r<4&&!p;r++) for(let dy=-r;dy<=r&&!p;dy++) for(let dx=-r;dx<=r&&!p;dx++) if(libera(m.x+dx,m.y+dy,null)) p=[m.x+dx,m.y+dy];
           if(p){ const pv=MOSTRI[tr].pv+PVMOSTRO(n), q={id:400+(s.seq%500)*2+k,t:tr,x:p[0],y:p[1],pv,pm:pv}; s.mostri.push(q); nuovi.push(clona(q)); } }
         this.ev(s,{t:"furia",m:m.id,mt:m.t,x:m.x,y:m.y,nuovi}); }
       const vivi=s.eroi.map((h,j)=>[h,j]).filter(([h])=>h.pv>0), visibili=vivi.filter(([h])=>!h.nasc), tutti=visibili.length?visibili:vivi; if(!tutti.length) break;
-      const mov=Math.max(1,lento?tipo.mov>>1:tipo.mov), ia=tipo.ia||(tipo.git?"tiro":"mischia"), prov=tutti.filter(([h])=>h.prov);
+      const mov0=tipo.mov+(s.mal&&s.mal.includes("veloci")?2:0), mov=Math.max(1,lento?mov0>>1:mov0), ia=tipo.ia||(tipo.git?"tiro":"mischia"), prov=tutti.filter(([h])=>h.prov);
       const adiac=(x,y)=>tutti.filter(([h])=>Math.abs(h.x-x)+Math.abs(h.y-y)===1), tiro=(x,y)=>tipo.git?tutti.filter(([h])=>cheb(h,{x,y})<=tipo.git&&lineaLibera(M,x,y,h.x,h.y)):[];
       const lontano=(x,y)=>Math.min(...tutti.map(([h])=>man(h,{x,y})));
       if(ia==="sciamano"){ const fer=veri().filter(q=>q!==m&&q.pv<(q.pm||q.pv)&&cheb(q,m)<=4).sort((a,b)=>a.pv/a.pm-b.pv/b.pm)[0];
@@ -766,10 +826,10 @@ const Motore={
       else if(meta&&(meta[0]!==m.x||meta[1]!==m.y)){ const via=percorso(da,meta[0],meta[1]); m.x=meta[0]; m.y=meta[1]; this.ev(s,{t:"mmuovi",m:m.id,mt:m.t,via}); }
       let cand=adiac(m.x,m.y); if(!cand.length) cand=tiro(m.x,m.y);
       if(cand.length&&!(fuga&&!adiac(m.x,m.y).length&&!tipo.git)){ const pr=cand.filter(([h])=>h.prov), [h,e]=(pr.length?pr:cand).slice().sort((a,b)=>a[0].pv-b[0].pv)[0];
-        const da2=this.lancio(tipo.att+(tipo.capo?ATTCAPO(n):ATTMOSTRO(n))+(m.f2?1:0),Math.max(.42,.60-.045*(s.tent||0))), di=this.lancio(effetti(h).dif,1/3), danno=Math.max(0,da2.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
+        const rp=Math.abs(h.x-m.x)+Math.abs(h.y-m.y)>1&&riparo(M,h)?1:0, da2=this.lancio(tipo.att+(s.mal&&s.mal.includes("feroci")?1:0)+(tipo.capo?ATTCAPO(n):ATTMOSTRO(n))+(m.f2?1:0),Math.max(.44,.65-.045*(s.tent||0))), di=this.lancio(effetti(h).dif+rp,1/3), danno=Math.max(0,da2.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
         h.pv=Math.max(0,h.pv-danno); let sth=null; if(danno>0&&h.pv>0&&tipo.st&&Math.random()<(tipo.st==="sto"?.25:.5)){ sth=tipo.st; this.stato(h,sth,sth==="sto"?1:2); }
         s.quiete=0; if(danno>0) s.colpiti=(s.colpiti||0)+1; if(h.pv<=0) s.caduti=(s.caduti||0)+1;
-        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth}); } }
+        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth,rip:rp}); } }
     if(this.tuttiKo(s)){ this.sconfitta(s); return; } this.prossimo(s); },
   /* ---------- compagni mossi dal computer ----------
      Guerriero e nano stanno in prima linea e non mollano il nemico finché stanno bene; esploratrice e stregone tengono la distanza.
@@ -781,9 +841,10 @@ const Motore={
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], cl=CLASSI[i].id, W=M.W, ef=effetti(h), vm=ef.vita, tank=cl==="guerriero"||cl==="nano", att=this.attivi(s,v);
     const man=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y), cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)), riuscito=r=>r!==null&&r!==false;
     if(s.passo!=="muovi"){ const ra=this.rianimabili(s), q=ra.find(o=>o.mezzo==="poz")||ra.find(o=>o.mezzo==="piuma"&&s.eroi.filter(c=>c.pv<=0).length>=2)||ra.find(o=>o.mezzo==="piuma"&&h.pv<=vm/2); if(q) return this.rianima(s,q.j,q.mezzo); }
-    if(h.pv<=vm/2&&s.zaino.pozioni&&s.passo!=="muovi") return this.bevi(s);
+    if(h.pv<=vm/2&&s.zaino.pozioni&&s.passo!=="muovi"&&!(s.mal&&s.mal.includes("arido"))) return this.bevi(s);
     const usi=(h.ab||0)<(h.abMax||1), scegli=k=>{ const j=ABILS[cl].findIndex(a=>a.k===k); if(j>=0&&abSbloccata(s,j)){ h.abSel=j; return true; } return false; };
     const colpisci=b=>{ const veri=b.filter(q=>!MOSTRI[q.t].fermo), barili=b.filter(q=>MOSTRI[q.t].fermo);
+      if((s.zaino.tat||{}).bomba>0){ const z=this.bersagliBomba(s).find(q=>!MOSTRI[q.t].fermo&&s.mostri.filter(w=>w!==q&&!MOSTRI[w.t].fermo&&cheb(w,q)<=1).length>=2&&!s.eroi.some(e2=>e2.pv>0&&cheb(e2,q)<=1)); if(z){ const rb2=this.usa(s,"bomba",z.id); if(rb2!==false) return rb2; } }
       for(const z of barili){ const nem=s.mostri.filter(q=>!MOSTRI[q.t].fermo&&cheb(q,z)<=1).length, er=s.eroi.filter(c=>c.pv>0&&cheb(c,z)<=1).length; if(er===0&&(nem>=2||(nem>=1&&!veri.length))) return this.attacca(s,z.id,false); }
       if(!veri.length) return null; const forza=Math.max(1,cl==="stregone"?ef.mag:ef.att)/2;
       const voto=q=>{ const tm=MOSTRI[q.t]; return (q.pv<=forza?-20:0)+(tm.ia==="sciamano"?-8:0)+(tm.git?-3:0)+(tm.capo?-2:0)+q.pv; }, q=veri.slice().sort((a,b)=>voto(a)-voto(b))[0], capo=MOSTRI[q.t].capo; let spec=false;
@@ -835,15 +896,15 @@ const Motore={
   scegli(s,i,idx,nome){ if(s.fase!=="premio"||!uguale(s.posti[i].g,nome)||!offerte(s,i).includes(idx)) return false; s.scelte[i]=idx; },
   avanti(s){ if(s.fase!=="premio"||!s.scelte.every(x=>x!==null)) return false;
     s.scelte.forEach((idx,i)=>{ const u=POTENZIAMENTI[CLASSI[i].id][idx]; for(const k in u.s) s.eroi[i].stat[k]+=u.s[k]; if(u.x==="ab") s.eroi[i].abMax=(s.eroi[i].abMax||1)+1; s.eroi[i].pot.push(u.n); this.ev(s,{t:"pot",e:i,chi:this.chi(s,i),n:u.n}); });
-    if(s.livello+1<LIVELLI.length) this.livello(s,s.livello+1); else { s.fase="fine"; this.ev(s,{t:"fine"}); } },
+    if(s.livello+1<LIVELLI.length||s.infinito) this.livello(s,s.livello+1); else { s.fase="fine"; this.ev(s,{t:"fine"}); } },
   admin(s,cfg,nome){ const n=cfg.cap|0; if(!LIVELLI[n]||!nome) return false;
     s.eroi.forEach((h,i)=>{ const c=CLASSI[i], ups=POTENZIAMENTI[c.id], q=cfg.pot[i]||[]; h.stat=clona(c.base); h.pot=[]; h.abMax=1; h.framm=0; h.uccisi=0;
       ups.forEach((u,k)=>{ for(let v=0;v<Math.min(5,q[k]|0);v++){ for(const z in u.s) h.stat[z]+=u.s[z]; if(u.x==="ab") h.abMax++; h.pot.push(u.n); } }); });
     s.zaino.piume=Math.max(1,s.zaino.piume||0); s.zaino.oro=Math.max(0,Math.min(999,cfg.oro|0)); s.zaino.pozioni=Math.max(0,Math.min(20,cfg.poz|0));
     if(cfg.tutti){ const ha=posseduti(s); for(const k of Object.keys(OGG).sort()) if(!OGG[k].base&&!ha.includes(k)) s.zaino.ogg.push(k); }
     delete s.oro0; delete s.poz0; delete s.liv0; s.tent=0; this.ev(s,{t:"admin",chi:nome,n}); this.livello(s,n); },
-  riprova(s){ if(s.fase!=="sconfitta") return false; this.livello(s,s.livello); },
-  daccapo(s){ if(s.fase!=="fine") return false; const n=this.nuovo(s.nome,s.capo); n.posti=s.posti; n.seq=s.seq; n.log=s.log; Object.keys(s).forEach(k=>delete s[k]); Object.assign(s,n); this.ev(s,{t:"nuova"}); },
+  riprova(s){ if(s.fase!=="sconfitta") return false; if(s.sfida) s.sfida.r=(s.sfida.r||0)+1; s.male=s.mal; this.livello(s,s.livello); },
+  daccapo(s){ if(s.fase!=="fine") return false; const eraSfida=!!s.sfida; const n=this.nuovo(s.nome,s.capo); n.posti=s.posti; n.seq=s.seq; n.log=s.log; Object.keys(s).forEach(k=>delete s[k]); Object.assign(s,n); this.ev(s,{t:"nuova"}); },
 };
 function fraseRacc(l){ if(!l||!l.length) return ""; const p=[]; let extra="";
   for(const r of l){ if(r.k==="poz") p.push("una pozione"); else if(r.k==="poz2") p.push("un forziere con 2 pozioni"); else if(r.k==="oro") p.push("un forziere con "+r.q+" monete");
@@ -855,6 +916,11 @@ function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==unde
   if(e.t==="png") return CLASSI[e.e].nome+" ("+e.chi+") ha incontrato "+INCONTRI[e.i].n+". "+(e.esito||"");
   if(e.t==="caso") return e.k==="imboscata"?"Imboscata! Sono spuntati dei nemici.":e.k==="crollo"?"Un sasso è caduto dal soffitto su "+c+".":"È apparso un forziere dal nulla.";
   if(e.t==="missione") return e.ok?"Missione secondaria riuscita!":"Missione secondaria non riuscita.";
+  if(e.t==="usa") return c+" ("+e.chi+") ha usato: "+TATTICI[e.k][0]+".";
+  if(e.t==="prega") return c+" ridà 1 vita a "+CLASSI[e.b].nome+".";
+  if(e.t==="maledetto") return "Capitolo superato con "+e.k+" maledizioni: premio in più.";
+  if(e.t==="sfida") return e.chi+" ha lanciato la sfida della settimana.";
+  if(e.t==="sfidafine") return "Sfida conclusa: "+e.p+" punti.";
   if(e.t==="passa") return c+" resta vicino al gruppo.";
   if(e.t==="abil") return c+" ("+e.chi+") ha usato «"+e.an+"».";
   if(e.t==="tic") return c+(e.salta?" è stordito e salta il turno.":" soffre per veleno o fiamme: -"+e.d+".");
@@ -865,7 +931,7 @@ function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==unde
   if(e.t==="matt") return Art+mo.nome+" ha attaccato "+c+": "+(e.danno?e.danno+(e.danno===1?" danno.":" danni."):"parato.")+(e.ko?" "+c+" è a terra!":"");
   if(e.t==="ria") return c+" ("+e.chi+") ha rialzato "+CLASSI[e.b].nome+(e.mezzo==="piuma"?" con una piuma di fenice.":" con una pozione.");
   if(e.t==="bevi") return c+" ("+e.chi+") ha bevuto una pozione.";
-  if(e.t==="liv") return "È iniziato il capitolo "+(e.n+1)+": "+LIVELLI[e.n].titolo+".";
+  if(e.t==="liv") return "È iniziato il capitolo "+(e.n+1)+": "+(e.tit||LIVELLI[e.n%LIVELLI.length].titolo)+".";
   if(e.t==="pot") return c+" ("+e.chi+") ha scelto «"+e.n+"».";
   if(e.t==="posto") return e.chi+(e.su?" ora gioca ":" ha lasciato ")+c+(e.su?".":" al computer.");
   if(e.t==="sconfitta") return "Tutti gli eroi sono caduti.";
@@ -950,9 +1016,9 @@ const Cliente={
       aggiornaGioco();
       const kSt="vd5_storia_"+Archivio.id+"_"+s.seme+"_"+io;
       if(primo&&visti>0&&s.seq>visti){ mostraRiepilogo(s.log.filter(e=>e.q>visti),"Mentre eri via"); memoria(kSt,String(s.livello)); }
-      else if(s.fase==="gioco"&&cambio&&+(memoria(kSt)??-1)<s.livello){ memoria(kSt,String(s.livello)); mostraRacconto(RACCONTI[s.livello===0?"intro":"dopo"+(s.livello-1)],()=>mostraStoria(s.livello)); }
+      else if(s.fase==="gioco"&&cambio&&+(memoria(kSt)??-1)<s.livello){ memoria(kSt,String(s.livello)); { const kr=s.livello===0?"intro":"dopo"+(s.livello-1), kb=kr+"b"; mostraRacconto(RACCONTI[s.vie&&s.vie[s.livello-1]==="b"&&RACCONTI[kb]?kb:kr],()=>mostraStoria(s.livello)); } }
       else if(s.fase==="premio"&&(cambio||veloTipo==="premio")) mostraPremi();
-      else if(s.fase==="fine"&&cambio) mostraRacconto(RACCONTI.fine,mostraFine);
+      else if(s.fase==="fine"&&cambio){ if(s.sfida||s.infinito) mostraFine(); else mostraRacconto(RACCONTI.fine,mostraFine); }
       else if(s.fase==="sconfitta"&&cambio){ suono("sconfitta"); mostraSconfitta(); }
       else if(cambio&&s.fase==="gioco") chiudiVelo();
       if(veloTipo==="scheda"&&schedaAperta>=0) scheda(schedaAperta);
@@ -1108,7 +1174,7 @@ function anima(ev,fatto){
   const lotta=(bx,by,poi)=>{ v.lotta={da:ev.da,di:ev.di,t0:ora()}; suono("dadi");
     setTimeout(()=>{ if(ev.danno>0){ suono("ferita"); testo(bx,by,"-"+ev.danno,"#ff5a6a"); v.lampo={x:bx,y:by,t0:ora()}; } else { suono("parata"); testo(bx,by,ev.da.some(q=>q)?"Parato":"Mancato","#b8f0ff"); }
       setTimeout(()=>{ v.lotta=null; poi(); },700); },650); };
-  if(ev.t==="tiro"){ const t0=ora(); suono("dadi"); if(!v.detto&&MAPPA){ v.detto=1; const Lb=LIVELLI[MAPPA.n%LIVELLI.length]; dici(ev.e,FRASI.luogo[Lb.bioma],MAPPA.n+ev.e); } v.segui=ev.e; v.fuoco=null; camLibera=false;
+  if(ev.t==="tiro"){ const t0=ora(); suono("dadi"); if(!v.detto&&MAPPA){ v.detto=1; const Lb=MAPPA.L; dici(ev.e,FRASI.luogo[Lb.bioma],MAPPA.n+ev.e); } v.segui=ev.e; v.fuoco=null; camLibera=false;
     (function giro(){ if(ora()-t0<800){ v.dadi=[1+rnd(6),1+rnd(6)]; v.rotola=true; setTimeout(giro,70); } else { v.dadi=ev.d; v.rotola=false; setTimeout(fatto,500); } })();
   } else if(ev.t==="muovi"){ const via=ev.via, t0=ora(), passo=130; let ultimo=0, perg=null; v.segui=ev.e; v.fuoco=null; camLibera=false; v.dadi=null;
     const raccolta=(r,x,y)=>{ const togli=k=>{ const j=v.cose.findIndex(o=>o.x===x&&o.y===y&&o.k===k); if(j>=0) v.cose.splice(j,1); };
@@ -1143,7 +1209,7 @@ function anima(ev,fatto){
     if(ev.ab){ testo(h.x,h.y-1,ev.an||ABIL[CLASSI[ev.e].id].nome,"#ffd84a"); suono("abilita"); fxAbilita(ev,h); battuta(ev,"abilita"); }
     if(Math.abs(h.x-ev.mx)+Math.abs(h.y-ev.my)>1){ v.dardo={x0:h.x,y0:h.y,x1:ev.mx,y1:ev.my,t0:ora(),c:ev.e===3?(ev.ab?"#ff8a3a":"#5ef8e4"):"#fff4d6"}; suono("dardo"); }
     else { v.spinta={e:ev.e,dx:Math.sign(ev.mx-h.x),dy:Math.sign(ev.my-h.y),t0:ora()}; suono("colpo"); }
-    setTimeout(()=>lotta(ev.mx,ev.my,()=>{ const m=v.mostri.find(q=>q.id===ev.m); if(ev.st) setTimeout(()=>testo(ev.mx,ev.my-1,ST[ev.st].n+"!",ST[ev.st].c),420); if(m){ m.pv-=ev.danno; if(ev.morto){ v.mostri=v.mostri.filter(q=>q!==m); scintilla(ev.mx,ev.my); suono("morte"); if(MOSTRI[ev.mt].capo){ festaBoss(ev,()=>{ battuta(ev,"boss"); setTimeout(fatto,900); }); return; } if(ev.q%3===0&&!ev.ab) battuta(ev,"ucciso"); if(ev.oro){ testo(ev.mx,ev.my-1,"+"+ev.oro+" monete","#ffd84a"); suono("oro"); } } }
+    setTimeout(()=>lotta(ev.mx,ev.my,()=>{ const m=v.mostri.find(q=>q.id===ev.m); if(ev.st) setTimeout(()=>testo(ev.mx,ev.my-1,ST[ev.st].n+"!",ST[ev.st].c),420); if(ev.combo){ const nc={frantumi:"COMBO: in frantumi! ×2",tossica:"COMBO: nube tossica! +2",indifeso:"Indifeso: nessuna parata"}[ev.combo]; setTimeout(()=>{ testo(ev.mx,ev.my-2,nc,"#ff7ac0"); fx({k:"anello",x:ev.mx,y:ev.my,r0:2,r1:30,d:500,c:ev.combo==="frantumi"?"#9fe0ff":"#6aff8a",w:4}); spruzzo(ev.mx,ev.my,26,ev.combo==="frantumi"?["#9fe0ff","#ffffff"]:["#6aff8a","#ff8a3a"],2,.8,1); if(ev.combo!=="indifeso"){ suonoFx("possente"); trema(4,250); } },150); } else if(ev.fi) setTimeout(()=>testo(ev.mx,ev.my-2,"Preso tra due fuochi: +"+ev.fi+(ev.fi>1?" dadi":" dado"),"#b8f0ff"),150); else if(ev.rip) setTimeout(()=>testo(ev.mx,ev.my-2,"Al riparo: +1 scudo","#c8cce0"),150); if(m){ m.pv-=ev.danno; if(ev.morto){ v.mostri=v.mostri.filter(q=>q!==m); scintilla(ev.mx,ev.my); suono("morte"); if(MOSTRI[ev.mt].capo){ festaBoss(ev,()=>{ battuta(ev,"boss"); setTimeout(fatto,900); }); return; } if(ev.q%3===0&&!ev.ab) battuta(ev,"ucciso"); if(ev.oro){ testo(ev.mx,ev.my-1,"+"+ev.oro+" monete","#ffd84a"); suono("oro"); } } }
       if(!ev.danno&&!ev.ab&&ev.q%2===0) battuta(ev,"mancato");
       setTimeout(fatto,ev.morto?450:120); }),ev.ab?850:240);
   } else if(ev.t==="ria"){ v.segui=ev.b; v.fuoco=null; camLibera=false; v.pos[ev.b]={x:ev.x,y:ev.y}; const piuma=ev.mezzo==="piuma", col=piuma?["#ff8a3a","#ffe040","#ff3b4a","#ffffff"]:["#6aff8a","#ffffff","#b8fff4"];
@@ -1156,6 +1222,13 @@ function anima(ev,fatto){
   } else if(ev.t==="mmuovi"){ const m=v.mostri.find(q=>q.id===ev.m), via=ev.via; if(!m||via.length<2){ fatto(); return; } const t0=ora(), passo=95; v.fuoco=m; v.segui=-1; camLibera=false; v.dadi=null;
     (function mv(){ const f=Math.min((ora()-t0)/passo,via.length-1), i=Math.floor(f), r=f-i, a=via[i], b=via[Math.min(i+1,via.length-1)]; m.x=a[0]+(b[0]-a[0])*r; m.y=a[1]+(b[1]-a[1])*r;
       if(f<via.length-1) requestAnimationFrame(mv); else { m.x=b[0]; m.y=b[1]; setTimeout(fatto,130); } })();
+  } else if(ev.t==="usa"){ v.segui=ev.e; v.fuoco=ev.k==="bomba"?{x:ev.x,y:ev.y}:null; if(ev.k==="bomba") v.segui=-1; camLibera=false; const p=v.pos[ev.e]; testo(p.x,p.y-1,TATTICI[ev.k][0],"#ffd84a");
+    if(ev.k==="bomba"){ fx({k:"cometa",x:p.x,y:p.y,x1:ev.x,y1:ev.y,d:420,c:"#3a3a4a",r:3,arco:16}); setTimeout(()=>{ suonoFx("esplosione"); fx({k:"anello",x:ev.x,y:ev.y,r0:2,r1:30,d:520,c:"#ff8a3a",w:4}); fx({k:"raggi",x:ev.x,y:ev.y,d:480,c:"#fff4a0",n:12,l:30}); spruzzo(ev.x,ev.y,40,["#ff8a3a","#ffe040","#3a3a4a","#ffffff"],2.2,1.2,1); bagliore("#ff8a3a",240,.45); trema(5,400);
+        for(const c of ev.col){ const m=v.mostri.find(q=>q.id===c.m); if(m){ m.pv-=c.danno; testo(c.x,c.y,"-"+c.danno,"#ffd84a"); if(c.morto) v.mostri=v.mostri.filter(q=>q!==m); } } },430); setTimeout(fatto,1500); }
+    else if(ev.k==="fumo"){ fruscio&&AC&&!muto&&fruscio(AC.currentTime,.8,.12,null,700); for(let k=0;k<3;k++) setTimeout(()=>fx({k:"anello",x:ev.x,y:ev.y,r0:4,r1:38,d:900,c:"#c8cce0",w:6}),k*200); spruzzo(ev.x,ev.y,50,["#c8cce0","#8a8aa0","#ffffff"],1.6,.4,1); setTimeout(fatto,1200); }
+    else { suonoFx("segreto"); for(const [j,x,y] of ev.pos||[]){ const q=v.pos[j]; fx({k:"colonna",x:q.x,y:q.y,d:500,c:"#c070ff"}); v.pos[j]={x,y}; fx({k:"colonna",x,y,d:900,c:"#c070ff"}); spruzzo(x,y,12,["#c070ff","#ffffff"],1,1.2,1); } setTimeout(fatto,1100); }
+  } else if(ev.t==="prega"){ v.pv[ev.b]=ev.pv; const q=v.pos[ev.b]; testo(q.x,q.y,"+1 ♥","#6aff8a"); fx({k:"anello",x:q.x,y:q.y,r0:16,r1:3,d:400,c:"#6aff8a",w:2}); if(AC&&!muto) nota(988,.15,"sine",.04); setTimeout(fatto,350);
+  } else if(ev.t==="maledetto"){ alertino("Capitolo superato con "+ev.k+(ev.k===1?" maledizione":" maledizioni")+": +"+12*ev.k+" monete e +"+2*ev.k+" materiali."); setTimeout(fatto,200);
   } else if(ev.t==="passa"){ const p=v.pos[ev.e]; if(p&&(ev.q||0)%4===0) dici(ev.e,["Ti seguo.","Dopo di te.","Fai strada.","Sono qui.","Quando vuoi.","Io guardo le spalle."],(ev.q||0)>>2); setTimeout(fatto,160);
   } else if(ev.t==="png"){ (ev.pv||[]).forEach((q,j)=>{ v.pv[j]=q; }); for(const q of ev.nuovi||[]){ if(!v.mostri.some(z=>z.id===q.id)) v.mostri.push(q); spruzzo(q.x,q.y,12,["#c070ff","#ffffff"],1,1); }
     if(ev.esito){ alertino(INCONTRI[ev.i].n+": "+ev.esito); if(AC&&!muto){ nota(659,.12,"triangle",.05); nota(880,.2,"triangle",.05,.12); } } setTimeout(fatto,ev.nuovi&&ev.nuovi.length?900:300);
@@ -1182,7 +1255,7 @@ function anima(ev,fatto){
   } else if(ev.t==="matt"){ const m=v.mostri.find(q=>q.id===ev.m), h=v.pos[ev.e]; v.fuoco={x:h.x,y:h.y}; v.segui=-1; camLibera=false; v.dadi=null;
     if(m&&Math.abs(h.x-m.x)+Math.abs(h.y-m.y)>1){ v.dardo={x0:m.x,y0:m.y,x1:h.x,y1:h.y,t0:ora(),c:"#fff4d6"}; suono("dardo"); }
     else { if(m) v.spinta={m:ev.m,dx:Math.sign(h.x-m.x),dy:Math.sign(h.y-m.y),t0:ora()}; suono("colpo"); }
-    setTimeout(()=>lotta(h.x,h.y,()=>{ v.pv[ev.e]=ev.pv; if(ev.st) setTimeout(()=>testo(h.x,h.y-1,ST[ev.st].n+"!",ST[ev.st].c),420); if(ev.ko) suono("ko"); setTimeout(fatto,ev.ko?450:100); }),240);
+    setTimeout(()=>lotta(h.x,h.y,()=>{ v.pv[ev.e]=ev.pv; if(ev.rip) testo(h.x,h.y-2,"Al riparo: +1 scudo","#c8cce0"); if(ev.st) setTimeout(()=>testo(h.x,h.y-1,ST[ev.st].n+"!",ST[ev.st].c),420); if(ev.ko) suono("ko"); setTimeout(fatto,ev.ko?450:100); }),240);
   } else fatto();
 }
 function scintilla(x,y){ const v=Cliente.vista; for(let i=0;i<14;i++) v.scintille.push({x:x*T+8,y:y*T+8,vx:(Math.random()-.5)*1.8,vy:-Math.random()*2-.3,vita:1,c:["#fff","#ffd84a","#5ef8e4","#ff7ac0"][rnd(4)]}); }
@@ -1961,6 +2034,7 @@ tela.addEventListener("wheel",e=>{ e.preventDefault(); const o=performance.now()
 tela.addEventListener("pointerup",e=>{ punte.delete(e.pointerId); const tr=trascina; trascina=null; if(!tr||tr.mosso||saltaTocco) return;
   const st=Cliente.stato; if(!st||st.fase!=="gioco"||Cliente.occupato) return;
   const r=tela.getBoundingClientRect(), x=Math.floor((camOx+(e.clientX-r.left)/r.width*tela.width/scala())/T), y=Math.floor((camOy+(e.clientY-r.top)/r.height*tela.height/scala())/T);
+  if(modoOgg==="bomba"){ modoOgg=null; const mb=Motore.bersagliBomba(st).find(m=>m.x===x&&m.y===y); if(mb) agisci(s=>mioTurno(s)?Motore.usa(s,"bomba",mb.id):false); else { avviso("Lì non c'è un nemico a portata: bomba rimessa nello zaino"); aggiornaTurno(false); } return; }
   const nemico=bersagliMiei.find(m=>m.x===x&&m.y===y); if(nemico){ bersagliMiei=[]; const sp=modoAb; modoAb=false; agisci(s=>mioTurno(s)?Motore.attacca(s,nemico.id,sp):false); return; }
   if(!meteRaggiungibili){ if(bersagliMiei.length) avviso("Tocca un nemico evidenziato in rosso"); return; }
   if(meteRaggiungibili[chiave(x,y)]&&!occupata(st,x,y,st.turno)){ meteRaggiungibili=null; agisci(s=>mioTurno(s)?Motore.muovi(s,x,y):false); }
@@ -1987,7 +2061,7 @@ function disegnaSala(){
 }
 function aggiornaGioco(){
   const st=Cliente.stato;
-  $("capitolo").textContent="Cap."+(st.livello+1)+" "+LIVELLI[st.livello].titolo; $("conta").textContent=testoObiettivo(st)+" ●"+st.zaino.oro;
+  $("capitolo").textContent=(st.sfida?"Sfida · ":st.livello>=LIVELLI.length?"Profondità "+(st.livello+1-LIVELLI.length)+" · ":"Cap."+(st.livello+1)+" ")+LIV(st).titolo; $("conta").textContent=testoObiettivo(st)+" ●"+st.zaino.oro;
   const sq=$("squadra"); sq.textContent="";
   CLASSI.forEach((c,i)=>{ const d=el("div","eroe"+(st.fase==="gioco"&&st.turno===i?" attivo":"")+(Cliente.mio(i)?" mio":""));
     d.appendChild(ritratto(c.id,36,st.eroi[i].eq)); d.appendChild(el("div","n",c.nome)); d.appendChild(el("div","c",chiControlla(st,i))); d.appendChild(el("div","g",(st.eroi[i].pv>0?"♥"+st.eroi[i].pv+"/"+vitaMax(st.eroi[i]):"a terra")+" ◆"+st.eroi[i].framm));
@@ -1996,12 +2070,13 @@ function aggiornaGioco(){
 }
 function aggiornaTurno(inAnimazione){
   const st=Cliente.stato; if(!st) return; const tn=$("turno"), bd=$("bDadi"), bf=$("bFermo"), bx=$("bFine"), ba=$("bAbil"), bp=$("bPoz");
-  tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none";
+  tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none";
   if(st.fase!=="gioco"){ bd.style.display="none"; bf.style.display="none"; modoAb=false; return; }
   if(inAnimazione||st.turno===4){ bd.style.display="block"; bd.disabled=true; bf.style.display="none"; bd.textContent=st.turno===4&&!inAnimazione?"Si muovono i nemici…":"…"; if(st.turno===4&&!inAnimazione) tn.textContent="Turno dei nemici"; return; }
   const c=CLASSI[st.turno], h=st.eroi[st.turno], mio=Cliente.mio(st.turno), umano=!!st.posti[st.turno].g, b=el("b",null,c.nome);
   if(mio&&!st.agito&&(st.passo==="tiro"||st.passo==="dopo")) bersagliMiei=bersagli(MAPPA,Cliente.vista.visto,st,st.turno);
   if(mio&&st.zaino.pozioni>0&&h.pv<vitaMax(h)){ bp.style.display="block"; bp.textContent="Pozione ×"+st.zaino.pozioni+" (+3 ♥)"; }
+  if(mio&&!st.agito&&st.passo!=="muovi"){ const Z=st.zaino.tat||{}, n=(Z.bomba||0)+(Z.fumo||0)+(Z.richiamo||0); if(n){ const bt=$("bTat"); bt.style.display="block"; bt.textContent=modoOgg?"▶ Tocca un nemico entro 4 caselle":"Oggetti tattici ("+n+")"; } }
   if(mio&&st.passo!=="muovi"){ const ra=Motore.rianimabili(st), br=$("bRia"); if(ra.length){ br.style.display="block"; br.textContent=ra.length===1?"Rialza "+CLASSI[ra[0].j].nome.split(" ")[0]+(ra[0].mezzo==="piuma"?" (piuma)":" (pozione)"):"Rialza un compagno…"; }
     else if(st.eroi.some(c=>c.pv<=0)&&h.pv>0){ br.style.display="block"; br.textContent="Per rialzare: avvicinati con una pozione"; br.style.opacity=.6; } if(ra.length) br.style.opacity=1; }
   if(mio&&!st.agito&&(h.ab||0)<(h.abMax||1)&&(st.passo==="tiro"||st.passo==="dopo")){ if(!bersagliMiei.length) modoAb=false; ba.style.display="block"; { const A=abil(st.turno,h); ba.disabled=!A.self&&!bersagliMiei.length; ba.textContent=(modoAb?"▶ ":"✦ ")+A.nome; } ba.className="btn piccolo"+(modoAb?" blu":""); } else modoAb=false;
@@ -2018,7 +2093,7 @@ function aggiornaTurno(inAnimazione){
     bd.style.display="none"; bf.style.display="none"; bx.style.display=mio?"block":"none";
   }
 }
-function mostraPergamena(n){ const st=Cliente.stato; if(!st) return; const l=LIVELLI[st.livello].pergamene, p=apriVelo("pergamena");
+function mostraPergamena(n){ const st=Cliente.stato; if(!st) return; const l=LIV(st).pergamene, p=apriVelo("pergamena");
   p.appendChild(el("h3",null,"PERGAMENA RITROVATA")); p.appendChild(el("p",null,l[n%l.length])); p.appendChild(bottone("Chiudi","",()=>{ tornaVelo(); pianificaCpu(); })); }
 function cielo(g,a,b,c){ const gr=g.createLinearGradient(0,0,0,96); gr.addColorStop(0,a); gr.addColorStop(.6,b); gr.addColorStop(1,c); g.fillStyle=gr; g.fillRect(0,0,160,96); }
 function stelle(g,t,n,h){ const r=casuale(11); for(let i=0;i<n;i++){ const x=Math.floor(r()*160), y=Math.floor(r()*h); if(Math.floor(t*2+i)%5) R(g,x,y,1,1,i%4?"#fff4d6":"#5ef8e4"); } }
@@ -2126,6 +2201,9 @@ const RACCONTI={
   dopo26:[ {i:"deserto",h:"IL SETTIMO",t:"Selene posa l'ultima scheggia. Sette Sigilli, interi, per la prima volta da trecento anni. Nel vetro sotto i vostri piedi si apre una scala che conoscete: è quella di Valdombra, vista dal basso."} ],
   dopo27:[ {i:"porta",h:"SENZA OMBRA",t:"Aldebrando si alza quando vi vede. Alla luce della vostra lanterna non proietta nulla sul muro. «La chiave l'avete. Dietro quella porta c'è la mia ombra, e ha avuto trecento anni per pensare.»"} ],
   dopo28:[ {i:"sala",h:"L'OMBRA TORNA AL SUO POSTO",t:"L'ombra si stende sul pavimento, ai piedi di Aldebrando, come un cane stanco. Lui non la guarda. Guarda la porta, che adesso è aperta. Dall'altra parte, qualcuno chiama con la voce di sua figlia."} ],
+  dopo5b:[ {i:"valle",h:"L'ULTIMO MULINO",t:"Oltre l'ultimo mulino le pale si fermano tutte insieme, come a un segnale. In fondo alla discesa, tetti rossi. Lia riconosce il posto dai racconti del fratello: «Qui non ci viene più nessuno.»"} ],
+  dopo13b:[ {i:"porta",h:"LA GRATA DEI MERCANTI",t:"La grata si apre con un cigolio che sveglierebbe i morti, e infatti qualcuno borbotta. Dall'altra parte la strada scende verso una riva, e continua sott'acqua."} ],
+  dopo23b:[ {i:"montagna",h:"FUORI DAL GHIACCIO",t:"La galleria sbuca sul fianco della montagna. Sopra di voi il ponte di nuvole si sta sciogliendo, e in mezzo c'è una sagoma nera che vi guarda dall'alto. Davanti, appesa a testa in giù, una fortezza illuminata a festa."} ],
   fine:[ {i:"sala",h:"IL NOME",t:"Il Senza Nome si disfa, e la voce resta sospesa nell'aria come un uccello che non sa dove posarsi. La bambina fa un passo. «Selene» dice. È la prima parola che sentite da lei. La campana suona, una volta sola."},
          {i:"valle",h:"VALDOMBRA, AL MATTINO",t:"Aldebrando resta giù, a fare la guardia al posto di quelli che avete abbattuto. «Mi sembra equo.» Voi risalite. In cima alla scala c'è il sole, e Durgan dice l'unica cosa sensata: «Adesso, una birra.» Fine della Stagione 1."} ],
 };
@@ -2185,7 +2263,7 @@ function mostraSconfitta(){ const st=Cliente.stato, p=apriVelo("sconfitta"); p.a
   p.appendChild(el("div","rigaUp","Il capitolo ricomincia da capo. Potenziamenti ed equipaggiamento restano. A ogni nuovo tentativo avete una pozione in più e conoscete meglio i nemici: vi colpiranno meno spesso."));
   p.appendChild(bottone("Riprova il capitolo","",()=>agisci(x=>Motore.riprova(x)))); }
 function bottone(testo,cls,fn){ const b=el("button","btn "+(cls||""),testo); b.onclick=()=>{ suono("tasto"); fn(); }; return b; }
-function mostraStoria(n){ const L=LIVELLI[n], p=apriVelo("storia");
+function mostraStoria(n){ const L=LIVN(Cliente.stato,n), p=apriVelo("storia");
   p.appendChild(el("h3",null,"STAGIONE 1 · CAPITOLO "+(n+1)+" DI 30")); p.appendChild(el("h2",null,L.titolo)); L.storia.forEach(t=>p.appendChild(el("p",null,t)));
   p.appendChild(el("div","rigaUp",missione(Cliente.stato)));
   p.appendChild(bottone("Avanti","",()=>{ chiudiVelo(); pianificaCpu(); })); }
@@ -2208,6 +2286,10 @@ function mostraPremi(){
     CLASSI.forEach((c,i)=>{ const riga=el("div","rigaUp"); riga.appendChild(ritratto(c.id,24,st.eroi[i].eq)); const scelto=st.scelte[i], ups=POTENZIAMENTI[c.id];
       riga.appendChild(el("span",null,c.nome+" ("+chiControlla(st,i)+"): "+(scelto===null?"deve ancora scegliere":ups[scelto].n))); p.appendChild(riga);
       if(Cliente.mio(i)){ const box=el("div","scelte"); for(const k of offerte(st,i)){ const u=ups[k], s=el("div","scelta"+(scelto===k?" sel":""),u.n); s.appendChild(el("small",null,u.d)); s.onclick=()=>{ suono("tasto"); agisci(x=>Motore.scegli(x,i,k,MIO)); }; box.appendChild(s); } p.appendChild(box); } });
+    { const nx=st.livello+1, A=ALT[nx]; if(A&&nx<LIVELLI.length){ p.appendChild(el("h3",null,"LA STRADA SI DIVIDE")); p.appendChild(el("div","rigaUp",A.bivio)); const box=el("div","scelte"), ora=(st.vie&&st.vie[nx])||"a";
+        for(const [k,Lq] of [["a",LIVELLI[nx]],["b",A]]){ const d=el("div","scelta"+(ora===k?" sel":""),Lq.titolo+(ora===k?" (scelta)":"")); d.appendChild(el("small",null,testoMissioneBreve(Lq))); d.onclick=()=>{ suono("tasto"); agisci(x=>Motore.via(x,k,MIO)); }; box.appendChild(d); } p.appendChild(box); } }
+    { p.appendChild(el("h3",null,"MALEDIZIONI FACOLTATIVE · +12 MONETE E +2 MATERIALI CIASCUNA")); const box=el("div","scelte"), att=st.male||[];
+      for(const k in MALE){ const on=att.includes(k), d=el("div","scelta"+(on?" sel":""),(on?"✓ ":"")+MALE[k][0]); d.appendChild(el("small",null,"Nel prossimo capitolo: "+MALE[k][1])); d.onclick=()=>{ suono("tasto"); agisci(x=>Motore.maledici(x,k,MIO)); }; box.appendChild(d); } p.appendChild(box); }
     for(let k=1;k<3;k++) if(st.livello+1===SBLOCCO[k]) p.appendChild(el("div","rigaUp","★ Dal prossimo capitolo ogni eroe ha una nuova abilità speciale: sceglila dalla sua scheda."));
   } else if(tabVill==="fabbro"){
     p.appendChild(el("div","rigaUp","«Portatemi monete e materiali, e vi rendo le armi come nuove. Anzi, meglio.» I materiali cadono dai nemici e si trovano nei nascondigli."));
@@ -2219,17 +2301,18 @@ function mostraPremi(){
     compra("Pozione · 12 monete",12,x=>Motore.compra(x),"Ridà 3 vite, o rialza un compagno a terra se gli siete accanto.");
     compra("Piuma di fenice · 30 monete",30,x=>Motore.compraPiuma(x),"Rialza un compagno da qualsiasi distanza, con la vita piena.");
     compra(st.elisir?"Elisir del coraggio · già comprato":"Elisir del coraggio · 25 monete",25,x=>Motore.elisir(x),"Per tutto il prossimo capitolo, ogni eroe attacca con 1 dado in più.",st.elisir);
+    p.appendChild(el("h3",null,"OGGETTI TATTICI")); for(const k in TATTICI){ const q=TATTICI[k]; compra(q[0]+" · "+q[2]+" monete (ne avete "+(((Z.tat||{})[k])||0)+")",q[2],x=>Motore.compraTat(x,k),q[1].charAt(0).toUpperCase()+q[1].slice(1)+"."); }
     const bd=bottone("Distilla 3 materiali in 1 pozione","blu",()=>agisci(x=>Motore.distilla(x))); bd.disabled=mat<3; p.appendChild(bd);
   } else {
     p.appendChild(el("div","rigaUp","L'oste asciuga un boccale e vi dice, senza che glielo chiediate: "+CHIACCHIERE[(st.livello+(st.seme%7))%CHIACCHIERE.length]));
-    const pro=LIVELLI[st.livello+1]; if(pro) p.appendChild(el("div","rigaUp","Prossima tappa: «"+pro.titolo+"». "+testoMissioneBreve(pro)+"."));
+    const pro=(st.livello+1<LIVELLI.length||st.infinito)?LIVN(st,st.livello+1):null; if(pro) p.appendChild(el("div","rigaUp","Prossima tappa: «"+pro.titolo+"». "+testoMissioneBreve(pro)+"."));
     p.appendChild(el("h3",null,"TROFEI DEL PARTY")); const B=st.best||{}, tot=Object.values(B).reduce((a,b)=>a+b,0), leg=posseduti(st).filter(k=>OGG[k]&&OGG[k].leg);
-    p.appendChild(el("div","rigaUp","Capitoli superati: "+(st.livello+1)+" di "+LIVELLI.length+" · Missioni secondarie riuscite: "+(st.mfatte||0)+" · Pergamene lette: "+(st.perg||0)+" · Galline dorate incontrate: "+(st.galline||0)));
+    p.appendChild(el("div","rigaUp","Capitoli superati: "+(st.livello+1)+(st.infinito?" (cripte senza fine: profondità record "+Math.max(0,(st.record||0)-LIVELLI.length)+")":" di "+LIVELLI.length)+" · Missioni secondarie riuscite: "+(st.mfatte||0)+" · Pergamene lette: "+(st.perg||0)+" · Galline dorate incontrate: "+(st.galline||0)));
     p.appendChild(el("div","rigaUp","Oggetti leggendari ("+leg.length+" di "+Object.values(OGG).filter(o=>o.leg).length+"): "+(leg.map(k=>OGG[k].n).join(", ")||"nessuno ancora")));
     p.appendChild(el("h3",null,"BESTIARIO · "+tot+" NEMICI SCONFITTI · "+Object.keys(B).length+" TIPI SU "+MOSTRI.filter(m=>!m.fermo).length));
     const gr=el("div","scelte"); gr.style.gridTemplateColumns="repeat(3,1fr)"; MOSTRI.forEach((m,t)=>{ if(m.fermo) return; const d=el("div","scelta"), n=B[t]||0; d.style.cssText="text-align:center;padding:6px 2px;font-size:7px;line-height:1.5"; const c=tavola(32,32); if(n){ const sp=MSPR[t][0]; c.getContext("2d").drawImage(sp,0,0,sp.width,sp.height,0,0,32,32); } else { const g=c.getContext("2d"); g.fillStyle="#3a2a5a"; g.fillRect(8,6,16,20); g.fillStyle="#fff4d6"; g.fillRect(14,11,4,6); g.fillRect(14,20,4,3); } c.style.cssText="width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px"; d.appendChild(c); d.appendChild(document.createTextNode(n?m.nome+" ×"+n:"???")); gr.appendChild(d); }); p.appendChild(gr);
   }
-  const tutti=st.scelte.every(x=>x!==null), b=bottone(st.livello+1>=LIVELLI.length?"Concludi":"Parti per il prossimo capitolo","",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b);
+  const tutti=st.scelte.every(x=>x!==null), b=bottone(st.livello+1>=LIVELLI.length&&!st.infinito?"Concludi":"Parti per il prossimo capitolo","",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b);
   if(!tutti) p.appendChild(el("div","rigaUp","Si riparte quando tutti hanno scelto il potenziamento in Piazza. La partita aspetta."));
 }
 /* ---------- incontri: personaggi con cui parlare ---------- */
@@ -2245,10 +2328,22 @@ function mostraIncontro(){ const st=Cliente.stato, I=st.incontro; if(!I) return;
   const scelte=E?E[1].map(t=>({t})):D.s; scelte.forEach((sc,k)=>{ const b=bottone(sc.t,k===scelte.length-1&&!E?"rosa":"blu",()=>{ chiudiVelo(); agisci(x=>Motore.incontro(x,k,MIO)); }); if((sc.oro&&st.zaino.oro<sc.oro)||(sc.a==="gattoPoz"&&!st.zaino.pozioni)) b.disabled=true; p.appendChild(b); });
   p.appendChild(el("div","rigaUp","Decide "+CLASSI[I.e].nome.split(" ")[0]+". Avete "+st.zaino.oro+" monete.")); }
 setInterval(()=>{ const s=Cliente.stato; if(s&&s.fase==="gioco"&&s.incontro&&Cliente.mio(s.incontro.e)&&!Cliente.occupato&&!$("velo").classList.contains("on")) mostraIncontro(); },700);
+async function classifica(w,dove){ dove.textContent="Carico la classifica…"; if(!DB_URL){ dove.textContent="In modalità prova non c'è classifica."; return; }
+  try{ const d=await (await fetch(DB_URL+"/stat/sfida/"+w+".json",{cache:"no-store"})).json()||{}, l=Object.entries(d).map(([k,q])=>({k,n:String(q.n||"?"),p:+q.p||0})).sort((a,b)=>b.p-a.p).slice(0,10); dove.textContent=""; if(!l.length) dove.appendChild(el("div","rigaUp","Ancora nessun punteggio questa settimana: il primo posto è libero."));
+    const mio=memoria("vd_disp"); l.forEach((q,i)=>dove.appendChild(el("div","rigaUp",(i+1)+". "+q.n+" · "+q.p+" punti"+(q.k===mio?"  ← tu":"")))); }catch(e){ dove.textContent="Non riesco a leggere la classifica."; } }
+function apriSfida(){ const st=Cliente.stato, w=settimana(), p=apriVelo("sfida"); p.appendChild(el("h3",null,"SFIDA DELLA SETTIMANA")); p.appendChild(el("h2",null,"Un capitolo, uguale per tutti"));
+  p.appendChild(el("p",null,"Ogni lunedì cambia: stessa mappa, stessi eroi (già potenziati allo stesso modo) per tutti i party. Si parte da 1000 punti: -10 per ogni giro, -40 per ogni eroe finito a terra, -150 per ogni sconfitta, +25 per ogni eroe in piedi alla fine."));
+  p.appendChild(el("div","rigaUp","La sfida prende il posto della partita di questo party: usala in un party appena creato o che ha già finito l'avventura."));
+  p.appendChild(bottone("Comincia la sfida","",()=>{ chiudiVelo(); agisci(x=>Motore.sfida(x,w,MIO)); })); p.appendChild(el("h3",null,"CLASSIFICA DI QUESTA SETTIMANA")); const c=el("div"); p.appendChild(c); classifica(w,c); p.appendChild(bottone("Chiudi","rosa",tornaVelo)); }
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
+  if(st.sfida){ const S=st.sfida, k="vd_sfida_"+S.w; p.appendChild(el("h3",null,"SFIDA DELLA SETTIMANA")); p.appendChild(el("h2",null,S.p+" punti")); p.appendChild(el("p",null,"Giri: "+(S.giri||0)+" · Sconfitte: "+(S.r||0)+" · «"+LIV(st).titolo+"»"));
+    const c=el("div"); p.appendChild(el("h3",null,"CLASSIFICA")); p.appendChild(c);
+    (async()=>{ if(DB_URL&&S.p>(+memoria(k)||0)){ memoria(k,String(S.p)); let id=memoria("vd_disp"); if(!id){ id="d"+Math.random().toString(36).slice(2,12); memoria("vd_disp",id); } try{ await fetch(DB_URL+"/stat/sfida/"+S.w+"/"+id+".json",{method:"PUT",body:JSON.stringify({n:String(MIO).slice(0,14),p:S.p,t:Date.now()})}); }catch(e){} } classifica(S.w,c); })();
+    p.appendChild(bottone("Torna alla sala del party","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); return; }
   p.appendChild(el("h3",null,"FINE DELLA STAGIONE 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene ha detto il suo nome"));
-  p.appendChild(el("p",null,"Trenta capitoli, sette Sigilli, nove custodi. La campana ha suonato una volta sola, come promesso. Grazie per aver giocato fino in fondo: la Stagione 2 comincia da una birra."));
+  p.appendChild(el("p",null,"Trenta capitoli, sette Sigilli, nove custodi. La campana ha suonato una volta sola, come promesso. Grazie per aver giocato fino in fondo."));
   CLASSI.forEach((c,i)=>{ const r=el("div","rigaUp"); r.appendChild(ritratto(c.id,24,st.eroi[i].eq)); r.appendChild(el("span",null,c.nome+": ◆"+st.eroi[i].framm+" · nemici sconfitti "+(st.eroi[i].uccisi||0)+" · "+(st.eroi[i].pot.join(", ")||"—"))); p.appendChild(r); });
+  p.appendChild(bottone("Scendi nelle Cripte senza fine","blu",()=>agisci(x=>Motore.infinito(x)))); p.appendChild(el("div","rigaUp","Stessi eroi, stesso equipaggiamento, capitoli sempre più duri, senza un fondo. Vediamo fin dove arrivate."));
   p.appendChild(bottone("Ricomincia l'avventura","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); }
 function scheda(i){ const st=Cliente.stato, c=CLASSI[i], h=st.eroi[i], e=effetti(h), mio=Cliente.mio(i), p=apriVelo("scheda"); schedaAperta=i;
   const r=el("div","centro"), rt=ritratto(c.id,64,h.eq); rt.style.display="inline-block"; r.appendChild(rt); p.appendChild(r);
@@ -2267,6 +2362,8 @@ function scheda(i){ const st=Cliente.stato, c=CLASSI[i], h=st.eroi[i], e=effetti
       if(mio&&id!==ora) d.onclick=()=>{ suono("tasto"); agisci(x=>Motore.equipa(x,i,id,MIO,slot)); }; box.appendChild(d); }
     p.appendChild(box); }
   if(mio) p.appendChild(el("div","rigaUp","Puoi cambiare equipaggiamento quando vuoi, anche mentre giocano gli altri. Altri oggetti si trovano nei forzieri e alla bottega."));
+  { p.appendChild(el("h3",null,"SPECIALIZZAZIONE"+(st.livello<4?" · SI SBLOCCA AL CAPITOLO 5":""))); const box=el("div","scelte");
+    for(const q of SPEC[c.id]){ const sel=h.sp===q.k, d=el("div","scelta"+(sel?" sel":""),q.n+(sel?" (scelta)":"")); d.appendChild(el("small",null,q.d)); if(st.livello<4) d.style.opacity=.5; else if(mio&&!sel) d.onclick=()=>{ suono("tasto"); agisci(x=>Motore.specializza(x,i,q.k,MIO)); }; box.appendChild(d); } p.appendChild(box); }
   { const usi=(h.abMax||1)-(h.ab||0); p.appendChild(el("h3",null,"ABILITÀ SPECIALE · "+(usi>0?"ANCORA "+usi+(usi===1?" USO":" USI")+" IN QUESTO CAPITOLO":"GIÀ USATA IN QUESTO CAPITOLO"))); const box=el("div","scelte");
     ABILS[c.id].forEach((A,k)=>{ const ok=abSbloccata(st,k), sel=(h.abSel||0)===k, d=el("div","scelta"+(sel?" sel":""),A.nome+(sel?" (attiva)":"")); d.appendChild(el("small",null,ok?A.d:"Si sblocca al capitolo "+(SBLOCCO[k]+1))); if(!ok) d.style.opacity=.5;
       if(mio&&ok&&!sel) d.onclick=()=>{ suono("tasto"); agisci(x=>Motore.scegliAb(x,i,k,MIO)); }; box.appendChild(d); }); p.appendChild(box); }
@@ -2330,6 +2427,7 @@ addEventListener("appinstalled",()=>{ $("bInstalla").style.display="none"; alert
 if(mela&&!inApp) $("bInstalla").style.display="block";
 $("bInstalla").onclick=()=>{ suono("tasto"); if(invitoApp){ invitoApp.prompt(); invitoApp=null; } else alertino(mela?"Su iPhone e iPad: tocca il pulsante Condividi di Safari e poi «Aggiungi alla schermata Home».":"Apri il menu del browser e scegli «Installa app» oppure «Aggiungi a schermata Home»."); };
 $("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
+$("bSfida").onclick=()=>{ suono("tasto"); apriSfida(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
 $("bFermo").onclick=()=>{ meteRaggiungibili=null; agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
 $("bFine").onclick=()=>{ bersagliMiei=[]; agisci(s=>mioTurno(s)?Motore.fine(s):false); };
@@ -2339,6 +2437,10 @@ function scegliRianima(){ const st=Cliente.stato, ra=Motore.rianimabili(st); if(
   const box=el("div","scelte"); for(const q of ra){ const d=el("div","scelta",CLASSI[q.j].nome+(q.mezzo==="piuma"?" · piuma di fenice":" · pozione")); d.appendChild(el("small",null,q.mezzo==="piuma"?"da qualsiasi distanza, torna con la vita piena":"devi essergli accanto, torna con metà vita")); d.onclick=()=>{ chiudiVelo(); agisci(s=>mioTurno(s)?Motore.rianima(s,q.j,q.mezzo):false); }; box.appendChild(d); }
   p.appendChild(box); p.appendChild(bottone("Annulla","rosa",tornaVelo)); }
 $("bRia").onclick=()=>{ suono("tasto"); scegliRianima(); };
+let modoOgg=null;
+$("bTat").onclick=()=>{ suono("tasto"); if(modoOgg){ modoOgg=null; aggiornaTurno(false); return; } const st=Cliente.stato, Z=st.zaino.tat||{}, p=apriVelo("tat"); p.appendChild(el("h3",null,"OGGETTI TATTICI")); p.appendChild(el("div","rigaUp","Usarne uno vale come azione del turno, al posto dell'attacco."));
+  const box=el("div","scelte"); for(const k in TATTICI){ if(!(Z[k]>0)) continue; const d=el("div","scelta",TATTICI[k][0]+" ×"+Z[k]); d.appendChild(el("small",null,TATTICI[k][1])); d.onclick=()=>{ chiudiVelo(); if(k==="bomba"){ if(!Motore.bersagliBomba(st).length){ avviso("Nessun nemico entro 4 caselle e in vista"); return; } modoOgg="bomba"; aggiornaTurno(false); avviso("Tocca il nemico su cui lanciare la bomba"); } else agisci(s=>mioTurno(s)?Motore.usa(s,k):false); }; box.appendChild(d); }
+  p.appendChild(box); p.appendChild(bottone("Annulla","rosa",tornaVelo)); };
 $("bPoz").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.bevi(s):false); };
 $("bCentra").onclick=()=>{ const st=Cliente.stato; if(st) centraSu(st.turno,false); };
 $("bDiario").onclick=()=>{ if(Cliente.stato) mostraRiepilogo(Cliente.stato.log,"Diario del party"); };
@@ -2353,7 +2455,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
