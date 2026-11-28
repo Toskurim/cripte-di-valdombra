@@ -185,11 +185,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.2
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.2.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.2";
+const VERSIONE = "3.2.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -986,8 +986,8 @@ const Chat={ id:null, msg:[], es:null, tG:0, aperta:false, visto:0, primo:true, 
     if(this.primo){ this.primo=false; const n=this.nonLetti(); if(n>0) avviso(n===1?"C'è 1 messaggio nuovo nella chat del party":"Ci sono "+n+" messaggi nuovi nella chat del party"); }
     else for(const m of nuovi) if(!uguale(m.n,MIO)) this.annuncia(m);
     if(this.aperta){ this.letto(); this.disegna(); } this.segna(); },
-  annuncia(m){ suono("tasto"); const st=Cliente.stato, corto=m.t.length>70?m.t.slice(0,68)+"…":m.t; if(this.aperta) return;
-    if(st&&st.fase==="gioco"&&typeof m.e==="number"&&m.e>=0&&m.e<4&&st.posti[m.e]&&uguale(st.posti[m.e].g,m.n)) Cliente.vista.fumetto={chi:m.e,t:corto,fine:performance.now()+4500+corto.length*70}; else avviso(m.n+": "+corto); },
+  annuncia(m){ suono("tasto"); const st=Cliente.stato, corto=m.t.length>70?m.t.slice(0,68)+"…":m.t;
+    if(st&&st.fase==="gioco"&&typeof m.e==="number"&&m.e>=0&&m.e<4&&st.posti[m.e]&&uguale(st.posti[m.e].g,m.n)) Cliente.vista.fumetto={chi:m.e,t:corto,fine:performance.now()+4500+corto.length*70}; else if(!this.aperta) avviso(m.n+": "+corto); },
   nonLetti(){ return this.msg.filter(m=>m.o>this.visto&&!uguale(m.n,MIO)).length; },
   letto(){ if(this.msg.length){ this.visto=this.msg[this.msg.length-1].o; memoria(this.kV(),String(this.visto)); } },
   segna(){ const b=$("chatN"); if(!b) return; const n=this.id?this.nonLetti():0; b.textContent=n>9?"9+":String(n); b.style.display=n>0?"block":"none"; },
@@ -996,7 +996,7 @@ const Chat={ id:null, msg:[], es:null, tG:0, aperta:false, visto:0, primo:true, 
     try{ if(!DB_URL){ const l=JSON.parse(memoria(this.kL())||"[]"); l.push(m); memoria(this.kL(),JSON.stringify(l.slice(-50))); }
       else { const r=await fetch(this.base()+".json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},m,{o:{".sv":"timestamp"}}))}); if(!r.ok) throw 0; } }
     catch(x){ avviso("Messaggio non inviato: controlla la connessione"); return false; }
-    await this.carica(); if(st&&st.fase==="gioco"&&e>=0&&!this.aperta){ const c=t.length>70?t.slice(0,68)+"…":t; Cliente.vista.fumetto={chi:e,t:c,fine:performance.now()+4000}; } return true; },
+    await this.carica(); if(st&&st.fase==="gioco"&&e>=0){ const c=t.length>70?t.slice(0,68)+"…":t; Cliente.vista.fumetto={chi:e,t:c,fine:performance.now()+4000}; } return true; },
   mostra(si){ this.aperta=!!si; const p=$("chat"); if(!p) return; p.classList.toggle("on",this.aperta); if(this.aperta){ this.letto(); this.disegna(); this.segna(); this.posa(); } else { try{ $("chatT").blur(); }catch(e){} } },
   posa(){ const p=$("chat"), vv=window.visualViewport; if(p) p.style.bottom=(vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0)+"px"; },
   disegna(){ const l=$("chatL"); if(!l) return; l.textContent=""; const st=Cliente.stato, COL=["#ff8a8a","#ffc070","#7af0a8","#d0a8ff"];
