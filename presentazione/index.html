@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowbell – Le Cripte di Valdombra · Avventura a turni in pixel art per quattro amici</title>
+<meta name="description" content="Hollowbell è un'avventura a turni in pixel art per quattro eroi, in italiano, da giocare con gli amici dal telefono: 30 capitoli, 16 luoghi, boss, villaggio, sfida settimanale. Gratis, nel browser.">
+<meta property="og:title" content="Hollowbell – Le Cripte di Valdombra">
+<meta property="og:description" content="Quattro eroi, sette sigilli, una campana senza voce. Avventura a turni in pixel art da giocare con gli amici.">
+<meta property="og:image" content="img/eroi.png">
+<link rel="icon" type="image/png" href="../icona-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --notte:#150f36; --viola:#231a55; --viola2:#2f2470; --bordo:#4a3ca0; --oro:#ffd84a; --oro2:#ffb020; --rosa:#ff7ac0; --ciano:#5ef8e4; --carta:#fff6e0; --testo:#e9e4ff; --tenue:#b3a8e6; --px:"Press Start 2P",ui-monospace,monospace; }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ margin:0; background:var(--notte); color:var(--testo); font-family:"Atkinson Hyperlegible",system-ui,sans-serif; font-size:18px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(#ffffff22 1px,transparent 1.5px),radial-gradient(#b8a0ff22 1px,transparent 1.5px); background-size:90px 90px,140px 140px; background-position:10px 20px,60px 90px; }
+  img{ max-width:100%; height:auto; display:block; image-rendering:pixelated; }
+  a{ color:var(--ciano); }
+  .lato{ max-width:1080px; margin:0 auto; padding:0 20px; }
+  h1,h2,h3{ font-family:var(--px); font-weight:400; line-height:1.5; margin:0; text-wrap:balance; }
+  h2{ font-size:clamp(15px,2.6vw,22px); color:var(--oro); margin-bottom:10px; }
+  h3{ font-size:11px; color:var(--ciano); margin-bottom:8px; letter-spacing:.5px; }
+  p{ margin:0 0 14px; text-wrap:pretty; }
+  .occhiello{ font-family:var(--px); font-size:9px; letter-spacing:2px; color:var(--rosa); margin-bottom:14px; }
+  section{ padding:64px 0; }
+  .intro{ max-width:62ch; color:var(--tenue); margin-bottom:28px; }
+
+  /* testata */
+  header{ padding:28px 0 0; text-align:center; }
+  .scena{ border:4px solid var(--bordo); box-shadow:0 0 0 4px #0b0724, 0 14px 0 #0b072488; width:min(708px,100%); height:auto; margin:0 auto 34px; }
+  .sotto{ font-family:var(--px); font-size:clamp(8px,1.6vw,11px); letter-spacing:3px; color:var(--rosa); margin-bottom:12px; }
+  h1{ font-size:clamp(30px,8vw,64px); color:var(--oro); text-shadow:4px 4px 0 #a8501a, 8px 8px 0 #0b0724; letter-spacing:2px; margin-bottom:22px; }
+  .lancio{ font-size:clamp(18px,2.4vw,22px); max-width:34ch; margin:0 auto 26px; color:var(--testo); }
+  .btn{ display:inline-block; font-family:var(--px); font-size:13px; text-decoration:none; color:#3a1a00; background:linear-gradient(#ffe27a,#ffb020); border:4px solid #3a1a00; padding:18px 26px; box-shadow:0 6px 0 #a8501a, 0 10px 0 #0b0724; transition:transform .08s, box-shadow .08s; }
+  .btn:hover{ transform:translateY(2px); box-shadow:0 4px 0 #a8501a, 0 8px 0 #0b0724; }
+  .btn:active{ transform:translateY(6px); box-shadow:0 0 0 #a8501a, 0 4px 0 #0b0724; }
+  .btn:focus-visible, a:focus-visible{ outline:3px solid var(--ciano); outline-offset:4px; }
+  .nota{ font-size:14px; color:var(--tenue); margin-top:18px; }
+  .numeri{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:44px auto 0; max-width:760px; }
+  .numeri div{ background:var(--viola); border:3px solid var(--bordo); padding:14px 6px; }
+  .numeri b{ display:block; font-family:var(--px); font-size:clamp(16px,3.4vw,26px); color:var(--oro); font-weight:400; }
+  .numeri span{ font-size:13px; color:var(--tenue); }
+
+  /* schede */
+  .griglia{ display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .scheda{ background:var(--viola); border:3px solid var(--bordo); padding:20px; }
+  .scheda p{ margin:0; font-size:16px; color:var(--testo); }
+  .scheda.carta{ background:var(--carta); border-color:#a8672a; color:#4a2a12; } .scheda.carta h3{ color:#b03a1a; } .scheda.carta p{ color:#4a2a12; }
+
+  /* eroi */
+  .eroi{ display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .eroe{ background:var(--viola); border:3px solid var(--bordo); padding:18px; border-top-width:8px; }
+  .eroe:nth-child(1){ border-top-color:#ff4a5a; } .eroe:nth-child(2){ border-top-color:#ff9a3a; } .eroe:nth-child(3){ border-top-color:#3ad88a; } .eroe:nth-child(4){ border-top-color:#a070ff; }
+  .eroe b{ font-family:var(--px); font-size:13px; color:var(--oro); font-weight:400; display:block; margin-bottom:4px; }
+  .eroe i{ font-style:normal; font-size:14px; color:var(--rosa); display:block; margin-bottom:10px; }
+  .eroe p{ font-size:15.5px; margin:0 0 8px; } .eroe small{ color:var(--tenue); font-size:14px; }
+
+  /* galleria dei luoghi */
+  .luoghi{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
+  figure{ margin:0; background:#0b0724; border:3px solid var(--bordo); }
+  figure img{ width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+  figcaption{ padding:10px 12px 12px; font-size:14px; color:var(--tenue); line-height:1.4; }
+  figcaption b{ display:block; font-family:var(--px); font-weight:400; font-size:9px; color:var(--oro); margin-bottom:5px; line-height:1.6; }
+  .atto{ font-family:var(--px); font-size:10px; color:var(--ciano); margin:34px 0 14px; letter-spacing:1px; }
+
+  /* due colonne con schermata */
+  .coppia{ display:grid; gap:34px; grid-template-columns:minmax(0,1fr) minmax(0,300px); align-items:center; }
+  .coppia.rov{ grid-template-columns:minmax(0,300px) minmax(0,1fr); } .coppia.rov .tel{ order:-1; }
+  .tel{ border:4px solid #0b0724; outline:3px solid var(--bordo); background:#0b0724; }
+  ul.punti{ list-style:none; padding:0; margin:0; }
+  ul.punti li{ padding:0 0 12px 26px; position:relative; }
+  ul.punti li::before{ content:""; position:absolute; left:2px; top:9px; width:10px; height:10px; background:var(--oro); box-shadow:3px 3px 0 #a8501a; }
+  ul.punti b{ color:var(--oro); }
+
+  .passi{ counter-reset:p; display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .passi div{ counter-increment:p; background:var(--viola); border:3px solid var(--bordo); padding:18px 18px 18px 62px; position:relative; font-size:16px; }
+  .passi div::before{ content:counter(p); position:absolute; left:14px; top:16px; font-family:var(--px); font-size:20px; color:var(--oro); }
+  .passi b{ display:block; color:var(--ciano); }
+
+  .finale{ text-align:center; background:linear-gradient(var(--viola2),var(--viola)); border-top:4px solid var(--bordo); border-bottom:4px solid var(--bordo); }
+  .finale p{ max-width:46ch; margin:0 auto 26px; }
+  footer{ padding:30px 0 50px; text-align:center; font-size:14px; color:var(--tenue); }
+  @media (max-width:760px){ .luoghi{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } figcaption{ padding:8px 9px 10px; font-size:13px; } figcaption b{ font-size:8px; } section{ padding:46px 0; } .coppia,.coppia.rov{ grid-template-columns:1fr; } .coppia .tel,.coppia.rov .tel{ order:0; max-width:300px; margin:0 auto; } .numeri{ grid-template-columns:repeat(2,1fr); } body{ font-size:17px; } }
+  @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } .btn{ transition:none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lato">
+    <img class="scena" src="img/eroi.png" width="708" height="388" alt="I quattro eroi di Hollowbell davanti al castello di Valdombra, di notte: il guerriero Brando, il nano Durgan, l'esploratrice Lia e lo stregone Merovio.">
+    <div class="sotto">LE CRIPTE DI VALDOMBRA</div>
+    <h1>HOLLOWBELL</h1>
+    <p class="lancio">Quattro eroi, sette sigilli e una campana che non suona più. Un'avventura a turni in pixel art da giocare con gli amici, ognuno dal suo telefono.</p>
+    <a class="btn" href="../">Gioca adesso</a>
+    <p class="nota">Gratis, in italiano, nel browser. Niente da scaricare e niente account.</p>
+    <div class="numeri" aria-label="Il gioco in numeri">
+      <div><b>30</b><span>capitoli in tre atti</span></div>
+      <div><b>16</b><span>luoghi diversi</span></div>
+      <div><b>26</b><span>tipi di nemici</span></div>
+      <div><b>9</b><span>boss con il loro bottino</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="cose">
+  <div class="lato">
+    <div class="occhiello">CHE GIOCO È</div>
+    <h2>Un'avventura da tavolo, ma sul telefono</h2>
+    <p class="intro">Si tirano i dadi, ci si muove sulla mappa, si combatte a turni. Le stanze si scoprono man mano che avanzate, e dietro ogni porta può esserci un forziere, un nemico o qualcuno con cui parlare.</p>
+    <div class="griglia">
+      <div class="scheda"><h3>SEMPRE IN QUATTRO</h3><p>Gli eroi sono quattro in ogni partita. Se siete in meno, quelli senza giocatore li muove il computer: vi seguono, tengono il loro ruolo e vi rialzano se cadete.</p></div>
+      <div class="scheda"><h3>OGNUNO QUANDO PUÒ</h3><p>La partita resta ferma finché non tocca a qualcuno. Potete giocare tutti insieme in una sera o una mossa al giorno: al rientro il gioco vi racconta cosa è successo mentre eravate via.</p></div>
+      <div class="scheda"><h3>IL VOSTRO PARTY</h3><p>Scegliete un nome e una parola segreta per il gruppo. Chi li conosce entra, gli altri no. Il salvataggio è online: si riprende da qualsiasi telefono o computer.</p></div>
+      <div class="scheda"><h3>UNA STORIA VERA</h3><p>Trenta capitoli collegati da una trama, con racconti illustrati tra uno e l'altro, pergamene da trovare e tre bivi in cui decidete voi che strada prendere.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="eroi">
+  <div class="lato">
+    <div class="occhiello">I QUATTRO EROI</div>
+    <h2>Ognuno con il suo mestiere</h2>
+    <p class="intro">Ogni eroe ha tre abilità speciali da sbloccare, due specializzazioni tra cui scegliere e un equipaggiamento che si vede addosso. A fine capitolo si sceglie un potenziamento.</p>
+    <div class="eroi">
+      <div class="eroe"><b>BRANDO</b><i>Guerriero</i><p>Sta davanti e prende i colpi al posto degli altri. Può provocare i nemici perché se la prendano con lui.</p><small>Diventa Paladino o Berserker.</small></div>
+      <div class="eroe"><b>DURGAN</b><i>Nano</i><p>Colpisce tutti quelli che ha intorno e disinnesca le trappole. Brontola, ma non molla mai.</p><small>Diventa Guardiano o Geniere.</small></div>
+      <div class="eroe"><b>LIA</b><i>Esploratrice</i><p>Tira con l'arco da lontano, corre più degli altri e sa sparire nell'ombra quando serve.</p><small>Diventa Cacciatrice o Ombra.</small></div>
+      <div class="eroe"><b>MEROVIO</b><i>Stregone</i><p>Fragile ma devastante: globi di fuoco, catene di gelo e una luce che risana tutto il gruppo.</p><small>Diventa Chierico o Piromante.</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="luoghi">
+  <div class="lato">
+    <div class="occhiello">I LUOGHI</div>
+    <h2>Dalle cripte alla cima del mondo, e ritorno</h2>
+    <p class="intro">Ogni capitolo ha la sua mappa, generata apposta per il vostro party, con il suo clima, la sua musica e i suoi nemici. Queste sono schermate vere del gioco.</p>
+
+    <div class="atto">ATTO I · LA CAMPANA GEMELLA</div>
+    <div class="luoghi">
+      <figure><img src="img/atrio.png" alt="Sala di una cripta viola con lanterne, colonne e un tappeto rosso." loading="lazy" width="520" height="520"><figcaption><b>L'ATRIO DELLE LANTERNE</b>Le cripte sotto Valdombra, dove tutto comincia.</figcaption></figure>
+      <figure><img src="img/giardino.png" alt="Sala verde invasa dalle piante, con colonne e muri coperti d'edera." loading="lazy" width="520" height="520"><figcaption><b>IL GIARDINO SEPOLTO</b>Il primo custode aspetta qui, da trecento anni.</figcaption></figure>
+      <figure><img src="img/bosco.png" alt="Radura erbosa in un bosco fitto, di notte, con un sentiero di terra battuta." loading="lazy" width="520" height="520"><figcaption><b>IL BOSCO DELLE LUCCIOLE</b>Fuori dalle cripte, di notte, tra tende e falò.</figcaption></figure>
+      <figure><img src="img/grotte.png" alt="Grotta di roccia viola con pareti irregolari." loading="lazy" width="520" height="520"><figcaption><b>LE GROTTE DEL SUSSURRO</b>Ragni, eco, e un cancello che vuole una chiave.</figcaption></figure>
+      <figure><img src="img/villaggio.png" alt="Sala con colonne e un tappeto blu, tra muri a graticcio e tetti rossi." loading="lazy" width="520" height="520"><figcaption><b>IL VILLAGGIO ABBANDONATO</b>Tetti rossi, finestre accese e nessuno in casa.</figcaption></figure>
+      <figure><img src="img/passo.png" alt="Valico di montagna coperto di neve, con rocce e ghiaccioli." loading="lazy" width="520" height="520"><figcaption><b>IL PASSO DEL CORVO</b>Neve, lupi e un Capobranco che fa da avvertimento.</figcaption></figure>
+    </div>
+
+    <div class="atto">ATTO II · LA STRADA DEL SUD</div>
+    <div class="luoghi">
+      <figure><img src="img/deserto.png" alt="Rovine di arenaria nel deserto, con sabbia chiara e incisioni sulle rocce." loading="lazy" width="520" height="520"><figcaption><b>LE ROVINE NELLA SABBIA</b>Obelischi, scorpioni e sabbia negli stivali.</figcaption></figure>
+      <figure><img src="img/tomba.png" alt="Interno di una tomba di arenaria dorata con lanterne e un tappeto blu." loading="lazy" width="520" height="520"><figcaption><b>LA TOMBA DEL RE SCORPIONE</b>Mummie che si voltano tutte insieme.</figcaption></figure>
+      <figure><img src="img/autunno.png" alt="Radura dall'erba dorata tra alberi dalle chiome arancioni." loading="lazy" width="520" height="520"><figcaption><b>IL BOSCO CHE NON CADE</b>Un autunno fermo da tre secoli.</figcaption></figure>
+      <figure><img src="img/sommersa.png" alt="Rovine azzurre di una città sott'acqua, con lastre di pietra blu." loading="lazy" width="520" height="520"><figcaption><b>LA CITTÀ SOMMERSA</b>Una strada che continua sott'acqua.</figcaption></figure>
+      <figure><img src="img/fucine.png" alt="Caverna di basalto scuro con crepe incandescenti." loading="lazy" width="520" height="520"><figcaption><b>LE FUCINE SPENTE</b>Dentro il vulcano, dove la roccia respira.</figcaption></figure>
+      <figure><img src="img/mercato.png" alt="Sala lilla con colonne e un tappeto rosa, tra case viola con le lanterne accese." loading="lazy" width="520" height="520"><figcaption><b>IL MERCATO DELLE OMBRE</b>Apre solo di notte. Vendono anche nomi usati.</figcaption></figure>
+      <figure><img src="img/biblioteca.png" alt="Sala con pavimento di marmo a scacchi, colonne e un tappeto rosso." loading="lazy" width="520" height="520"><figcaption><b>LA BIBLIOTECA CAPOVOLTA</b>Si entra dal tetto e si legge dall'ultima pagina.</figcaption></figure>
+    </div>
+
+    <div class="atto">ATTO III · LA CAMPANA SENZA VOCE</div>
+    <div class="luoghi">
+      <figure><img src="img/ghiacciaio.png" alt="Distesa di ghiaccio azzurro con pareti di neve." loading="lazy" width="520" height="520"><figcaption><b>IL GHIACCIAIO CHE CANTA</b>Una ninna nanna, sempre la stessa.</figcaption></figure>
+      <figure><img src="img/funghi.png" alt="Caverna buia con funghi giganti viola e rosa." loading="lazy" width="520" height="520"><figcaption><b>LE RADICI DEL MONDO</b>Funghi alti come case e ragni che non amano la luce.</figcaption></figure>
+      <figure><img src="img/nuvole.png" alt="Passerella chiara sospesa tra nuvole rosa e bianche." loading="lazy" width="520" height="520"><figcaption><b>IL PONTE DELLE NUVOLE</b>Si cammina finché non ci si pensa troppo.</figcaption></figure>
+      <figure><img src="img/fortezza.png" alt="Sala di pietra grigio-verde con lanterne alle pareti." loading="lazy" width="520" height="520"><figcaption><b>LA FORTEZZA CAPOVOLTA</b>Una corte di spettri che balla da trecento anni.</figcaption></figure>
+      <figure><img src="img/campana.png" alt="Sala nera e oro con pavimento a scacchi, colonne bianche e lanterne dorate." loading="lazy" width="520" height="520"><figcaption><b>LA CAMPANA SENZA VOCE</b>L'ultima sala. Qualcuno deve dire il proprio nome.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="combattimento">
+  <div class="lato">
+    <div class="coppia">
+      <div>
+        <div class="occhiello">IL COMBATTIMENTO</div>
+        <h2>Semplice da capire, con tante scelte dentro</h2>
+        <p class="intro">Si tirano i dadi d'attacco contro gli scudi dell'avversario. Poi però conta dove vi mettete, chi colpite per primo e cosa avete nello zaino.</p>
+        <ul class="punti">
+          <li><b>Stati alterati.</b> Veleno, fuoco, gelo e stordimento, sugli eroi e sui nemici.</li>
+          <li><b>Combinazioni.</b> Un nemico gelato colpito dal guerriero va in frantumi; uno avvelenato colpito col fuoco esplode in una nube tossica.</li>
+          <li><b>Posizione.</b> Prendete un nemico tra due eroi per un dado in più; mettetevi dietro una colonna per ripararvi dalle frecce.</li>
+          <li><b>Oggetti tattici.</b> Bombe, fumogeni e pergamene del richiamo. E barili esplosivi da far saltare al momento giusto.</li>
+          <li><b>Nemici che ragionano.</b> Gli arcieri tengono la distanza, i lupi puntano il più debole, lo sciamano cura i suoi, i codardi scappano.</li>
+          <li><b>Boss in due fasi.</b> A metà vita si infuriano e chiamano rinforzi. Quando cadono, festa a tema e un oggetto leggendario.</li>
+        </ul>
+      </div>
+      <img class="tel" src="img/globo.png" width="390" height="760" alt="Schermata di gioco: lo stregone ha appena lanciato un globo di fuoco che esplode su un passo innevato." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="villaggio">
+  <div class="lato">
+    <div class="coppia rov">
+      <div>
+        <div class="occhiello">TRA UN CAPITOLO E L'ALTRO</div>
+        <h2>Il villaggio</h2>
+        <p class="intro">Finito un capitolo si torna al villaggio, a spendere le monete e a decidere come ripartire.</p>
+        <ul class="punti">
+          <li><b>Il fabbro</b> porta ogni oggetto fino a +3 con monete e materiali, e vende armi e armature.</li>
+          <li><b>L'alchimista</b> prepara pozioni, piume di fenice, elisir e oggetti tattici.</li>
+          <li><b>La taverna</b> tiene il conto dei vostri trofei: bestiario, oggetti leggendari, pergamene, missioni riuscite.</li>
+          <li><b>In piazza</b> scegliete il potenziamento, la strada ai bivi e, se vi sentite forti, qualche maledizione in cambio di un premio più ricco.</li>
+        </ul>
+        <p>Lungo la strada trovate anche mercanti, prigionieri, gatti neri e bardi stonati: a ognuno potete rispondere in più modi, e non sempre finisce bene.</p>
+      </div>
+      <img class="tel" src="img/taverna.png" width="390" height="760" alt="Schermata della taverna con i trofei del party e il bestiario dei nemici sconfitti." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="modi">
+  <div class="lato">
+    <div class="occhiello">E DOPO IL FINALE</div>
+    <h2>Tre modi per continuare</h2>
+    <div class="griglia" style="margin-top:22px">
+      <div class="scheda carta"><h3>LE CRIPTE SENZA FINE</h3><p>Finita la storia, si continua a scendere con gli stessi eroi: capitoli sempre più duri, senza un fondo. Fin dove arrivate?</p></div>
+      <div class="scheda carta"><h3>LA SFIDA DELLA SETTIMANA</h3><p>Ogni lunedì un capitolo uguale per tutti, con gli stessi eroi. Meno giri e meno cadute, più punti. La classifica è comune a tutti i party.</p></div>
+      <div class="scheda carta"><h3>MISSIONI E SEGRETI</h3><p>Una missione secondaria per capitolo, nascondigli negli angoli, forzieri che mordono e un paio di sorprese che non vi diciamo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="come">
+  <div class="lato">
+    <div class="occhiello">COME SI COMINCIA</div>
+    <h2>Un minuto e siete dentro</h2>
+    <div class="passi" style="margin-top:22px">
+      <div><b>Apri il gioco</b>Dal telefono o dal computer. Se vuoi, lo installi come app dal pulsante nella prima schermata.</div>
+      <div><b>Crea il party</b>Scrivi il tuo nome, un nome per il gruppo e una parola segreta.</div>
+      <div><b>Chiama gli amici</b>Manda loro nome e parola segreta: entrano e scelgono un eroe.</div>
+      <div><b>Tira i dadi</b>I posti rimasti vuoti li gioca il computer. Si parte subito.</div>
+    </div>
+  </div>
+</section>
+
+<section class="finale">
+  <div class="lato">
+    <h2>La campana aspetta</h2>
+    <p>«Suonerà una volta sola, quando chi non ha voce dirà il proprio nome.»</p>
+    <a class="btn" href="../">Gioca a Hollowbell</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="lato">
+    Hollowbell – Le Cripte di Valdombra · Stagione 1 · gioco gratuito, senza pubblicità.<br>
+    Codice e versioni su <a href="https://github.com/Toskurim/cripte-di-valdombra">GitHub</a>.
+  </div>
+</footer>
+</body>
+</html>

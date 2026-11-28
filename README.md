@@ -2,6 +2,10 @@
 
 Dungeon a turni in pixel art per 4 eroi, da giocare con gli amici dal telefono. In italiano.
 
+**Presentazione del gioco:** https://toskurim.github.io/cripte-di-valdombra/presentazione/  
+**Gioca:** https://toskurim.github.io/cripte-di-valdombra/
+
+
 **Gioca:** https://toskurim.github.io/cripte-di-valdombra/
 
 Versione attuale: **3.0** (Stagione 1 completa: 30 capitoli in tre atti)
