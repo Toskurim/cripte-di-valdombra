@@ -116,6 +116,9 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 #chatRiga{display:flex;gap:6px;padding:7px 8px;background:#241a60;align-items:center}
 #chatT{flex:1;min-width:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;padding:9px 8px;border:0;background:#fff4d6;color:#3a2412;box-shadow:0 0 0 2px #0e0a26;border-radius:0}
 #chatRiga .btn{margin:0;padding:11px 10px}
+#chiedi{position:fixed;inset:0;z-index:60;background:#0e0a26cc;display:flex;align-items:center;justify-content:center;padding:18px}
+.chiediC{background:#fffaf0;color:#3a2412;border:4px solid #a8672a;box-shadow:0 0 0 3px #4a2500,0 10px 0 #0006;padding:16px 14px 12px;max-width:380px;width:100%;text-align:center}
+.chiediC h3{font-size:10px;color:#a0320f;margin:0 0 10px;line-height:1.6} .chiediC p{font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.4;margin:0 0 9px} .chiediC .btn{width:100%;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -173,7 +176,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <button class="btn blu" id="bFermo" style="display:none">Resta fermo</button>
     <button class="btn rosa" id="bFine" style="display:none">Fine turno</button>
   </div>
-  <div id="extra"><button class="btn piccolo" id="bAbil" style="display:none"></button><button class="btn piccolo rosa" id="bPoz" style="display:none"></button><button class="btn piccolo blu" id="bRia" style="display:none"></button><button class="btn piccolo" id="bTat" style="display:none"></button></div>
+  <div id="extra"><button class="btn piccolo" id="bAbil" style="display:none"></button><button class="btn piccolo rosa" id="bPoz" style="display:none"></button><button class="btn piccolo blu" id="bRia" style="display:none"></button><button class="btn piccolo" id="bTat" style="display:none"></button><button class="btn piccolo rosa" id="bUscita" style="display:none">Esci dal capitolo</button></div>
   <div id="squadra"></div>
 </section>
 
@@ -185,11 +188,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.2.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.3
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.2.1";
+const VERSIONE = "3.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -655,7 +658,7 @@ const Motore={
     s.eroi.forEach((h,i)=>{ if(s.posti[i].g) return; const cl=CLASSI[i].id; for(const slot of SLOT){ const tipo=slot==="acc2"?"acc":slot; let best=null, bv=val(OGG[h.eq[slot]]||{},cl)+.01;
       for(const k of s.zaino.ogg){ const o=OGG[k]; if(o.slot!==tipo||(o.cl&&!o.cl.includes(cl))) continue; const q=val(o,cl); if(q>bv){ bv=q; best=k; } }
       if(best){ s.zaino.ogg.splice(s.zaino.ogg.indexOf(best),1); const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio); h.eq[slot]=best; } } }); },
-  livello(s,n){ this.autoEq(s); this.allinea(s); s.mal=s.male||[]; s.male=[]; s.record=Math.max(s.record||0,n+1); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; if(s.eroi.some(h=>h.sp==="geniere")){ s.zaino.tat=s.zaino.tat||{}; s.zaino.tat.bomba=(s.zaino.tat.bomba||0)+1; } s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
+  livello(s,n){ s.uscire=null; s.pronti=null; this.autoEq(s); this.allinea(s); s.mal=s.male||[]; s.male=[]; s.record=Math.max(s.record||0,n+1); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; if(s.eroi.some(h=>h.sp==="geniere")){ s.zaino.tat=s.zaino.tat||{}; s.zaino.tat.bomba=(s.zaino.tat.bomba||0)+1; } s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
     const M=mappaDi(s), v=new Uint8Array(M.W*M.H);
     s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.ba=s.elisir?1:0; h.pv=vitaMax(h); h.ab=0; if(!abSbloccata(s,h.abSel||0)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
     s.frammenti=clona(M.framm); s.totale=s.frammenti.length; s.cose=clona(M.cose); s.obiettivo=M.obiettivo; s.zaino.chiave=0; if(s.oro0===undefined||s.liv0!==n){ s.oro0=s.zaino.oro; s.poz0=s.zaino.pozioni; s.liv0=n; s.tent=0; } else { s.tent=(s.tent||0)+1; s.zaino.oro=s.oro0; s.zaino.pozioni=Math.max(1,s.poz0)+Math.min(3,s.tent); }
@@ -748,6 +751,9 @@ const Motore={
     if(k===0){ const nuovi=[]; for(let j=0;j<2;j++){ const q=this.spunta(s,h,L.mostri[rnd(L.mostri.length)],3,5); if(q) nuovi.push(q); } if(nuovi.length) this.ev(s,{t:"caso",k:"imboscata",e,nuovi}); }
     else if(k===1){ if(h.pv>1){ h.pv--; this.ev(s,{t:"caso",k:"crollo",e,pv:h.pv}); } }
     else { const p=this.spunta(s,h,-1,1,3); if(p){ const o={x:p[0],y:p[1],k:"forz",c:"oro"}; s.cose.push(o); this.ev(s,{t:"caso",k:"dono",e,o}); } } },
+  restano(s){ return {f:(s.cose||[]).filter(o=>o.k==="forz").length,fr:(s.frammenti||[]).length}; },
+  esci(s){ if(s.fase!=="gioco"||s.uscire==null) return false; const h=s.eroi[s.uscire], u=mappaDi(s).uscita, ob=s.obiettivo; s.uscire=null;
+    if(!u||h.x!==u.x||h.y!==u.y||h.pv<=0||(ob==="chiave"&&!s.zaino.chiave)||(ob!=="chiave"&&ob!=="fuga")) return; this.premia(s); },
   premia(s){ if(s.sfida){ s.sfida.p=Math.max(0,1000-(s.giri||0)*10-(s.caduti||0)*40-(s.sfida.r||0)*150+(s.eroi.filter(h=>h.pv>0).length*25)); s.sfida.giri=s.giri||0; s.fase="fine"; s.dadi=null; s.incontro=null; this.ev(s,{t:"sfidafine",p:s.sfida.p}); return; }
     if(s.mal&&s.mal.length){ const k=s.mal.length; s.zaino.oro+=12*k; s.zaino.mat=(s.zaino.mat||0)+2*k; this.ev(s,{t:"maledetto",k}); }
     const q=s.q; if(q&&q.ok===undefined){ const ok=q.k==="illesi"?!(s.caduti>0):q.k==="rapidi"?(s.giri||0)<=q.n:q.k==="forzieri"?!s.cose.some(o=>o.k==="forz"):!(s.scattate>0); q.ok=ok?1:0; if(ok){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; s.mfatte=(s.mfatte||0)+1; } this.ev(s,{t:"missione",ok:q.ok,k:q.k}); }
@@ -810,7 +816,9 @@ const Motore={
       const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
     const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
-    const fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false, ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
+    let fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false; if(s.uscire===i) s.uscire=null;
+    if(fine&&ob!=="frammenti"&&h.pv>0&&s.posti.some(q=>q&&q.g)){ const r=this.restano(s); if(r.f+r.fr>0||(s.q&&s.q.ok===undefined&&s.q.k==="forzieri"&&r.f>0)){ fine=false; s.uscire=i; s.uscireN=(s.uscireN||0)+1; } }
+    const ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
     this.ev(s,{t:"muovi",e:i,chi:this.chi(s,i),via,n:presi,z:nuovi>=6?1:0,racc,tr,dis,sv,ko:ko?1:0,pv:h.pv,fine:fine?1:0});
     if(fine){ this.premia(s); return; }
     if(ko&&this.tuttiKo(s)){ this.sconfitta(s); return; }
@@ -922,7 +930,8 @@ const Motore={
     if(!meta){ for(const t of s.trappole) if(t.v){ const q=tutto[chiave(t.x,t.y)]; if(q&&q.d<best){ best=q.d; meta=[t.x,t.y]; } } }
     if(!meta) return this.muovi(s,h.x,h.y); return vai(meta[0],meta[1]); },
   scegli(s,i,idx,nome){ if(s.fase!=="premio"||!uguale(s.posti[i].g,nome)||!offerte(s,i).includes(idx)) return false; s.scelte[i]=idx; },
-  avanti(s){ if(s.fase!=="premio"||!s.scelte.every(x=>x!==null)) return false;
+  avanti(s,chi,forza){ if(s.fase!=="premio"||!s.scelte.every(x=>x!==null)) return false;
+    { const um=[...new Set(s.posti.map(q=>q&&q.g).filter(Boolean))], io=chi&&um.find(n=>uguale(n,chi)); if(um.length>1&&io&&!forza){ s.pronti=s.pronti||{}; if(s.pronti[io]&&!um.every(n=>s.pronti[n])) return false; s.pronti[io]=1; if(!um.every(n=>s.pronti[n])) return; } }
     s.scelte.forEach((idx,i)=>{ const u=POTENZIAMENTI[CLASSI[i].id][idx]; for(const k in u.s) s.eroi[i].stat[k]+=u.s[k]; if(u.x==="ab") s.eroi[i].abMax=(s.eroi[i].abMax||1)+1; s.eroi[i].pot.push(u.n); this.ev(s,{t:"pot",e:i,chi:this.chi(s,i),n:u.n}); });
     if(s.livello+1<LIVELLI.length||s.infinito) this.livello(s,s.livello+1); else { s.fase="fine"; this.ev(s,{t:"fine"}); } },
   admin(s,cfg,nome){ const n=cfg.cap|0; if(!LIVELLI[n]||!nome) return false;
@@ -2143,6 +2152,8 @@ function ciclo(ora){
     g.fillStyle="rgba(10,5,40,.78)"; g.fillRect(cx-w/2,cy-3,w,L.di.length?32:18);
     L.da.forEach((q,k)=>g.drawImage(DLOTTA[gira?Math.floor(ora/70+k)%2:q][0],Math.round(cx-L.da.length*7+k*14+1),cy));
     L.di.forEach((q,k)=>g.drawImage(DLOTTA[gira?Math.floor(ora/70+k+1)%2:q][1],Math.round(cx-L.di.length*7+k*14+1),cy+14)); }
+  if(miniGrande){ const k=Math.min((UW-10)/M.W,(UH-14)/M.H), w=M.W*k, hh=M.H*k, bx=(UW-w)/2, by=(UH-hh)/2; g.fillStyle="rgba(10,5,40,.9)"; g.fillRect(0,0,UW,UH); g.fillStyle="#ffd84a"; g.fillRect(bx-2,by-2,w+4,hh+4); g.fillStyle="#0e0a26"; g.fillRect(bx-1,by-1,w+2,hh+2); g.drawImage(mini,bx,by,w,hh);
+    const COLE=["#ff5a5a","#ffb030","#5af08a","#c890ff"]; if(Math.floor(ora/350)%2) v.pos.forEach((q,i)=>{ if(v.pv[i]<=0) return; g.fillStyle="#ffffff"; g.fillRect(bx+q.x*k-1,by+q.y*k-1,k+2,k+2); g.fillStyle=COLE[i]; g.fillRect(bx+q.x*k,by+q.y*k,k,k); }); }
   g.setTransform(1,0,0,1,0,0);
   if(v.bagliore){ const b=v.bagliore, p=(ora-b.t0)/b.d; if(p<1){ g.globalAlpha=b.a*(1-p); g.fillStyle=b.c; g.fillRect(0,0,tela.width,tela.height); g.globalAlpha=1; } else v.bagliore=null; }
   if(v.trema){ const q=v.trema, p=(ora-q.t0)/q.d; if(p<1){ const f=q.f*(1-p); tela.style.transform="translate("+((Math.random()-.5)*f*2).toFixed(1)+"px,"+((Math.random()-.5)*f*2).toFixed(1)+"px)"; } else { v.trema=null; tela.style.transform=""; } }
@@ -2169,6 +2180,7 @@ tela.addEventListener("pointermove",e=>{ if(!punte.has(e.pointerId)) return; pun
 tela.addEventListener("pointercancel",e=>{ punte.delete(e.pointerId); trascina=null; });
 tela.addEventListener("wheel",e=>{ e.preventDefault(); const o=performance.now(); if(o-tRot<140) return; tRot=o; zooma(e.deltaY<0?1:-1); camLibera=true; },{passive:false});
 tela.addEventListener("pointerup",e=>{ punte.delete(e.pointerId); const tr=trascina; trascina=null; if(!tr||tr.mosso||saltaTocco) return;
+  if(Cliente.stato&&Cliente.stato.fase==="gioco"&&MAPPA){ const r0=tela.getBoundingClientRect(), ux=(e.clientX-r0.left)/r0.width*176, uy=(e.clientY-r0.top)/r0.height*208; if(miniGrande){ miniGrande=false; suono("tasto"); return; } if(ux>=176-MAPPA.W-8&&uy<=MAPPA.H+8){ miniGrande=true; suono("tasto"); return; } }
   const st=Cliente.stato; if(!st||st.fase!=="gioco"||Cliente.occupato) return;
   const r=tela.getBoundingClientRect(), x=Math.floor((camOx+(e.clientX-r.left)/r.width*tela.width/scala())/T), y=Math.floor((camOy+(e.clientY-r.top)/r.height*tela.height/scala())/T);
   if(modoOgg==="bomba"){ modoOgg=null; const mb=Motore.bersagliBomba(st).find(m=>m.x===x&&m.y===y); if(mb) agisci(s=>mioTurno(s)?Motore.usa(s,"bomba",mb.id):false); else { avviso("Lì non c'è un nemico a portata: bomba rimessa nello zaino"); aggiornaTurno(false); } return; }
@@ -2205,10 +2217,19 @@ function aggiornaGioco(){
     d.onclick=()=>scheda(i); sq.appendChild(d); });
   aggiornaTurno(false);
 }
+let uscitaChiesta=null, miniGrande=false;
+function chiedi(titolo,righe,si,no,fn){ let d=$("chiedi"); if(d) d.remove(); d=el("div"); d.id="chiedi"; const c=el("div","chiediC"); c.appendChild(el("h3",null,titolo)); for(const r of righe) c.appendChild(el("p",null,r));
+  c.appendChild(bottone(si,"",()=>{ d.remove(); fn(); })); c.appendChild(bottone(no,"blu",()=>d.remove())); d.appendChild(c); document.body.appendChild(d); }
+function chiediUscita(){ const st=Cliente.stato; if(!st||st.uscire==null) return; const r=Motore.restano(st), righe=[];
+  if(r.f) righe.push(r.f===1?"C'è ancora 1 forziere chiuso.":"Ci sono ancora "+r.f+" forzieri chiusi."); if(r.fr) righe.push(r.fr===1?"Manca 1 frammento da raccogliere.":"Mancano "+r.fr+" frammenti da raccogliere.");
+  if(st.q&&st.q.ok===undefined) righe.push("Missione secondaria: «"+testoMissione2(st.q)+"»"+(st.q.k==="forzieri"&&r.f?" — non ancora completata.":st.q.k==="rapidi"?" — siete al giro "+((st.giri||0)+1)+".":"."));
+  righe.push("Se uscite adesso il capitolo finisce qui. Se restate, potete uscire quando volete con il tasto «Esci dal capitolo».");
+  chiedi("USCIRE DAL CAPITOLO?",righe,"Esci adesso","Resto ancora",()=>agisci(s=>Motore.esci(s))); }
 function aggiornaTurno(inAnimazione){
   const st=Cliente.stato; if(!st) return; const tn=$("turno"), bd=$("bDadi"), bf=$("bFermo"), bx=$("bFine"), ba=$("bAbil"), bp=$("bPoz");
-  tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none";
+  tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none"; $("bUscita").style.display="none";
   if(st.fase!=="gioco"){ bd.style.display="none"; bf.style.display="none"; modoAb=false; return; }
+  if(!inAnimazione&&st.uscire!=null&&[0,1,2,3].some(i=>Cliente.mio(i))&&(Cliente.mio(st.uscire)||!st.posti[st.uscire].g)){ $("bUscita").style.display="block"; const k=st.seme+":"+st.livello+":"+st.uscireN; if(uscitaChiesta!==k){ uscitaChiesta=k; if(Cliente.mio(st.uscire)) chiediUscita(); else avviso(CLASSI[st.uscire].nome.split(" ")[0]+" è all'uscita: quando volete, «Esci dal capitolo»"); } }
   if(inAnimazione||st.turno===4){ bd.style.display="block"; bd.disabled=true; bf.style.display="none"; bd.textContent=st.turno===4&&!inAnimazione?"Si muovono i nemici…":"…"; if(st.turno===4&&!inAnimazione) tn.textContent="Turno dei nemici"; return; }
   const c=CLASSI[st.turno], h=st.eroi[st.turno], mio=Cliente.mio(st.turno), umano=!!st.posti[st.turno].g, b=el("b",null,c.nome);
   if(mio&&!st.agito&&(st.passo==="tiro"||st.passo==="dopo")) bersagliMiei=bersagli(MAPPA,Cliente.vista.visto,st,st.turno);
@@ -2449,7 +2470,11 @@ function mostraPremi(){
     p.appendChild(el("h3",null,"BESTIARIO · "+tot+" NEMICI SCONFITTI · "+Object.keys(B).length+" TIPI SU "+MOSTRI.filter(m=>!m.fermo).length));
     const gr=el("div","scelte"); gr.style.gridTemplateColumns="repeat(3,1fr)"; MOSTRI.forEach((m,t)=>{ if(m.fermo) return; const d=el("div","scelta"), n=B[t]||0; d.style.cssText="text-align:center;padding:6px 2px;font-size:7px;line-height:1.5"; const c=tavola(32,32); if(n){ const sp=MSPR[t][0]; c.getContext("2d").drawImage(sp,0,0,sp.width,sp.height,0,0,32,32); } else { const g=c.getContext("2d"); g.fillStyle="#3a2a5a"; g.fillRect(8,6,16,20); g.fillStyle="#fff4d6"; g.fillRect(14,11,4,6); g.fillRect(14,20,4,3); } c.style.cssText="width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px"; d.appendChild(c); d.appendChild(document.createTextNode(n?m.nome+" ×"+n:"???")); gr.appendChild(d); }); p.appendChild(gr);
   }
-  const tutti=st.scelte.every(x=>x!==null), b=bottone(st.livello+1>=LIVELLI.length&&!st.infinito?"Concludi":"Parti per il prossimo capitolo","",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b);
+  const tutti=st.scelte.every(x=>x!==null), parti=st.livello+1>=LIVELLI.length&&!st.infinito?"Concludi":"Parti per il prossimo capitolo", um=[...new Set(st.posti.map(q=>q&&q.g).filter(Boolean))], pr=st.pronti||{}, io=um.find(n=>uguale(n,MIO)), mancano=um.filter(n=>!pr[n]&&n!==io);
+  if(um.length<2||!io){ const b=bottone(parti,"",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b); }
+  else { p.appendChild(el("div","rigaUp","Pronti a partire: "+um.map(n=>(pr[n]?"✓ ":"… ")+n).join(" · ")));
+    if(!pr[io]){ const b=bottone(mancano.length?"Ho finito, sono pronto":parti,"",()=>agisci(x=>Motore.avanti(x,MIO))); b.disabled=!tutti; p.appendChild(b); if(tutti&&mancano.length) p.appendChild(el("div","rigaUp","Si parte quando tutti i giocatori hanno detto di essere pronti, così nessuno resta a metà della spesa.")); }
+    else { p.appendChild(el("div","rigaUp","Tu sei pronto. Si aspetta: "+mancano.join(", ")+".")); const b=bottone("Parti lo stesso","blu piccolo",()=>chiedi("PARTIRE SENZA ASPETTARE?",[mancano.join(", ")+(mancano.length>1?" non hanno":" non ha")+" ancora detto di essere pronto.","Se partite adesso non potrà più comprare né potenziare prima del prossimo capitolo."],"Parti lo stesso","Aspetto",()=>agisci(x=>Motore.avanti(x,MIO,true)))); b.disabled=!tutti; p.appendChild(b); } }
   if(!tutti) p.appendChild(el("div","rigaUp","Si riparte quando tutti hanno scelto il potenziamento in Piazza. La partita aspetta."));
 }
 /* ---------- incontri: personaggi con cui parlare ---------- */
@@ -2574,6 +2599,7 @@ function scegliRianima(){ const st=Cliente.stato, ra=Motore.rianimabili(st); if(
   const box=el("div","scelte"); for(const q of ra){ const d=el("div","scelta",CLASSI[q.j].nome+(q.mezzo==="piuma"?" · piuma di fenice":" · pozione")); d.appendChild(el("small",null,q.mezzo==="piuma"?"da qualsiasi distanza, torna con la vita piena":"devi essergli accanto, torna con metà vita")); d.onclick=()=>{ chiudiVelo(); agisci(s=>mioTurno(s)?Motore.rianima(s,q.j,q.mezzo):false); }; box.appendChild(d); }
   p.appendChild(box); p.appendChild(bottone("Annulla","rosa",tornaVelo)); }
 $("bRia").onclick=()=>{ suono("tasto"); scegliRianima(); };
+$("bUscita").onclick=()=>{ suono("tasto"); chiediUscita(); };
 let modoOgg=null;
 $("bTat").onclick=()=>{ suono("tasto"); if(modoOgg){ modoOgg=null; aggiornaTurno(false); return; } const st=Cliente.stato, Z=st.zaino.tat||{}, p=apriVelo("tat"); p.appendChild(el("h3",null,"OGGETTI TATTICI")); p.appendChild(el("div","rigaUp","Usarne uno vale come azione del turno, al posto dell'attacco."));
   const box=el("div","scelte"); for(const k in TATTICI){ if(!(Z[k]>0)) continue; const d=el("div","scelta",TATTICI[k][0]+" ×"+Z[k]); d.appendChild(el("small",null,TATTICI[k][1])); d.onclick=()=>{ chiudiVelo(); if(k==="bomba"){ if(!Motore.bersagliBomba(st).length){ avviso("Nessun nemico entro 4 caselle e in vista"); return; } modoOgg="bomba"; aggiornaTurno(false); avviso("Tocca il nemico su cui lanciare la bomba"); } else agisci(s=>mioTurno(s)?Motore.usa(s,k):false); }; box.appendChild(d); }
@@ -2593,7 +2619,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={Chat,sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={chiedi,Chat,sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
