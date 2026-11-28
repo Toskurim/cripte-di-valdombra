@@ -156,11 +156,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.2
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.3
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "2.2";
+const VERSIONE = "2.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -459,7 +459,7 @@ function generaLivello(n,seme){
     const visti=new Uint8Array(W*H), coda=[[stanze[0].cx,stanze[0].cy]]; visti[stanze[0].cy*W+stanze[0].cx]=1; let c=1;
     while(coda.length){ const [x,y]=coda.pop(); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx,ny=y+dy; if(camminabile(M,nx,ny)&&!visti[ny*W+nx]){ visti[ny*W+nx]=1; c++; coda.push([nx,ny]); } } }
     return c===tot; };
-  const blocca=(x,y,t)=>{ if(g[y][x]!==".") return; if(x===stanze[0].cx&&Math.abs(y-stanze[0].cy)<2) return; g[y][x]=t; if(!conta()) g[y][x]="."; };
+  const blocca=(x,y,t)=>{ if(g[y][x]!==".") return; if([[1,0],[-1,0],[0,1],[0,-1]].some(d=>{ const q=g[y+d[1]]&&g[y+d[1]][x+d[0]]; return q===","||q==="D"; })) return; if(x===stanze[0].cx&&Math.abs(y-stanze[0].cy)<2) return; g[y][x]=t; if(!conta()) g[y][x]="."; };
   stanze.forEach((s,i)=>{ const tipo=i===0?(bio.org?-1:0):(bio.tipi?bio.tipi[ri(0,bio.tipi.length-1)]:ri(0,7)); s.tipo=tipo; const sparsi=(t,n)=>{ for(let k=0;k<n;k++) blocca(ri(s.x,s.x+s.w-1),ri(s.y,s.y+s.h-1),t); };
     if(tipo===0){ for(const [a,b] of [[s.x+1,s.y+1],[s.x+s.w-2,s.y+1],[s.x+1,s.y+s.h-2],[s.x+s.w-2,s.y+s.h-2]]) if(a!==s.cx&&b!==s.cy) blocca(a,b,"P"); }
     else if(tipo===1){ const px=r()<.5?s.x+1:s.x+s.w-3, py=r()<.5?s.y+1:s.y+s.h-3; for(let b=py;b<py+2;b++) for(let a=px;a<px+2;a++) blocca(a,b,"A"); if(r()<.6) blocca(px+(px===s.x+1?2:-1),py,"A"); }
