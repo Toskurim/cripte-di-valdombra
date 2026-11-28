@@ -156,11 +156,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.2
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "2.1";
+const VERSIONE = "2.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -616,6 +616,7 @@ const Motore={
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
   passi(s){ const h=s.eroi[s.turno], p=s.dadi[0]+s.dadi[1]+effetti(h).mov; return Math.max(1,h.lento?p>>1:p); },
+  passa(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; this.ev(s,{t:"passa",e:s.turno}); this.prossimo(s); },
   tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi}); },
   lancio(n,p){ const a=[]; for(let k=0;k<n;k++) a.push(Math.random()<p?1:0); return a; },
   muore(s,q,i){ s.mostri=s.mostri.filter(z=>z!==q); let oro=0, bot=null; const tm=MOSTRI[q.t]; if(i>=0&&!tm.fermo){ const h=s.eroi[i]; h.uccisi=(h.uccisi||0)+1; }
@@ -798,7 +799,11 @@ const Motore={
       if(cl==="nano"&&h.pv<=vm/2&&!h.scudo&&att.filter(m=>man(m,h)<=2).length>=2&&scegli("pietra")) return this.abilita(s);
       if(cl==="esploratrice"&&h.pv<=vm/3&&att.some(m=>man(m,h)<=2)&&scegli("ombra")) return this.abilita(s);
       return null; };
-    if(s.passo==="tiro"){ if(!s.agito){ const r=sostegno(); if(riuscito(r)) return r; const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } } return this.tira(s); }
+    if(s.passo==="tiro"){ if(!s.agito){ const r=sostegno(); if(riuscito(r)) return r; const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } }
+      if(!att.length&&!s.agito){ const um=s.eroi.filter((c,j)=>j!==i&&c.pv>0&&s.posti[j].g), cp=um.slice().sort((a,b)=>man(a,h)-man(b,h))[0];
+        if(cp&&man(cp,h)<=3){ const vicino=o=>man(cp,o)<=12, daFare=s.frammenti.some(f=>v[f.y*W+f.x]&&vicino(f))||s.cose.some(o=>v[o.y*W+o.x]&&vicino(o)&&o.k!=="png"&&(o.k!=="segr"||o.s)&&(o.k!=="font"||(o.u>0&&h.pv<vm)))||(i===1&&s.trappole.some(t=>t.v&&vicino(t)))||(((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga")&&M.uscita&&v[M.uscita.y*W+M.uscita.x]);
+          if(!daFare) return this.passa(s); } }
+      return this.tira(s); }
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } return this.fine(s); }
     const lim=this.passi(s), tutto=raggiungibili(M,v,s,i,9999), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length;
     const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, trappola=(x,y)=>i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y);
@@ -817,7 +822,7 @@ const Motore={
       // nessuna casella utile a portata: ci si avvicina lungo la strada vera, non in linea d'aria
       let meta=null, best=1e9; for(const k in tutto){ const q=tutto[k], [x,y]=k.split(",").map(Number); if(!att.some(m=>man(m,{x,y})===1||(gitt&&cheb(m,{x,y})<=gitt&&lineaLibera(M,x,y,m.x,m.y)))) continue; if(q.d<best){ best=q.d; meta=[x,y]; } }
       if(meta) return vai(meta[0],meta[1]); if(mig) return this.muovi(s,mig[0],mig[1]); }
-    const umani=s.eroi.filter((c,j)=>j!==i&&c.pv>0&&s.posti[j].g), capo=umani.slice().sort((a,b)=>man(a,h)-man(b,h))[0]||null, conCapo=(x,y)=>!capo||man(capo,{x,y})<=7;
+    const umani=s.eroi.filter((c,j)=>j!==i&&c.pv>0&&s.posti[j].g), capo=umani.slice().sort((a,b)=>man(a,h)-man(b,h))[0]||null, conCapo=(x,y)=>!capo||man(capo,{x,y})<=12;
     let meta=null, best=1e9; const prova=(x,y,bonus)=>{ const q=tutto[chiave(x,y)]; if(q&&conCapo(x,y)&&q.d+bonus<best&&!trappola(x,y)){ best=q.d+bonus; meta=[x,y]; } };
     for(const f of s.frammenti) if(v[f.y*W+f.x]) prova(f.x,f.y,0);
     for(const o of s.cose) if(v[o.y*W+o.x]&&o.k!=="png"&&(o.k!=="segr"||o.s)&&!occupata(s,o.x,o.y,i)&&(o.k!=="font"||(o.u>0&&h.pv<vm))) prova(o.x,o.y,o.k==="font"?-3:1);
@@ -850,6 +855,7 @@ function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==unde
   if(e.t==="png") return CLASSI[e.e].nome+" ("+e.chi+") ha incontrato "+INCONTRI[e.i].n+". "+(e.esito||"");
   if(e.t==="caso") return e.k==="imboscata"?"Imboscata! Sono spuntati dei nemici.":e.k==="crollo"?"Un sasso è caduto dal soffitto su "+c+".":"È apparso un forziere dal nulla.";
   if(e.t==="missione") return e.ok?"Missione secondaria riuscita!":"Missione secondaria non riuscita.";
+  if(e.t==="passa") return c+" resta vicino al gruppo.";
   if(e.t==="abil") return c+" ("+e.chi+") ha usato «"+e.an+"».";
   if(e.t==="tic") return c+(e.salta?" è stordito e salta il turno.":" soffre per veleno o fiamme: -"+e.d+".");
   if(e.t==="mtic") return Art+mo.nome+(e.salta?" è stordito e non agisce.":" soffre per veleno o fiamme.");
@@ -1150,6 +1156,7 @@ function anima(ev,fatto){
   } else if(ev.t==="mmuovi"){ const m=v.mostri.find(q=>q.id===ev.m), via=ev.via; if(!m||via.length<2){ fatto(); return; } const t0=ora(), passo=95; v.fuoco=m; v.segui=-1; camLibera=false; v.dadi=null;
     (function mv(){ const f=Math.min((ora()-t0)/passo,via.length-1), i=Math.floor(f), r=f-i, a=via[i], b=via[Math.min(i+1,via.length-1)]; m.x=a[0]+(b[0]-a[0])*r; m.y=a[1]+(b[1]-a[1])*r;
       if(f<via.length-1) requestAnimationFrame(mv); else { m.x=b[0]; m.y=b[1]; setTimeout(fatto,130); } })();
+  } else if(ev.t==="passa"){ const p=v.pos[ev.e]; if(p&&(ev.q||0)%4===0) dici(ev.e,["Ti seguo.","Dopo di te.","Fai strada.","Sono qui.","Quando vuoi.","Io guardo le spalle."],(ev.q||0)>>2); setTimeout(fatto,160);
   } else if(ev.t==="png"){ (ev.pv||[]).forEach((q,j)=>{ v.pv[j]=q; }); for(const q of ev.nuovi||[]){ if(!v.mostri.some(z=>z.id===q.id)) v.mostri.push(q); spruzzo(q.x,q.y,12,["#c070ff","#ffffff"],1,1); }
     if(ev.esito){ alertino(INCONTRI[ev.i].n+": "+ev.esito); if(AC&&!muto){ nota(659,.12,"triangle",.05); nota(880,.2,"triangle",.05,.12); } } setTimeout(fatto,ev.nuovi&&ev.nuovi.length?900:300);
   } else if(ev.t==="caso"){ const p=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; camLibera=false;
@@ -2346,7 +2353,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
