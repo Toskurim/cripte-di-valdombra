@@ -101,6 +101,21 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 .eroe{border-style:solid;box-shadow:inset 0 2px 0 #ffffff22,inset 0 -3px 0 #00000033}
 .eroe canvas{filter:drop-shadow(0 2px 0 #0e0a2688)}
 #tela{box-shadow:0 0 0 3px #0e0a26,0 0 0 5px #ffd84a55,0 12px 40px #000a}
+#bChat{position:relative} #bChat canvas{margin:0!important;vertical-align:-4px!important}
+#chatN{display:none;position:absolute;right:-6px;top:-7px;min-width:15px;height:15px;line-height:15px;padding:0 2px;background:#ff3b4a;color:#fff;font-size:7px;text-align:center;box-shadow:0 0 0 2px #0e0a26;z-index:2}
+#chat{display:none;position:fixed;left:0;right:0;bottom:0;height:min(46dvh,400px);z-index:15;background:#1b1447f4;border-top:3px solid #6a54d0;box-shadow:0 -3px 0 #0e0a26,0 -10px 30px #000a;flex-direction:column;max-width:520px;margin:0 auto}
+#chat.on{display:flex}
+#chatTesta{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-size:8px;color:var(--oro);background:#241a60;letter-spacing:1px}
+#chatX{background:none;border:0;color:#fff;font-size:12px;padding:4px 8px;cursor:pointer}
+#chatL{flex:1;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
+.chatM{margin:0 0 9px;max-width:88%} .chatM.mia{margin-left:auto;text-align:right}
+.chatChi{font-size:7px;margin-bottom:3px} .chatChi b{font-weight:normal} .chatChi i{font-style:normal;color:var(--tenue);opacity:.8}
+.chatTesto{display:inline-block;text-align:left;background:#fff4d6;color:#3a2412;padding:7px 10px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.35;box-shadow:0 0 0 2px #0e0a26;word-break:break-word;white-space:pre-wrap}
+.chatM.mia .chatTesto{background:#c8f4ff}
+.chatVuota{font-size:8px;line-height:1.7;color:var(--tenue);text-align:center;padding:18px 10px}
+#chatRiga{display:flex;gap:6px;padding:7px 8px;background:#241a60;align-items:center}
+#chatT{flex:1;min-width:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;padding:9px 8px;border:0;background:#fff4d6;color:#3a2412;box-shadow:0 0 0 2px #0e0a26;border-radius:0}
+#chatRiga .btn{margin:0;padding:11px 10px}
 </style>
 </head>
 <body>
@@ -131,7 +146,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <section class="schermo" id="sSala">
   <div class="etichetta">IL PARTY</div>
   <div id="nomeParty"></div>
-  <div><button class="btn piccolo blu" id="bLink">Copia invito</button><button class="btn piccolo rosa" id="bEsci1">Esci</button></div>
+  <div><button class="btn piccolo blu" id="bLink">Copia invito</button><button class="btn piccolo blu" id="bChatS">Chat</button><button class="btn piccolo rosa" id="bEsci1">Esci</button></div>
   <div class="tenue centro" style="font-size:8px;margin:8px 0 2px">Tocca un eroe per sceglierlo.<br>Puoi prenderne anche più di uno.</div>
   <div class="posti" id="posti"></div>
   <div id="statoSala" class="tenue centro" style="font-size:8px;min-height:28px"></div>
@@ -146,6 +161,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <span class="cap" id="capitolo"></span>
     <span style="color:var(--acqua)" id="conta"></span>
     <button class="btn piccolo" id="bCentra">◎</button>
+    <button class="btn piccolo blu" id="bChat" title="Chat del party"><span id="chatN"></span></button>
     <button class="btn piccolo blu" id="bDiario">≡</button>
     <button class="btn piccolo blu" id="bSuono">♪</button>
     <button class="btn piccolo rosa" id="bEsci2">✕</button>
@@ -162,16 +178,18 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 </section>
 
 <div class="velo" id="velo"><div class="pergamena" id="pergamena"></div></div>
+<div id="chat"><div id="chatTesta"><span>CHAT DEL PARTY</span><button id="chatX">✕</button></div><div id="chatL"></div>
+  <div id="chatRiga"><input id="chatT" maxlength="200" placeholder="Scrivi un messaggio…" autocomplete="off" enterkeyhint="send"><button class="btn piccolo" id="chatV">Invia</button></div></div>
 <div id="avviso"></div>
 
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.2
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.1";
+const VERSIONE = "3.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -954,6 +972,41 @@ function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==unde
    ARCHIVIO: dove vive la partita. Online (Firebase) oppure solo su questo dispositivo.
    Ogni salvataggio ha un numero progressivo: se due giocatori scrivono insieme, ne passa uno solo.
    ===================================================================== */
+/* ---------- v3.2: chat del party ---------- */
+const Chat={ id:null, msg:[], es:null, tG:0, aperta:false, visto:0, primo:true, ultimaO:0,
+  base(){ return DB_URL.replace(/\/+$/,"")+"/chat/"+this.id; }, kL(){ return "vd5_chat_"+this.id; }, kV(){ return "vd_chatv_"+this.id; },
+  apri(id){ this.chiudi(); this.id=id; this.msg=[]; this.primo=true; this.ultimaO=0; this.visto=+(memoria(this.kV())||0); const giro=()=>this.carica(); giro();
+    if(DB_URL){ try{ this.es=new EventSource(this.base()+'.json?orderBy=%22%24key%22&limitToLast=1'); this.es.addEventListener("put",giro); this.es.addEventListener("patch",giro); }catch(e){} this.tG=setInterval(giro,20000); }
+    else { this._st=giro; window.addEventListener("storage",giro); this.tG=setInterval(giro,2000); } },
+  chiudi(){ if(this.es){ try{ this.es.close(); }catch(e){} this.es=null; } clearInterval(this.tG); if(this._st){ window.removeEventListener("storage",this._st); this._st=null; } this.id=null; this.msg=[]; this.mostra(false); this.segna(); },
+  async carica(){ if(!this.id) return; const id=this.id; let l=[];
+    try{ if(!DB_URL) l=JSON.parse(memoria(this.kL())||"[]"); else { const r=await fetch(this.base()+'.json?orderBy=%22%24key%22&limitToLast=50',{cache:"no-store"}); if(!r.ok) return; const d=await r.json()||{}; l=Object.keys(d).sort().map(k=>d[k]); } }catch(e){ return; }
+    if(id!==this.id) return; l=l.filter(m=>m&&typeof m.t==="string"&&typeof m.n==="string"&&typeof m.o==="number").slice(-50);
+    const nuovi=l.filter(m=>m.o>this.ultimaO); this.msg=l; if(l.length) this.ultimaO=Math.max(this.ultimaO,l[l.length-1].o);
+    if(this.primo){ this.primo=false; const n=this.nonLetti(); if(n>0) avviso(n===1?"C'è 1 messaggio nuovo nella chat del party":"Ci sono "+n+" messaggi nuovi nella chat del party"); }
+    else for(const m of nuovi) if(!uguale(m.n,MIO)) this.annuncia(m);
+    if(this.aperta){ this.letto(); this.disegna(); } this.segna(); },
+  annuncia(m){ suono("tasto"); const st=Cliente.stato, corto=m.t.length>70?m.t.slice(0,68)+"…":m.t; if(this.aperta) return;
+    if(st&&st.fase==="gioco"&&typeof m.e==="number"&&m.e>=0&&m.e<4&&st.posti[m.e]&&uguale(st.posti[m.e].g,m.n)) Cliente.vista.fumetto={chi:m.e,t:corto,fine:performance.now()+4500+corto.length*70}; else avviso(m.n+": "+corto); },
+  nonLetti(){ return this.msg.filter(m=>m.o>this.visto&&!uguale(m.n,MIO)).length; },
+  letto(){ if(this.msg.length){ this.visto=this.msg[this.msg.length-1].o; memoria(this.kV(),String(this.visto)); } },
+  segna(){ const b=$("chatN"); if(!b) return; const n=this.id?this.nonLetti():0; b.textContent=n>9?"9+":String(n); b.style.display=n>0?"block":"none"; },
+  async invia(t){ t=String(t||"").replace(/\s+/g," ").trim().slice(0,200); if(!t||!this.id) return false; const st=Cliente.stato; let e=-1; if(st) for(let i=0;i<4;i++) if(Cliente.mio(i)){ e=i; break; }
+    const m={n:String(MIO).slice(0,24),e,t,o:Date.now()};
+    try{ if(!DB_URL){ const l=JSON.parse(memoria(this.kL())||"[]"); l.push(m); memoria(this.kL(),JSON.stringify(l.slice(-50))); }
+      else { const r=await fetch(this.base()+".json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},m,{o:{".sv":"timestamp"}}))}); if(!r.ok) throw 0; } }
+    catch(x){ avviso("Messaggio non inviato: controlla la connessione"); return false; }
+    await this.carica(); if(st&&st.fase==="gioco"&&e>=0&&!this.aperta){ const c=t.length>70?t.slice(0,68)+"…":t; Cliente.vista.fumetto={chi:e,t:c,fine:performance.now()+4000}; } return true; },
+  mostra(si){ this.aperta=!!si; const p=$("chat"); if(!p) return; p.classList.toggle("on",this.aperta); if(this.aperta){ this.letto(); this.disegna(); this.segna(); this.posa(); } else { try{ $("chatT").blur(); }catch(e){} } },
+  posa(){ const p=$("chat"), vv=window.visualViewport; if(p) p.style.bottom=(vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0)+"px"; },
+  disegna(){ const l=$("chatL"); if(!l) return; l.textContent=""; const st=Cliente.stato, COL=["#ff8a8a","#ffc070","#7af0a8","#d0a8ff"];
+    if(!this.msg.length) l.appendChild(el("div","chatVuota","Nessun messaggio. Scrivi tu il primo: lo leggono tutti quelli del party, anche chi entra più tardi."));
+    for(const m of this.msg){ const r=el("div","chatM"+(uguale(m.n,MIO)?" mia":"")), d=new Date(m.o), h=el("div","chatChi"), n=el("b",null,m.n); n.style.color=typeof m.e==="number"&&m.e>=0?COL[m.e%4]:"#b3a4e6"; h.appendChild(n);
+      h.appendChild(el("i",null,(typeof m.e==="number"&&m.e>=0&&CLASSI[m.e]?" · "+CLASSI[m.e].nome:"")+" · "+(new Date().toDateString()===d.toDateString()?"":d.getDate()+"/"+(d.getMonth()+1)+" ")+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))); r.appendChild(h); r.appendChild(el("div","chatTesto",m.t)); l.appendChild(r); }
+    l.scrollTop=l.scrollHeight; } };
+function avviaChat(){ const b=$("bChat"); b.insertBefore(icona("chat"),b.firstChild); b.onclick=()=>{ suono("tasto"); Chat.mostra(!Chat.aperta); }; $("chatX").onclick=()=>{ suono("tasto"); Chat.mostra(false); };
+  const manda=async()=>{ const c=$("chatT"), t=c.value; if(!t.trim()) return; c.value=""; if(!await Chat.invia(t)) c.value=t; }; $("chatV").onclick=manda; $("chatT").addEventListener("keydown",e=>{ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); manda(); } }); $("chatT").addEventListener("keyup",e=>e.stopPropagation());
+  if(window.visualViewport){ visualViewport.addEventListener("resize",()=>Chat.aperta&&Chat.posa()); visualViewport.addEventListener("scroll",()=>Chat.aperta&&Chat.posa()); } }
 const Archivio={
   id:null, ultimo:null, alCambio:null, es:null, tGiro:0, canale:null,
   url(){ return DB_URL.replace(/\/+$/,"")+"/party/"+this.id+".json"; },
@@ -1001,7 +1054,7 @@ const Cliente={
   stato:null, rev:0, inArrivo:null, occupato:false, party:null,
   vista:{ seq:0, pos:[], framm:[], mostri:[], trappole:[], cose:[], pv:[9,9,9,9], testi:[], lotta:null, spinta:null, dardo:null, lampo:null, fuoco:null, visto:new Uint8Array(0), dadi:null, rotola:false, scintille:[], fx:[], fumetto:null, festa:null, bagliore:null, trema:null, segui:0 },
   reset(){ this.stato=null; this.rev=0; this.inArrivo=null; this.occupato=false; this.vista.seq=0; this.vista.dadi=null; MAPPA=null; },
-  esci(){ Musica.ferma(); clearTimeout(tCpu); Archivio.chiudi(); this.reset(); this.party=null; chiudiVelo(); mostra("sTitolo"); preparaTitolo(); },
+  esci(){ Musica.ferma(); clearTimeout(tCpu); Chat.chiudi(); Archivio.chiudi(); this.reset(); this.party=null; chiudiVelo(); mostra("sTitolo"); preparaTitolo(); },
   mio(i){ return !!this.stato&&!!this.stato.posti[i]&&uguale(this.stato.posti[i].g,MIO); },
   arriva(u){ this.inArrivo=u; this.pompa(); },
   pompa(){
@@ -1362,6 +1415,7 @@ function icona(k){ const c=tavola(8,8), g=c.getContext("2d"), P=(x,y,w,h,col)=>{
   if(k==="oro"){ P(2,0,4,8,"#ffd84a"); P(1,1,6,6,"#ffd84a"); P(0,2,8,4,"#ffd84a"); P(2,1,3,1,"#fff4a0"); P(1,2,1,3,"#fff4a0"); P(3,3,2,3,"#c09020"); P(5,6,2,1,"#c09020"); }
   else if(k==="mat"){ P(3,0,2,8,"#5ef8e4"); P(1,2,6,4,"#5ef8e4"); P(2,1,4,6,"#5ef8e4"); P(3,1,1,3,"#ffffff"); P(5,4,1,3,"#28a0b8"); P(2,5,1,1,"#28a0b8"); }
   else if(k==="poz"){ P(3,0,2,2,"#c8b8a0"); P(2,2,4,1,"#dfe8ff"); P(1,3,6,5,"#ff5a8a"); P(1,3,6,1,"#dfe8ff"); P(2,4,1,2,"#ffb0c8"); P(5,6,2,2,"#c03a6a"); }
+  else if(k==="chat"){ P(1,0,6,5,"#fff4d6"); P(0,1,8,3,"#fff4d6"); P(2,5,2,1,"#fff4d6"); P(1,6,2,1,"#fff4d6"); P(2,2,1,1,"#062a52"); P(4,2,1,1,"#062a52"); P(6,2,1,1,"#062a52"); }
   else { P(5,0,2,2,"#ffffff"); P(4,1,3,2,"#fff4d6"); P(3,2,3,2,"#ffffff"); P(2,3,3,2,"#fff4d6"); P(2,5,2,1,"#e0c890"); P(1,6,1,2,"#8a5a2c"); P(4,3,1,1,"#e0c890"); P(5,2,1,1,"#e0c890"); P(6,1,1,1,"#ffd84a"); }
   c.style.cssText="width:16px;height:16px;image-rendering:pixelated;vertical-align:-3px;margin:0 3px 0 6px"; return c; }
 function rilievo(c){ const g=c.getContext("2d"), w=c.width, h=c.height, im=g.getImageData(0,0,w,h), d=im.data, s=new Uint8ClampedArray(d), bordo=o=>s[o+3]<40||(s[o]<40&&s[o+1]<30&&s[o+2]<70);
@@ -2490,7 +2544,7 @@ async function entra(crea){
     if(crea){ if(d){ avviso("Esiste già un party con questo nome e questa password: usa «Entra» oppure cambia nome"); Archivio.chiudi(); return; }
       const s=Motore.nuovo(party,nome); Motore.prendi(s,0,nome); if(!await Archivio.scrivi(1,s)){ avviso("Non riesco a creare il party: riprova"); Archivio.chiudi(); return; } }
     else { if(!d){ avviso("Nessun party con questo nome e questa password"); Archivio.chiudi(); return; } Archivio.ricevi(d); }
-    Cliente.party={n:party,p:pass}; ricordaParty(party,pass); Archivio.ascolta();
+    Cliente.party={n:party,p:pass}; ricordaParty(party,pass); Archivio.ascolta(); Chat.apri(Archivio.id);
   }catch(e){ avviso("Archivio non raggiungibile: controlla la connessione"); Archivio.chiudi(); }
   finally{ entrando=false; }
 }
@@ -2526,6 +2580,7 @@ $("bTat").onclick=()=>{ suono("tasto"); if(modoOgg){ modoOgg=null; aggiornaTurno
   p.appendChild(box); p.appendChild(bottone("Annulla","rosa",tornaVelo)); };
 $("bPoz").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.bevi(s):false); };
 $("bCentra").onclick=()=>{ const st=Cliente.stato; if(st) centraSu(st.turno,false); };
+avviaChat(); $("bChatS").onclick=()=>{ suono("tasto"); Chat.mostra(!Chat.aperta); };
 $("bDiario").onclick=()=>{ if(Cliente.stato) mostraRiepilogo(Cliente.stato.log,"Diario del party"); };
 $("bEsci1").onclick=$("bEsci2").onclick=()=>{ const p=apriVelo("esci"); p.appendChild(el("h2",null,"Vuoi uscire?"));
   p.appendChild(el("p",null,"La partita resta salvata e aspetta. Potrai rientrare quando vuoi dal titolo, con il nome del party e la password."));
@@ -2538,7 +2593,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={Chat,sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
