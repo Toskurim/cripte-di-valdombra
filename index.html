@@ -156,11 +156,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.0
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v2.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "2.0";
+const VERSIONE = "2.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -374,7 +374,8 @@ const ARMA_BASE={guerriero:"spada",nano:"asciaN",esploratrice:"arcoC",stregone:"
 const NOME_STAT={att:"Attacco",dif:"Difesa",mov:"Movimento",mag:"Magia",vita:"Vita",git:"Gittata"};
 function effetti(h){ const b=h.stat, e={att:b.att,dif:b.dif,mov:b.mov,mag:b.mag,vita:b.vita,git:0};
   if(h.eq) for(const k of SLOT){ const o=OGG[h.eq[k]]; if(o) for(const q in o.m) e[q]+=o.m[q]; }
-  if(h.prov) e.dif+=2; if(h.scudo) e.dif+=3;
+  if(h.prov) e.dif+=2; if(h.scudo) e.dif+=3; if(h.ba){ e.att+=h.ba; e.mag+=h.ba; }
+  if(h.fg&&h.eq) for(const k of SLOT){ const l=h.fg[k], o=OGG[h.eq[k]]; if(l&&o){ const m=o.m||{}, q=o.slot==="arma"?((m.mag||0)>(m.att||0)?"mag":"att"):o.slot==="corpo"?"dif":(Object.keys(m).find(z=>m[z]>0)||"vita"); e[q]+=l; } }
   e.att=Math.max(1,e.att); e.mag=Math.max(0,e.mag); e.dif=Math.max(0,e.dif); e.vita=Math.max(1,e.vita); return e; }
 function vitaMax(h){ return effetti(h).vita; }
 function modsTesto(m,o){ if(o&&o.slot==="tinta") return "solo estetica: cambia il colore dell'abito"; const p=[]; if(o&&o.st) p.push(({gel:"rallenta i nemici",fuo:"incendia i nemici",sto:"può stordire"})[o.st]); for(const k in m) p.push((m[k]>0?"+":"−")+Math.abs(m[k])+" "+NOME_STAT[k]); return p.join(", ")||"nessun bonus, nessun malus"; }
@@ -396,7 +397,7 @@ function restanti(st){ const L=LIVELLI[st.livello]; return st.mostri.filter(m=>m
 function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIVELLI[st.livello];
   return ob==="frammenti"?"◆"+(st.totale-st.frammenti.length)+"/"+st.totale:ob==="chiave"?(st.zaino.chiave?"Chiave ✓":"Chiave ✗"):ob==="fuga"?"Al portale":ob==="caccia"?MOSTRI[L.preda].nome.split(" ")[0]+" ×"+restanti(st):MOSTRI[L.capo].nome.split(" ")[0]; }
 function missione(st){ const ob=st.obiettivo||"frammenti", L=LIVELLI[st.livello];
-  return "Missione: "+(ob==="frammenti"?"esplorate e raccogliete i "+st.totale+" frammenti del Sigillo.":ob==="chiave"?"trovate la chiave nascosta in un forziere e portatela al portale.":ob==="fuga"?"attraversate tutto il luogo e raggiungete il portale: basta che ci arrivi un eroe.":ob==="caccia"?"trovate e sconfiggete tutti i nemici di tipo «"+MOSTRI[L.preda].nome+"».":"trovate e sconfiggete "+MOSTRI[L.capo].art+(MOSTRI[L.capo].art.endsWith("'")?"":" ")+MOSTRI[L.capo].nome+".")+" Aprite i forzieri, leggete le pergamene, bevete alle fontane. Ricordate di cambiare equipaggiamento: tocca il tuo eroe in basso."; }
+  return "Missione: "+(ob==="frammenti"?"esplorate e raccogliete i "+st.totale+" frammenti del Sigillo.":ob==="chiave"?"trovate la chiave nascosta in un forziere e portatela al portale.":ob==="fuga"?"attraversate tutto il luogo e raggiungete il portale: basta che ci arrivi un eroe.":ob==="caccia"?"trovate e sconfiggete tutti i nemici di tipo «"+MOSTRI[L.preda].nome+"».":"trovate e sconfiggete "+MOSTRI[L.capo].art+(MOSTRI[L.capo].art.endsWith("'")?"":" ")+MOSTRI[L.capo].nome+".")+" "+(st.q?" Missione secondaria: "+testoMissione2(st.q)+" (premio: 15 monete e 2 materiali).":"")+" Aprite i forzieri, parlate con chi incontrate, cercate i nascondigli negli angoli. Ricordate di cambiare equipaggiamento: tocca il tuo eroe in basso."; }
 
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
@@ -510,7 +511,11 @@ function generaLivello(n,seme){
   { const rb=casuale((seme>>>0)+n*313+7), occ=(a,b)=>M.mostri.some(m=>m.x===a&&m.y===b)||M.cose.some(o=>o.x===a&&o.y===b)||M.framm.some(f=>f.x===a&&f.y===b)||M.trappole.some(t=>t.x===a&&t.y===b)||(M.uscita&&M.uscita.x===a&&M.uscita.y===b)||M.partenze.some(p=>Math.abs(p[0]-a)+Math.abs(p[1]-b)<3);
     let kb=0, gb=0; while(kb<Math.min(4,1+(n>>2))&&gb<300){ gb++; const q=stanze[1+Math.floor(rb()*(stanze.length-1))], a=q.x+1+Math.floor(rb()*Math.max(1,q.w-2)), b=q.y+1+Math.floor(rb()*Math.max(1,q.h-2)); let aperto=true;
       for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if(!g[b+dy]||g[b+dy][a+dx]!=="."||(M.gallina&&M.gallina.x===a+dx&&M.gallina.y===b+dy)) aperto=false;
-      if(aperto&&!occ(a,b)&&!M.mostri.some(m=>m.t===25&&Math.abs(m.x-a)+Math.abs(m.y-b)<3)){ M.mostri.push({id:300+kb,t:25,x:a,y:b}); kb++; } } }
+      if(aperto&&!occ(a,b)&&!M.mostri.some(m=>m.t===25&&Math.abs(m.x-a)+Math.abs(m.y-b)<3)){ M.mostri.push({id:300+kb,t:25,x:a,y:b}); kb++; } }
+    if(n>=2){ const fz=M.cose.filter(o=>o.k==="forz"&&o.c==="oro"); if(fz.length>2&&rb()<.5) fz[Math.floor(rb()*fz.length)].c="mimo"; }
+    const libero=(a,b)=>g[b]&&g[b][a]==="."&&!occ(a,b)&&!(M.gallina&&M.gallina.x===a&&M.gallina.y===b);
+    if(n>=1){ for(let t=0;t<120;t++){ const q=stanze[1+Math.floor(rb()*(stanze.length-1))], a=q.x+Math.floor(rb()*q.w), b=q.y+Math.floor(rb()*q.h); if(libero(a,b)){ M.cose.push({x:a,y:b,k:"png",i:Math.floor(rb()*INCONTRI.length),q:Math.floor(rb()*97)}); break; } } }
+    let ks=0; for(let t=0;t<400&&ks<1+(n>3?1:0);t++){ const q=stanze[1+Math.floor(rb()*(stanze.length-1))], a=rb()<.5?q.x:q.x+q.w-1, b=rb()<.5?q.y:q.y+q.h-1; if(libero(a,b)&&[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>g[b+d[1]][a+d[0]]==="#").length>=2&&!M.cose.some(o=>o.k==="segr"&&Math.abs(o.x-a)+Math.abs(o.y-b)<6)){ M.cose.push({x:a,y:b,k:"segr"}); ks++; } } }
   { const rg=casuale((seme>>>0)+n*977+13); if(rg()<.34&&stanze.length>2){ const q=stanze[1+Math.floor(rg()*(stanze.length-1))], a=q.cx+1, b=q.cy+1; if(g[b]&&g[b][a]==="."&&!M.cose.some(o=>o.x===a&&o.y===b)&&!(M.uscita&&M.uscita.x===a&&M.uscita.y===b)) M.gallina={x:a,y:b}; } }
   return M;
 }
@@ -560,6 +565,20 @@ function bersagli(M,v,s,i){ const h=s.eroi[i]; if(!h||h.pv<=0) return []; const 
 MOSTRI.push({nome:"Sciamano",art:"lo",pv:4,att:2,dif:1,mov:4,ia:"sciamano"},{nome:"Barile esplosivo",art:"il",pv:1,att:0,dif:0,mov:0,fermo:1});
 for(const [t,o] of Object.entries({0:{ia:"codardo"},10:{ia:"codardo"},6:{ia:"branco"},11:{ia:"branco"},7:{st:"vel"},13:{st:"vel"},18:{st:"vel"},9:{st:"gel"},12:{st:"gel"},8:{st:"fuo"},16:{st:"fuo"},19:{st:"fuo"},14:{st:"sto"},20:{st:"sto"}})) Object.assign(MOSTRI[t],o);
 for(const [k,q] of Object.entries({asciaGelo:"gel",spadaFuoco:"fuo",arcoFuoco:"fuo",meteora:"fuo",martelloTuono:"sto"})) if(OGG[k]) OGG[k].st=q;
+const INCONTRI=[
+  {n:"Mercante ambulante",c:"#ffb040",t:"«Psst! Pozioni, piume, e nessuna domanda. Prezzi da cripta.»",s:[{t:"Compra una pozione (8 monete)",a:"poz",oro:8},{t:"Compra una piuma di fenice (22 monete)",a:"piuma",oro:22},{t:"Saluta e prosegui",a:"niente"}]},
+  {n:"Prigioniero",c:"#c8c8d8",t:"Dietro le sbarre, un tipo magro vi fa cenno. «Tiratemi fuori e vi dico tutto quello che so di questo posto.»",s:[{t:"Apri la gabbia",a:"libera"},{t:"Perquisisci prima le sue tasche",a:"tasche"},{t:"Lascialo dov'è",a:"niente"}]},
+  {n:"Viandante degli enigmi",c:"#8a6ad8",enigma:1,t:"«Fermi lì. Un indovinello, e se sbagliate rido io.»",s:[]},
+  {n:"Statua che piange",c:"#9fe0ff",t:"Una statua di pietra piange lacrime vere. Negli occhi ha due gemme grandi come noci.",s:[{t:"Asciugale le lacrime",a:"cura"},{t:"Prendi le gemme",a:"gemme"},{t:"Meglio non toccare",a:"niente"}]},
+  {n:"Gatto nero",c:"#3a3a52",t:"Un gatto nero vi guarda dall'alto di una cassa, con l'aria di chi è il padrone del posto. Probabilmente lo è.",s:[{t:"Accarezzalo",a:"gatto"},{t:"Offrigli una pozione",a:"gattoPoz"},{t:"Ignoralo (si offende)",a:"niente"}]},
+  {n:"Fabbro errante",c:"#ff7a3a",t:"«Lame smussate? Dieci monete e tagliano anche il buio.»",s:[{t:"Fai affilare le armi (10 monete)",a:"affila",oro:10},{t:"No, grazie",a:"niente"}]},
+  {n:"Spirito del luogo",c:"#6aff8a",t:"Una luce verde vi gira attorno. Sembra aspettare qualcosa. Un'offerta, forse.",s:[{t:"Offri 5 monete",a:"trappole",oro:5},{t:"Chiedile un consiglio",a:"consiglio"},{t:"Prosegui",a:"niente"}]},
+  {n:"Bardo stonato",c:"#ff7ac0",t:"«Volete sentire la ballata dei Quattro Eroi? Ha solo quarantadue strofe.»",s:[{t:"Ascolta (tutta)",a:"ballata"},{t:"Tiragli una moneta perché smetta",a:"smetti",oro:1},{t:"Scappa",a:"niente"}]} ];
+const ENIGMI=[["Più ne togli, più diventa grande. Cos'è?",["Un buco","Una torta","Il nano"],0],["Ha i denti ma non morde. Cos'è?",["Un lupo educato","Un pettine","Una spada"],1],["Va sempre avanti e non torna mai indietro. Cos'è?",["Brando","Un gambero","Il tempo"],2],["Più è nera, più è pulita. Cos'è?",["La notte","La lavagna","La coscienza di Aldebrando"],1]];
+const MISSIONI={illesi:"nessun eroe deve finire a terra",rapidi:"finite il capitolo entro {n} giri",forzieri:"aprite tutti i forzieri",trappole:"non fate scattare nessuna trappola"};
+function testoMissione2(q){ return q?MISSIONI[q.k].replace("{n}",q.n):""; }
+const CHIACCHIERE=["«Dicono che il nano russi così forte da svegliare i sigilli.»","«Se vedete una gallina d'oro, non fatele domande.»","«Lo sciamano cura gli altri. Menatelo per primo, date retta.»","«I barili rossi? Mai starci accanto. Chiedete a mio cugino. Anzi no.»","«Il fabbro lavora meglio se gli portate materiali. E monete. Soprattutto monete.»","«Un eroe a terra si rialza con una pozione, se gli state vicino.»","«I lupi puntano sempre il più debole. Tenetelo dietro.»","«Ho visto un forziere mordere un uomo. Non scherzo.»"];
+MOSTRI.push({nome:"Forziere affamato",art:"il",pv:6,att:4,dif:2,mov:5});
 const vistoDa=s=>{ const v=new Uint8Array(s.visto.length); for(let i=0;i<v.length;i++) v[i]=s.visto.charCodeAt(i)-48; return v; };
 
 /* =====================================================================
@@ -578,22 +597,22 @@ const Motore={
     s.eroi.forEach((h,i)=>{ if(s.posti[i].g) return; const cl=CLASSI[i].id; for(const slot of SLOT){ const tipo=slot==="acc2"?"acc":slot; let best=null, bv=val(OGG[h.eq[slot]]||{},cl)+.01;
       for(const k of s.zaino.ogg){ const o=OGG[k]; if(o.slot!==tipo||(o.cl&&!o.cl.includes(cl))) continue; const q=val(o,cl); if(q>bv){ bv=q; best=k; } }
       if(best){ s.zaino.ogg.splice(s.zaino.ogg.indexOf(best),1); const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio); h.eq[slot]=best; } } }); },
-  livello(s,n){ this.autoEq(s); s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
+  livello(s,n){ this.autoEq(s); this.allinea(s); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
     const M=mappaDi(s), v=new Uint8Array(M.W*M.H);
-    s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.pv=vitaMax(h); h.ab=0; if(!abSbloccata(s,h.abSel||0)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
+    s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.ba=s.elisir?1:0; h.pv=vitaMax(h); h.ab=0; if(!abSbloccata(s,h.abSel||0)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
     s.frammenti=clona(M.framm); s.totale=s.frammenti.length; s.cose=clona(M.cose); s.obiettivo=M.obiettivo; s.zaino.chiave=0; if(s.oro0===undefined||s.liv0!==n){ s.oro0=s.zaino.oro; s.poz0=s.zaino.pozioni; s.liv0=n; s.tent=0; } else { s.tent=(s.tent||0)+1; s.zaino.oro=s.oro0; s.zaino.pozioni=Math.max(1,s.poz0)+Math.min(3,s.tent); }
     s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].fermo?1:MOSTRI[m.t].capo?MOSTRI[m.t].pv+PVCAPO(n):MOSTRI[m.t].pv+PVMOSTRO(n); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
     s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n}); },
   attivi(s,v){ const W=mappaDi(s).W; return s.mostri.filter(m=>v[m.y*W+m.x]&&!MOSTRI[m.t].fermo); },
   tuttiKo(s){ return s.eroi.every(h=>h.pv<=0); },
-  sconfitta(s){ s.fase="sconfitta"; s.dadi=null; this.ev(s,{t:"sconfitta"}); },
+  sconfitta(s){ s.persi=(s.persi||0)+1; s.incontro=null; s.fase="sconfitta"; s.dadi=null; this.ev(s,{t:"sconfitta"}); },
   /* ---------- stati alterati: veleno e fuoco tolgono 1 vita a turno, il gelo dimezza i passi, lo stordimento fa saltare il turno ---------- */
   stato(ent,k,n){ ent.st=ent.st||{}; ent.st[k]=Math.max(ent.st[k]||0,n); },
   ticEroe(s,i){ const h=s.eroi[i], st=h.st||{}; let d=0; if(st.vel){ d++; st.vel--; } if(st.fuo){ d++; st.fuo--; } if(h.prov) h.prov--; if(h.scudo) h.scudo--; if(h.nasc) h.nasc--;
     const salta=st.sto>0; if(st.sto) st.sto--; h.lento=st.gel>0?1:0; if(st.gel) st.gel--;
     if(d) h.pv=Math.max(1,h.pv-d); if(d||salta) this.ev(s,{t:"tic",e:i,d,pv:h.pv,salta:salta?1:0}); return salta; },
   prossimo(s){ const v=vistoDa(s); let i=s.turno; s.agito=false; s.dadi=null;
-    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; s.quiete=(s.quiete||0)+1; if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
+    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
   passi(s){ const h=s.eroi[s.turno], p=s.dadi[0]+s.dadi[1]+effetti(h).mov; return Math.max(1,h.lento?p>>1:p); },
@@ -606,10 +625,10 @@ const Motore={
   vinto(s){ const ob=s.obiettivo; return (ob==="boss"&&!s.mostri.some(z=>z.id===99))||(ob==="caccia"&&!s.mostri.some(z=>z.t===LIVELLI[s.livello].preda)); },
   esplodi(s,q,i){ const col=[], vic=(a)=>Math.max(Math.abs(a.x-q.x),Math.abs(a.y-q.y))<=1;
     for(const z of s.mostri.slice()){ if(z===q||!vic(z)) continue; z.pv-=3; col.push({m:z.id,mt:z.t,x:z.x,y:z.y,danno:3,morto:z.pv<=0?1:0}); }
-    s.eroi.forEach((h,j)=>{ if(h.pv>0&&vic(h)){ h.pv=Math.max(0,h.pv-2); col.push({e:j,danno:2,pv:h.pv}); } });
+    s.eroi.forEach((h,j)=>{ if(h.pv>0&&vic(h)){ h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; col.push({e:j,danno:2,pv:h.pv}); } });
     this.ev(s,{t:"boom",x:q.x,y:q.y,col});
     for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ this.muore(s,z,i); if(MOSTRI[z.t].fermo) this.esplodi(s,z,i); } } },
-  dopoColpo(s){ const h=s.eroi[s.turno]; s.agito=true; if(this.tuttiKo(s)){ this.sconfitta(s); return; } if(this.vinto(s)){ s.fase="premio"; s.dadi=null; return; } if(h.pv<=0||s.passo==="dopo") this.prossimo(s); },
+  dopoColpo(s){ const h=s.eroi[s.turno]; s.agito=true; if(this.tuttiKo(s)){ this.sconfitta(s); return; } if(this.vinto(s)){ this.premia(s); return; } if(h.pv<=0||s.passo==="dopo") this.prossimo(s); },
   attacca(s,id,spec){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], c=CLASSI[i].id, m=bersagli(M,v,s,i).find(q=>q.id===id), A=spec?abil(i,h):null; if(!m||(spec&&((h.ab||0)>=(h.abMax||1)||!A||A.self))) return false;
     const ef=effetti(h), base=Math.max(1,c==="stregone"?ef.mag:ef.att), k=A&&A.k, attorno=(o)=>s.mostri.filter(q=>Math.max(Math.abs(q.x-o.x),Math.abs(q.y-o.y))<=1&&(q===m||!MOSTRI[q.t].fermo)); let colpi;
@@ -638,6 +657,40 @@ const Motore={
     if(!libera(c.x,c.y)){ let p=null; for(let r=1;r<4&&!p;r++) for(let dy=-r;dy<=r&&!p;dy++) for(let dx=-r;dx<=r&&!p;dx++) if(libera(c.x+dx,c.y+dy)) p=[c.x+dx,c.y+dy]; if(!p) return false; c.x=p[0]; c.y=p[1]; }
     if(mezzo==="poz"){ s.zaino.pozioni--; c.pv=Math.max(1,Math.ceil(vitaMax(c)/2)); } else { s.zaino.piume--; c.pv=vitaMax(c); }
     this.ev(s,{t:"ria",e:s.turno,b:j,mezzo,pv:c.pv,x:c.x,y:c.y,chi:this.chi(s,s.turno)}); },
+  /* ---------- incontri, eventi a sorpresa, missioni secondarie, villaggio ---------- */
+  spunta(s,h,t,r0,r1){ const M=mappaDi(s), v=vistoDa(s); for(let g=0;g<80;g++){ const x=h.x+rnd(r1*2+1)-r1, y=h.y+rnd(r1*2+1)-r1; if(Math.abs(x-h.x)+Math.abs(y-h.y)<r0||!M.g[y]) continue;
+      if(camminabile(M,x,y)&&v[y*M.W+x]&&!s.mostri.some(m=>m.x===x&&m.y===y)&&!s.eroi.some(c=>c.x===x&&c.y===y)&&!s.cose.some(o=>o.x===x&&o.y===y)){ if(t<0) return [x,y]; const pv=MOSTRI[t].pv+PVMOSTRO(s.livello), q={id:500+((s.seq*7+g)%4000),t,x,y,pv,pm:pv}; s.mostri.push(q); return clona(q); } } return null; },
+  incontro(s,k,nome){ const I=s.incontro; if(!I||s.fase!=="gioco"||(nome!==null&&!uguale(s.posti[I.e].g,nome))) return false; const D=INCONTRI[I.i], e=I.e, h=s.eroi[e], L=LIVELLI[s.livello]; let esito="", nuovi=[];
+    const tutti=f=>s.eroi.forEach(c=>{ if(c.pv>0) f(c); }), piu=(c,n)=>{ c.pv=Math.min(vitaMax(c),c.pv+n); };
+    if(D.enigma){ const E=ENIGMI[(I.q||0)%ENIGMI.length]; if(k===E[2]){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; esito="«Esatto!» Il viandante applaude, vi lascia 15 monete e 2 materiali, e sparisce."; } else esito="«Sbagliato!» Il viandante ride fino alle lacrime. La risposta era: "+E[1][E[2]].toLowerCase()+"."; }
+    else { const sc=D.s[k]; if(!sc||(sc.oro&&s.zaino.oro<sc.oro)||(sc.a==="gattoPoz"&&!s.zaino.pozioni)) return false; if(sc.oro) s.zaino.oro-=sc.oro; const a=sc.a;
+      if(a==="poz"){ s.zaino.pozioni++; esito="Una pozione in più nello zaino. «Tornate quando volete. Se tornate.»"; }
+      else if(a==="piuma"){ s.zaino.piume=(s.zaino.piume||0)+1; esito="Una piuma di fenice, ancora tiepida."; }
+      else if(a==="libera"){ s.zaino.piume=(s.zaino.piume||0)+1; s.trappole.forEach(t=>t.v=1); esito="«Grazie!» Vi lascia la sua piuma portafortuna e vi segna sulla mappa tutte le trappole."; }
+      else if(a==="tasche"){ if(rnd(2)){ s.zaino.oro+=12; esito="Aveva 12 monete nelle calze. Ora le avete voi. Vergognatevi un po'."; } else { h.pv=Math.max(1,h.pv-1); esito="Vi morde un dito. Ve lo siete meritato. (-1 vita)"; } }
+      else if(a==="cura"){ tutti(c=>piu(c,2)); esito="La statua smette di piangere. Vi sentite meglio: +2 vite a tutti."; }
+      else if(a==="gemme"){ s.zaino.oro+=20; for(let j=0;j<2;j++){ const q=this.spunta(s,h,L.mostri[0],1,3); if(q) nuovi.push(q); } esito="20 monete di gemme! E la statua urla. Qualcuno l'ha sentita."; }
+      else if(a==="gatto"){ if(rnd(2)){ s.zaino.pozioni++; esito="Il gatto fa le fusa e vi porta una pozione, chissà da dove."; } else { h.pv=Math.max(1,h.pv-1); esito="Graffio. I gatti sono così. (-1 vita)"; } }
+      else if(a==="gattoPoz"){ s.zaino.pozioni--; s.zaino.oro+=14; s.zaino.mat=(s.zaino.mat||0)+1; esito="Il gatto beve, sparisce, e torna con un sacchetto: 14 monete e 1 materiale."; }
+      else if(a==="affila"){ tutti(c=>{ c.ba=Math.min(2,(c.ba||0)+1); }); esito="Lame come rasoi: +1 dado d'attacco a tutti fino alla fine del capitolo."; }
+      else if(a==="trappole"){ s.trappole.forEach(t=>t.v=1); esito="La luce corre per tutte le sale e si posa su ogni trappola: ora le vedete."; }
+      else if(a==="consiglio") esito=["«Chi resta nei corridoi fa da tappo.»","«I barili scoppiano. Meglio se accanto a qualcun altro.»","«Lo sciamano prima di tutti. Sempre.»"][rnd(3)];
+      else if(a==="ballata"){ tutti(c=>{ c.ab=0; }); esito="Quarantadue strofe dopo, vi sentite stranamente carichi: abilità speciali di nuovo pronte."; }
+      else if(a==="smetti"){ tutti(c=>piu(c,1)); esito="Il silenzio è una medicina: +1 vita a tutti."; }
+      else esito="Proseguite per la vostra strada."; }
+    s.incontro=null; this.ev(s,{t:"png",e,chi:this.chi(s,e),i:I.i,esito,nuovi,pv:s.eroi.map(c=>c.pv)}); },
+  caso(s){ if((s.giri||0)<4||rnd(100)>=7) return; const vivi=s.eroi.filter(h=>h.pv>0); if(!vivi.length) return; const h=vivi[rnd(vivi.length)], e=s.eroi.indexOf(h), k=rnd(3), L=LIVELLI[s.livello];
+    if(k===0){ const nuovi=[]; for(let j=0;j<2;j++){ const q=this.spunta(s,h,L.mostri[rnd(L.mostri.length)],3,5); if(q) nuovi.push(q); } if(nuovi.length) this.ev(s,{t:"caso",k:"imboscata",e,nuovi}); }
+    else if(k===1){ if(h.pv>1){ h.pv--; this.ev(s,{t:"caso",k:"crollo",e,pv:h.pv}); } }
+    else { const p=this.spunta(s,h,-1,1,3); if(p){ const o={x:p[0],y:p[1],k:"forz",c:"oro"}; s.cose.push(o); this.ev(s,{t:"caso",k:"dono",e,o}); } } },
+  premia(s){ const q=s.q; if(q&&q.ok===undefined){ const ok=q.k==="illesi"?!(s.caduti>0):q.k==="rapidi"?(s.giri||0)<=q.n:q.k==="forzieri"?!s.cose.some(o=>o.k==="forz"):!(s.scattate>0); q.ok=ok?1:0; if(ok){ s.zaino.oro+=15; s.zaino.mat=(s.zaino.mat||0)+2; s.mfatte=(s.mfatte||0)+1; } this.ev(s,{t:"missione",ok:q.ok,k:q.k}); }
+    s.fase="premio"; s.dadi=null; s.incontro=null; },
+  allinea(s){ s.eroi.forEach(h=>{ h.fg={}; if(h.eq) for(const k of SLOT){ const l=(s.fg||{})[h.eq[k]]; if(l) h.fg[k]=l; } }); },
+  forgia(s,id){ const o=OGG[id]; if(s.fase!=="premio"||!o||o.base||o.slot==="tinta"||!posseduti(s).includes(id)) return false; s.fg=s.fg||{}; const l=s.fg[id]||0; if(l>=3||s.zaino.oro<(l+1)*15||(s.zaino.mat||0)<(l+1)*2) return false;
+    s.zaino.oro-=(l+1)*15; s.zaino.mat-=(l+1)*2; s.fg[id]=l+1; this.allinea(s); },
+  elisir(s){ if(s.fase!=="premio"||s.elisir||s.zaino.oro<25) return false; s.zaino.oro-=25; s.elisir=1; },
+  distilla(s){ if(s.fase!=="premio"||(s.zaino.mat||0)<3) return false; s.zaino.mat-=3; s.zaino.pozioni++; },
+  gallina(s){ if(s.fase!=="gioco"||s.gallLiv===s.livello) return false; s.gallLiv=s.livello; s.galline=(s.galline||0)+1; },
   compraPiuma(s){ if(s.fase!=="premio"||s.zaino.oro<30) return false; s.zaino.oro-=30; s.zaino.piume=(s.zaino.piume||0)+1; },
   compra(s){ if(s.fase!=="premio"||s.zaino.oro<12) return false; s.zaino.oro-=12; s.zaino.pozioni++; },
   nuovoOgg(s){ const ha=posseduti(s), l=Object.keys(OGG).filter(k=>!OGG[k].base&&!OGG[k].leg&&!ha.includes(k)); return l.length?l[rnd(l.length)]:null; },
@@ -647,7 +700,7 @@ const Motore={
     const slot=o.slot==="acc"&&dove==="acc2"?"acc2":o.slot; if(o.cl&&!o.cl.includes(CLASSI[i].id)) return false; if(h.eq[slot]===id) return false;
     if(!o.base){ const j=s.zaino.ogg.indexOf(id); if(j<0) return false; s.zaino.ogg.splice(j,1); }
     const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio);
-    h.eq[slot]=id; if(h.pv>0) h.pv=Math.max(1,Math.min(h.pv,vitaMax(h))); this.ev(s,{t:"eq",e:i,chi:nome,n:o.n}); },
+    h.eq[slot]=id; this.allinea(s); if(h.pv>0) h.pv=Math.max(1,Math.min(h.pv,vitaMax(h))); this.ev(s,{t:"eq",e:i,chi:nome,n:o.n}); },
   fine(s){ if(s.fase!=="gioco"||s.turno>3||s.passo!=="dopo") return false; this.prossimo(s); },
   muovi(s,x,y){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
@@ -657,16 +710,20 @@ const Motore={
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
         if(o.k==="poz"){ s.zaino.pozioni++; racc.push({k:"poz",i:n}); s.cose.splice(jc,1); }
-        else if(o.k==="forz"){ if(o.c==="chiave"){ s.zaino.chiave=1; racc.push({k:"chiave",i:n}); } else if(o.c==="poz"){ s.zaino.pozioni+=2; racc.push({k:"poz2",i:n}); } else { const id=o.c==="ogg"?this.nuovoOgg(s):null; if(id){ s.zaino.ogg.push(id); racc.push({k:"ogg",id,i:n}); } else { const q=4+rnd(6); s.zaino.oro+=q; racc.push({k:"oro",q,i:n}); } } s.cose.splice(jc,1); }
-        else if(o.k==="perg"){ racc.push({k:"perg",n:o.n,i:n}); s.cose.splice(jc,1); }
+        else if(o.k==="forz"&&o.c==="mimo"){ s.cose.splice(jc,1); const q=this.spunta(s,{x:px,y:py},26,1,2); racc.push({k:"mimo",m:q,i:n}); }
+        else if(o.k==="forz"){ s.aperti=(s.aperti||0)+1; if(o.c==="chiave"){ s.zaino.chiave=1; racc.push({k:"chiave",i:n}); } else if(o.c==="poz"){ s.zaino.pozioni+=2; racc.push({k:"poz2",i:n}); } else { const id=o.c==="ogg"?this.nuovoOgg(s):null; if(id){ s.zaino.ogg.push(id); racc.push({k:"ogg",id,i:n}); } else { const q=4+rnd(6); s.zaino.oro+=q; racc.push({k:"oro",q,i:n}); } } s.cose.splice(jc,1); }
+        else if(o.k==="perg"){ racc.push({k:"perg",n:o.n,i:n}); s.cose.splice(jc,1); s.perg=(s.perg||0)+1; }
+        else if(o.k==="png"){ s.incontro={i:o.i,e:i,q:o.q}; racc.push({k:"png",i:n}); s.cose.splice(jc,1); }
+        else if(o.k==="segr"){ const q=12+rnd(9); s.zaino.oro+=q; s.zaino.mat=(s.zaino.mat||0)+2; racc.push({k:"segr",q,i:n}); s.cose.splice(jc,1); }
         else if(o.k==="font"&&o.u>0&&h.pv<vitaMax(h)){ h.pv=vitaMax(h); o.u--; racc.push({k:"font",i:n}); } }
+      s.cose.forEach(o=>{ if(o.k==="segr"&&!o.s&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<=1){ o.s=1; racc.push({k:"scop",x:o.x,y:o.y,i:via.length-1}); } });
       if(i===1) s.trappole.forEach(t=>{ if(!t.v&&Math.abs(t.x-px)+Math.abs(t.y-py)<=2&&v[t.y*M.W+t.x]) t.v=1; });
-      const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; h.pv=Math.max(0,h.pv-2); break; } } }
+      const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
     const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
     const fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false, ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
     this.ev(s,{t:"muovi",e:i,chi:this.chi(s,i),via,n:presi,z:nuovi>=6?1:0,racc,tr,dis,sv,ko:ko?1:0,pv:h.pv,fine:fine?1:0});
-    if(fine){ s.fase="premio"; s.dadi=null; return; }
+    if(fine){ this.premia(s); return; }
     if(ko&&this.tuttiKo(s)){ this.sconfitta(s); return; }
     if(!ko&&!s.agito&&bersagli(M,v,s,i).length){ s.passo="dopo"; s.dadi=null; } else this.prossimo(s); },
   /* ---------- fase dei nemici: ogni tipo ha il suo modo di fare ----------
@@ -718,7 +775,8 @@ const Motore={
      Chi è ferito si ritira. Quando non ci sono nemici seguono il giocatore umano più vicino invece di esplorare per conto loro. */
   cpu(s){
     if(s.fase==="premio"){ let fatto=false; s.posti.forEach((p,i)=>{ if(!p.g&&s.scelte[i]===null){ s.scelte[i]=offerte(s,i)[rnd(3)]; fatto=true; } }); return fatto?undefined:false; }
-    if(s.fase!=="gioco") return false; if(s.turno===4) return this.mostri(s); if(s.posti[s.turno].g) return false;
+    if(s.fase!=="gioco") return false; if(s.incontro&&!s.posti[s.incontro.e].g){ const D=INCONTRI[s.incontro.i], k=D.enigma?rnd(3):(D.s[0].oro&&s.zaino.oro<D.s[0].oro?D.s.length-1:0); return this.incontro(s,k,null); }
+    if(s.turno===4) return this.mostri(s); if(s.posti[s.turno].g) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], cl=CLASSI[i].id, W=M.W, ef=effetti(h), vm=ef.vita, tank=cl==="guerriero"||cl==="nano", att=this.attivi(s,v);
     const man=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y), cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)), riuscito=r=>r!==null&&r!==false;
     if(s.passo!=="muovi"){ const ra=this.rianimabili(s), q=ra.find(o=>o.mezzo==="poz")||ra.find(o=>o.mezzo==="piuma"&&s.eroi.filter(c=>c.pv<=0).length>=2)||ra.find(o=>o.mezzo==="piuma"&&h.pv<=vm/2); if(q) return this.rianima(s,q.j,q.mezzo); }
@@ -762,7 +820,7 @@ const Motore={
     const umani=s.eroi.filter((c,j)=>j!==i&&c.pv>0&&s.posti[j].g), capo=umani.slice().sort((a,b)=>man(a,h)-man(b,h))[0]||null, conCapo=(x,y)=>!capo||man(capo,{x,y})<=7;
     let meta=null, best=1e9; const prova=(x,y,bonus)=>{ const q=tutto[chiave(x,y)]; if(q&&conCapo(x,y)&&q.d+bonus<best&&!trappola(x,y)){ best=q.d+bonus; meta=[x,y]; } };
     for(const f of s.frammenti) if(v[f.y*W+f.x]) prova(f.x,f.y,0);
-    for(const o of s.cose) if(v[o.y*W+o.x]&&!o.png&&!occupata(s,o.x,o.y,i)&&(o.k!=="font"||(o.u>0&&h.pv<vm))) prova(o.x,o.y,o.k==="font"?-3:1);
+    for(const o of s.cose) if(v[o.y*W+o.x]&&o.k!=="png"&&(o.k!=="segr"||o.s)&&!occupata(s,o.x,o.y,i)&&(o.k!=="font"||(o.u>0&&h.pv<vm))) prova(o.x,o.y,o.k==="font"?-3:1);
     if(((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga")&&M.uscita&&v[M.uscita.y*W+M.uscita.x]) prova(M.uscita.x,M.uscita.y,-30);
     if(i===1) for(const t of s.trappole) if(t.v) prova(t.x,t.y,1);
     if(!meta&&!capo) for(const k in tutto){ const q=tutto[k]; if(q.d===0) continue; const [x,y]=k.split(",").map(Number); if(DIR.some(([dx,dy])=>camminabile(M,x+dx,y+dy)&&!v[(y+dy)*W+x+dx])) prova(x,y,0); }
@@ -789,6 +847,9 @@ function fraseRacc(l){ if(!l||!l.length) return ""; const p=[]; let extra="";
 function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
   if(e.t==="muovi"){ const p=e.via.length-1; return c+" ("+e.chi+") "+(p?"si è mosso di "+p+(p===1?" casella":" caselle"):"è rimasto fermo")+(e.n?", raccogliendo "+e.n+(e.n===1?" frammento":" frammenti"):"")+(e.dis?", disinnescando una trappola":"")+(e.z?" e ha scoperto una nuova zona":"")+"."+fraseRacc(e.racc)+(e.tr?" È scattata una trappola!":"")+(e.ko?" "+c+" è a terra!":"")+(e.sv?" Nemici in vista!":"")+(e.fine?" Capitolo completato!":""); }
   if(e.t==="att") return c+" ("+e.chi+") "+(e.ab?"ha usato «"+(e.an||ABIL[CLASSI[e.e].id].nome)+"» contro ":"ha attaccato ")+art+mo.nome+": "+(e.morto?"sconfitto!"+(e.bot?" Ha lasciato cadere «"+OGG[e.bot].n+"»!":""):e.danno?e.danno+(e.danno===1?" danno.":" danni."):"colpo a vuoto.");
+  if(e.t==="png") return CLASSI[e.e].nome+" ("+e.chi+") ha incontrato "+INCONTRI[e.i].n+". "+(e.esito||"");
+  if(e.t==="caso") return e.k==="imboscata"?"Imboscata! Sono spuntati dei nemici.":e.k==="crollo"?"Un sasso è caduto dal soffitto su "+c+".":"È apparso un forziere dal nulla.";
+  if(e.t==="missione") return e.ok?"Missione secondaria riuscita!":"Missione secondaria non riuscita.";
   if(e.t==="abil") return c+" ("+e.chi+") ha usato «"+e.an+"».";
   if(e.t==="tic") return c+(e.salta?" è stordito e salta il turno.":" soffre per veleno o fiamme: -"+e.d+".");
   if(e.t==="mtic") return Art+mo.nome+(e.salta?" è stordito e non agisce.":" soffre per veleno o fiamme.");
@@ -1015,6 +1076,7 @@ const FRASI={
           vulcano:["Si sta caldini.","Non. Toccate. Niente."], biblioteca:["Silenzio, per favore.","Posso restare qui a vivere?"], funghi:["Non assaggiate niente.","Quel fungo mi ha salutato."], nuvole:["Non guardate giù.","Ho guardato giù."], fortezza:["Che accoglienza gelida.","Qui dentro qualcuno ci osserva. Tutti, direi."] },
   rialzato:{ guerriero:["Ero solo inciampato.","Chi ha spento la luce?","Cinque minuti ancora, mamma."], nano:["Non ero morto. Riposavo gli occhi.","Ho sognato una birra. Grazie di avermi svegliato. No.","Chi mi ha toccato la barba?"],
              esploratrice:["Non ditelo a mio fratello.","Stavo... osservando il pavimento.","Ok. Quello me lo segno."], stregone:["Affascinante: non c'era nessun tunnel.","Dov'è il mio cappello? Ah, è in testa.","Prendo nota: evitare."] },
+  mimo:{ guerriero:["IL BAULE HA I DENTI!"], nano:["L'oro non mi aveva mai tradito così."], esploratrice:["Ecco perché non era chiuso a chiave."], stregone:["Mimicus vorax. Affascinante. AIUTO."] },
   furia:["ADESSO BASTA!","A me, servitori!","Non avete ancora visto niente!","Mi avete fatto arrabbiare."],
   extra:["Ho una battuta sulle cripte, ma è sepolta.","Sapete perché gli scheletri non litigano? Non hanno fegato.","Il nano è basso di morale.","Questa missione è una lanterna: illuminante.","Chi dorme non piglia frammenti."],
 };
@@ -1028,7 +1090,7 @@ function disegnaFumetto(g,v,ora,ox,oy,S){ const f=v.fumetto; if(!f) return; if(o
   g.fillStyle="#3a1a5a"; righe.forEach((q,i)=>g.fillText(q,X+11,Y+29+i*24)); g.globalAlpha=1; }
 /* ----- sorprese nascoste ----- */
 const GALLINA=[0,1].map(f=>tela32(32,32,P=>{ const o=f?1:0; P(11,14+o,12,9,"#ffd84a"); P(9,16+o,3,5,"#ffd84a"); P(7,14+o,3,4,"#f0b020"); P(11,14+o,8,3,"#fff4a0"); P(20,9+o*2,6,7,"#ffd84a"); P(21,7+o*2,3,2,"#ff3b4a"); P(23,6+o*2,2,2,"#ff3b4a"); P(26,12+o*2,3,2,"#ff8a3a"); P(23,11+o*2,2,2,"#1a0f33"); P(24,15+o*2,2,3,"#ff3b4a"); P(13,18+o,6,3,"#f0b020"); P(13,23,2,5,"#ff8a3a"); P(18,23,2,5,"#ff8a3a"); P(12,27,4,1,"#ff8a3a"); P(17,27,4,1,"#ff8a3a"); P(22,10+o*2,1,1,"#ffffff"); }));
-function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if(!q||v.gallinaVista||Math.max(Math.abs(u[0]-q.x),Math.abs(u[1]-q.y))>1) return; v.gallinaVista=1; suonoFx("gallina"); spruzzo(q.x,q.y,10,["#ffd84a","#fff4a0"],.8,1); dici({x:q.x,y:q.y},["Coccodè."],0); setTimeout(()=>battuta(ev,"gallina"),1700); }
+function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if(!q||v.gallinaVista||Math.max(Math.abs(u[0]-q.x),Math.abs(u[1]-q.y))>1) return; v.gallinaVista=1; agisci(x=>Motore.gallina(x)); suonoFx("gallina"); spruzzo(q.x,q.y,10,["#ffd84a","#fff4a0"],.8,1); dici({x:q.x,y:q.y},["Coccodè."],0); setTimeout(()=>battuta(ev,"gallina"),1700); }
 let tocchiTitolo=0;
 document.addEventListener("click",e=>{ const h=e.target.closest&&e.target.closest("h1"); if(!h) return; if(++tocchiTitolo===7){ tocchiTitolo=0; const gia=memoria("vd_segreto"); memoria("vd_segreto",gia?"":"1"); suonoFx("segreto"); h.style.transition="filter .3s"; h.style.filter=gia?"":"hue-rotate(160deg) saturate(1.6)";
   alertino(gia?"Segreto disattivato. Gli eroi tornano seri (più o meno).":"Hai trovato il segreto del titolo! Da adesso gli eroi, ogni tanto, fanno battute ancora peggiori."); } });
@@ -1050,6 +1112,10 @@ function anima(ev,fatto){
       else if(r.k==="chiave"){ togli("forz"); suono("vittoria"); scintilla(x,y); testo(x,y,"La chiave!","#ffd84a"); }
       else if(r.k==="ogg"){ togli("forz"); suono("vittoria"); scintilla(x,y); testo(x,y,OGG[r.id].n,"#e0b0ff"); }
       else if(r.k==="perg"){ togli("perg"); suono("scopri"); perg=r.n; }
+      else if(r.k==="png"){ togli("png"); suono("scopri"); testo(x,y-1,"Un incontro!","#ffd84a"); }
+      else if(r.k==="segr"){ togli("segr"); suono("vittoria"); testo(x,y-1,"Nascondiglio: +"+r.q+" monete, +2 materiali","#ffd84a"); spruzzo(x,y,16,["#ffd84a","#fff4a0","#5ef8e4"],1.2,1.2,1); }
+      else if(r.k==="scop"){ const o=v.cose.find(o=>o.x===r.x&&o.y===r.y&&o.k==="segr"); if(o) o.s=1; suono("scopri"); testo(r.x,r.y-1,"Qui c'è qualcosa…","#5ef8e4"); spruzzo(r.x,r.y,8,["#5ef8e4","#ffffff"],.7,1); }
+      else if(r.k==="mimo"){ togli("forz"); if(r.m&&!v.mostri.some(z=>z.id===r.m.id)) v.mostri.push(r.m); suonoFx("possente"); trema(4,300); testo(x,y-1,"IL FORZIERE MORDE!","#ff5a6a"); battuta(ev,"mimo"); }
       else if(r.k==="font"){ suono("pozione"); testo(x,y,"Vita piena","#6aff8a"); const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="font"); if(o) o.u--; }
       else if(r.k==="chiuso"){ suono("parata"); testo(x,y,"Serve la chiave","#ffd84a"); } };
     const arrivo=i=>{ const [x,y]=via[i]; if(rivelaDa(MAPPA,v.visto,x,y)>=6) suono("scopri"); miniPronta=0;
@@ -1084,6 +1150,14 @@ function anima(ev,fatto){
   } else if(ev.t==="mmuovi"){ const m=v.mostri.find(q=>q.id===ev.m), via=ev.via; if(!m||via.length<2){ fatto(); return; } const t0=ora(), passo=95; v.fuoco=m; v.segui=-1; camLibera=false; v.dadi=null;
     (function mv(){ const f=Math.min((ora()-t0)/passo,via.length-1), i=Math.floor(f), r=f-i, a=via[i], b=via[Math.min(i+1,via.length-1)]; m.x=a[0]+(b[0]-a[0])*r; m.y=a[1]+(b[1]-a[1])*r;
       if(f<via.length-1) requestAnimationFrame(mv); else { m.x=b[0]; m.y=b[1]; setTimeout(fatto,130); } })();
+  } else if(ev.t==="png"){ (ev.pv||[]).forEach((q,j)=>{ v.pv[j]=q; }); for(const q of ev.nuovi||[]){ if(!v.mostri.some(z=>z.id===q.id)) v.mostri.push(q); spruzzo(q.x,q.y,12,["#c070ff","#ffffff"],1,1); }
+    if(ev.esito){ alertino(INCONTRI[ev.i].n+": "+ev.esito); if(AC&&!muto){ nota(659,.12,"triangle",.05); nota(880,.2,"triangle",.05,.12); } } setTimeout(fatto,ev.nuovi&&ev.nuovi.length?900:300);
+  } else if(ev.t==="caso"){ const p=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; camLibera=false;
+    if(ev.k==="imboscata"){ suonoFx("possente"); trema(4,400); bagliore("#c070ff",200,.3); testo(p.x,p.y-1,"IMBOSCATA!","#ff5a6a"); for(const q of ev.nuovi){ if(!v.mostri.some(z=>z.id===q.id)) v.mostri.push(q); fx({k:"colonna",x:q.x,y:q.y,d:600,c:"#c070ff"}); spruzzo(q.x,q.y,12,["#c070ff","#ffffff"],1,1); } dici(ev.e,["Lo sapevo. Lo sapevo!","Da dove sono usciti?!","Compagnia. Che bello."],ev.q||0); }
+    else if(ev.k==="crollo"){ v.pv[ev.e]=ev.pv; suono("trappola"); trema(5,500); testo(p.x,p.y,"Un sasso dal soffitto: -1 ♥","#ff5a6a"); spruzzo(p.x,p.y,14,["#8a8aa0","#c8cce0"],1.2,-.5); }
+    else { v.cose.push(ev.o); suono("scopri"); fx({k:"colonna",x:ev.o.x,y:ev.o.y,d:800,c:"#ffd84a"}); testo(ev.o.x,ev.o.y-1,"È apparso un forziere!","#ffd84a"); }
+    setTimeout(fatto,1300);
+  } else if(ev.t==="missione"){ alertino(ev.ok?"Missione secondaria riuscita: +15 monete e +2 materiali!":"Missione secondaria non riuscita. Sarà per il prossimo capitolo."); fatto();
   } else if(ev.t==="tic"){ const p=v.pos[ev.e]; v.segui=ev.e; v.fuoco=null; camLibera=false; v.pv[ev.e]=ev.pv; if(ev.d){ suono("trappola"); testo(p.x,p.y,"-"+ev.d+" ♥","#c890ff"); spruzzo(p.x,p.y,8,["#6aff8a","#ff8a3a"],.8,.6); } if(ev.salta) testo(p.x,p.y-1,"Stordito: salta il turno","#ffd84a"); setTimeout(fatto,ev.salta?1500:800);
   } else if(ev.t==="mtic"){ const m=v.mostri.find(q=>q.id===ev.m); if(m) m.pv=ev.pv; if(ev.d){ testo(ev.x,ev.y,"-"+ev.d,"#c890ff"); spruzzo(ev.x,ev.y,6,["#6aff8a","#ff8a3a"],.7,.5); } if(ev.salta) testo(ev.x,ev.y-1,"Stordito","#ffd84a"); setTimeout(fatto,ev.salta?900:450);
   } else if(ev.t==="furia"){ v.fuoco={x:ev.x,y:ev.y}; v.segui=-1; camLibera=false; suonoFx("esplosione"); bagliore("#ff3b4a",420,.5); trema(6,700); for(let k=0;k<3;k++) setTimeout(()=>fx({k:"anello",x:ev.x,y:ev.y,r0:3,r1:34+k*10,d:700,c:k%2?"#ffd84a":"#ff3b4a",w:3}),k*160);
@@ -1409,6 +1483,8 @@ function mostro32(t,f){ const t0=t; t=({18:13,19:5,20:17,21:15,23:12,24:0})[t]??
       P(10,2+o,12,10,a); P(11,1+o,10,1,a); P(13,-1+o,6,2,a); P(15,-3+o,3,2,a); P(10,2+o,3,8,b); P(12,5+o,8,6,d); P(13,7+o,2,2,e); P(17,7+o,2,2,e); P(13,7+o,1,1,"#fff"); P(17,7+o,1,1,"#fff"); P(14,10+o,4,1,e);
       P(3,13+o+(f?1:0),6,4,a); P(2,15+o+(f?1:0),3,3,b); P(23,13+o,6,4,a); P(27,6+o,2,25,"#2a1a4a"); P(25,2+o-(f?1:0),6,5,e); P(26,3+o-(f?1:0),4,3,"#f0d0ff"); P(27,4+o-(f?1:0),2,1,"#fff"); P(24,0+o,1,2,e); P(31,1+o,1,2,e);
       P(12,15+o,8,1,e); P(15,16+o,2,8,e); P(13,19+o,6,1,e); P(1,18+o+(f?1:0),2,2,e); P(4,20+o,1,1,e);
+    } else if(t===26){ P(4,12+o,24,16,"#c07a2a"); P(4,12+o,24,2,"#f0b050"); P(4,26+o,24,2,"#7a4a10"); P(4,12+o,3,16,"#ffd84a"); P(25,12+o,3,16,"#ffd84a"); P(14,12+o,4,16,"#ffd84a"); P(3,3+o-(f?2:0),26,9,"#c07a2a"); P(3,3+o-(f?2:0),26,2,"#f0b050"); P(3,3+o-(f?2:0),3,9,"#ffd84a"); P(26,3+o-(f?2:0),3,9,"#ffd84a");
+      P(5,11+o-(f?1:0),22,3,"#3a0a1a"); for(let a=6;a<26;a+=4){ P(a,11+o-(f?2:0),2,3,"#ffffff"); P(a+2,13+o,2,2,"#ffffff"); } P(9,6+o-(f?2:0),4,3,"#ffe040"); P(19,6+o-(f?2:0),4,3,"#ffe040"); P(10,7+o-(f?2:0),2,2,"#1a0f33"); P(20,7+o-(f?2:0),2,2,"#1a0f33"); P(12,15+o,8,5,"#ff5a8a"); P(14,19+o,4,3,"#ff5a8a"); P(13,15+o,2,1,"#ffb0c8");
     } else if(t===25){ P(7,7,18,22,"#b0562a"); P(5,11,22,14,"#b0562a"); P(7,7,5,22,"#d87a3a"); P(21,9,4,18,"#7a3410"); for(const a of [12,17,22]) P(a,7,1,22,"#7a3410"); P(5,11,22,2,"#3a3a4a"); P(5,23,22,2,"#3a3a4a"); P(5,11,22,1,"#8a8aa0"); P(5,23,22,1,"#8a8aa0");
       P(9,5,14,3,"#d87a3a"); P(11,5,10,2,"#5a2408"); P(11,14,10,8,"#ffd84a"); P(12,15,8,6,"#1a0f33"); P(15,16,2,3,"#ff3b4a"); P(15,20,2,1,"#ff3b4a"); P(15,1+o,2,5,"#8a8aa0"); P(14,0+o,4,2,f?"#ffe040":"#ff7a1a"); P(15,-1+o,2,1,"#ffffff"); P(7,27,18,2,"#7a3410");
     } else { P(8,26,6,6,"#5a6aa8"); P(18,26,6,6,"#5a6aa8"); P(7,30,8,2,"#7a8ac0"); P(17,30,8,2,"#7a8ac0"); P(7,30,8,1,"#9aaae0"); P(17,30,8,1,"#9aaae0");
@@ -1789,6 +1865,8 @@ function ciclo(ora){
   if((M.obiettivo==="chiave"||M.obiettivo==="fuga")&&M.uscita&&inVista(M.uscita.x,M.uscita.y)&&v.visto[M.uscita.y*M.W+M.uscita.x]){ const X=M.uscita.x*T, Y=M.uscita.y*T, aperto=M.obiettivo==="fuga"||(st.zaino&&st.zaino.chiave); DS(g,PORTALE,X,Y-6);
     for(let k=0;k<5;k++){ const a=t*2.2+k*1.26; R(g,Math.round(X+7+Math.cos(a)*3),Math.round(Y+4+Math.sin(a)*5),2,2,aperto?["#5ef8e4","#ff7ac0","#ffd84a","#ffffff","#c8a0ff"][k]:"#6a6088"); } }
   for(const o of v.cose){ if(!inVista(o.x,o.y)||!v.visto[o.y*M.W+o.x]) continue; const X=o.x*T, Y=o.y*T;
+    if(o.k==="segr"){ if(o.s){ R(g,X+3,Y+6,10,8,"rgba(10,5,50,.35)"); R(g,X+4,Y+7,8,6,"#a8672a"); R(g,X+4,Y+7,8,1,"#ffd84a"); R(g,X+7,Y+9,2,2,"#ffd84a"); if(Math.floor(t*4+o.x)%3===0){ R(g,X+2+Math.floor(t*7)%11,Y+3,1,3,"#fff"); } } continue; }
+    if(o.k==="png"){ R(g,X+3,Y+13,10,2,"rgba(10,5,50,.4)"); DS(g,PNGSPR[o.i][Math.floor(t*2+o.x)%2],X,Y-2); const by=Y-9+Math.round(Math.sin(t*4)*1.5); R(g,X+5,by,6,7,"#160a36"); R(g,X+6,by+1,4,5,"#ffd84a"); R(g,X+7,by+2,2,2,"#160a36"); R(g,X+7,by+5,2,1,"#160a36"); continue; }
     if(o.k==="font"){ DS(g,FONTANA[o.u>0?0:1],X,Y-2); if(o.u>0){ const k=Math.floor(t*6)%4; R(g,X+4+k*2,Y+2+(k%2),1,2,"#e8ffff"); } continue; }
     const b=o.k==="forz"?0:Math.round(Math.sin(t*2.5+o.y)); g.fillStyle="rgba(10,5,50,.4)"; g.fillRect(X+4,Y+13,8,2); DS(g,o.k==="forz"?FORZIERE:o.k==="perg"?PERGAMENA:POZIONE,X,Y-1+b);
     if(o.k==="forz"&&Math.floor(t*3+o.x)%5===0){ R(g,X+12,Y+1,1,3,"#fff"); R(g,X+11,Y+2,3,1,"#fff"); } }
@@ -2109,21 +2187,57 @@ function mostraRiepilogo(eventi,titolo){ const p=apriVelo("riepilogo"); p.append
   if(!n) p.appendChild(el("p",null,"Ancora nessuna mossa.")); else p.appendChild(ul);
   const st=Cliente.stato; if(st.fase==="gioco") p.appendChild(el("div","rigaUp",st.turno>3?"Ora tocca ai nemici.":"Ora tocca a "+CLASSI[st.turno].nome+" ("+chiControlla(st,st.turno)+")."));
   p.appendChild(bottone("Continua","",tornaVelo)); p.appendChild(bottone("Strumenti sviluppatore","blu",apriAdmin)); }
+/* ---------- il villaggio tra un capitolo e l'altro ---------- */
+let tabVill="piazza";
 function mostraPremi(){
-  const st=Cliente.stato, p=apriVelo("premio"); if(mostraPremi.suonato!==st.livello+":"+st.seme){ suono("vittoria"); mostraPremi.suonato=st.livello+":"+st.seme; }
-  p.appendChild(el("h3",null,"CAPITOLO "+(st.livello+1)+" COMPLETATO")); p.appendChild(el("h2",null,"Scegli un potenziamento"));
-  CLASSI.forEach((c,i)=>{ const riga=el("div","rigaUp"); riga.appendChild(ritratto(c.id,24,st.eroi[i].eq)); const scelto=st.scelte[i], ups=POTENZIAMENTI[c.id];
-    riga.appendChild(el("span",null,c.nome+" ("+chiControlla(st,i)+"): "+(scelto===null?"deve ancora scegliere":ups[scelto].n))); p.appendChild(riga);
-    if(Cliente.mio(i)){ const box=el("div","scelte");
-      for(const k of offerte(st,i)){ const u=ups[k], s=el("div","scelta"+(scelto===k?" sel":""),u.n); s.appendChild(el("small",null,u.d)); s.onclick=()=>{ suono("tasto"); agisci(x=>Motore.scegli(x,i,k,MIO)); }; box.appendChild(s); }
-      p.appendChild(box); } });
-  p.appendChild(el("h3",null,"BOTTEGA · "+st.zaino.oro+" MONETE · "+st.zaino.pozioni+" POZIONI · "+(st.zaino.piume||0)+" PIUME")); const bc=bottone("Compra una pozione (12 monete)","blu",()=>agisci(x=>Motore.compra(x))); bc.disabled=st.zaino.oro<12; p.appendChild(bc);
-  const bpi=bottone("Compra una piuma di fenice (30 monete)","blu",()=>agisci(x=>Motore.compraPiuma(x))); bpi.disabled=st.zaino.oro<30; p.appendChild(bpi); p.appendChild(el("div","rigaUp","La piuma rialza un compagno caduto da qualsiasi distanza, con la vita piena. La pozione lo rialza solo da vicino, con metà vita."));
-  for(const id of bottega(st)){ const o=OGG[id], bo=bottone(o.n+" · "+o.pr+" monete","blu",()=>agisci(x=>Motore.compraOgg(x,id))); bo.disabled=st.zaino.oro<o.pr; p.appendChild(bo);
-    p.appendChild(el("div","rigaUp",(o.cl?"Per "+o.cl.map(k=>CLASSI.find(q=>q.id===k).nome).join(", "):"Per tutti")+": "+modsTesto(o.m,o))); }
-  const tutti=st.scelte.every(x=>x!==null), b=bottone(st.livello+1>=LIVELLI.length?"Concludi":"Prossimo capitolo","",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b);
-  if(!tutti) p.appendChild(el("div","rigaUp","Si prosegue quando tutti hanno scelto. La partita aspetta."));
+  const st=Cliente.stato, p=apriVelo("premio"), Z=st.zaino, mat=Z.mat||0; if(mostraPremi.suonato!==st.livello+":"+st.seme){ suono("vittoria"); mostraPremi.suonato=st.livello+":"+st.seme; tabVill="piazza"; }
+  p.appendChild(el("h3",null,"CAPITOLO "+(st.livello+1)+" COMPLETATO")); p.appendChild(el("h2",null,"Il villaggio"));
+  p.appendChild(el("div","rigaUp","● "+Z.oro+" monete · ◈ "+mat+" materiali · "+Z.pozioni+" pozioni · "+(Z.piume||0)+" piume"));
+  const tabs=el("div","scelte"); tabs.style.gridTemplateColumns="repeat(4,1fr)"; for(const [k,n] of [["piazza","Piazza"],["fabbro","Fabbro"],["alchimista","Alchimista"],["taverna","Taverna"]]){ const d=el("div","scelta"+(tabVill===k?" sel":""),n); d.style.cssText="text-align:center;padding:10px 2px;font-size:8px"; d.onclick=()=>{ suono("tasto"); tabVill=k; const y=p.scrollTop; mostraPremi(); }; tabs.appendChild(d); } p.appendChild(tabs);
+  const compra=(txt,costo,fn,nota,extra)=>{ const b=bottone(txt,"blu",()=>agisci(fn)); b.disabled=Z.oro<costo||!!extra; p.appendChild(b); if(nota) p.appendChild(el("div","rigaUp",nota)); };
+  if(tabVill==="piazza"){
+    if(st.q) p.appendChild(el("div","rigaUp","Missione secondaria («"+testoMissione2(st.q)+"»): "+(st.q.ok?"riuscita! +15 monete e +2 materiali":"non riuscita")));
+    p.appendChild(el("h3",null,"SCEGLI UN POTENZIAMENTO"));
+    CLASSI.forEach((c,i)=>{ const riga=el("div","rigaUp"); riga.appendChild(ritratto(c.id,24,st.eroi[i].eq)); const scelto=st.scelte[i], ups=POTENZIAMENTI[c.id];
+      riga.appendChild(el("span",null,c.nome+" ("+chiControlla(st,i)+"): "+(scelto===null?"deve ancora scegliere":ups[scelto].n))); p.appendChild(riga);
+      if(Cliente.mio(i)){ const box=el("div","scelte"); for(const k of offerte(st,i)){ const u=ups[k], s=el("div","scelta"+(scelto===k?" sel":""),u.n); s.appendChild(el("small",null,u.d)); s.onclick=()=>{ suono("tasto"); agisci(x=>Motore.scegli(x,i,k,MIO)); }; box.appendChild(s); } p.appendChild(box); } });
+    for(let k=1;k<3;k++) if(st.livello+1===SBLOCCO[k]) p.appendChild(el("div","rigaUp","★ Dal prossimo capitolo ogni eroe ha una nuova abilità speciale: sceglila dalla sua scheda."));
+  } else if(tabVill==="fabbro"){
+    p.appendChild(el("div","rigaUp","«Portatemi monete e materiali, e vi rendo le armi come nuove. Anzi, meglio.» I materiali cadono dai nemici e si trovano nei nascondigli."));
+    p.appendChild(el("h3",null,"POTENZIA UN OGGETTO (FINO A +3)")); const mie=posseduti(st).filter(k=>OGG[k]&&!OGG[k].base&&OGG[k].slot!=="tinta"); if(!mie.length) p.appendChild(el("div","rigaUp","Non avete ancora oggetti da potenziare."));
+    for(const id of mie){ const o=OGG[id], l=(st.fg||{})[id]||0, b=bottone(o.n+(l?" +"+l:"")+(l>=3?" · al massimo":" → +"+(l+1)+" · "+(l+1)*15+" monete, "+(l+1)*2+" materiali"),"blu",()=>agisci(x=>Motore.forgia(x,id))); b.disabled=l>=3||Z.oro<(l+1)*15||mat<(l+1)*2; p.appendChild(b); }
+    p.appendChild(el("h3",null,"IN VENDITA")); for(const id of bottega(st)){ const o=OGG[id]; compra(o.n+" · "+o.pr+" monete",o.pr,x=>Motore.compraOgg(x,id),(o.cl?"Per "+o.cl.map(k=>CLASSI.find(q=>q.id===k).nome).join(", "):"Per tutti")+": "+modsTesto(o.m,o)); }
+  } else if(tabVill==="alchimista"){
+    p.appendChild(el("div","rigaUp","«Non chiedete cosa c'è dentro. Funziona, e questo vi basti.»"));
+    compra("Pozione · 12 monete",12,x=>Motore.compra(x),"Ridà 3 vite, o rialza un compagno a terra se gli siete accanto.");
+    compra("Piuma di fenice · 30 monete",30,x=>Motore.compraPiuma(x),"Rialza un compagno da qualsiasi distanza, con la vita piena.");
+    compra(st.elisir?"Elisir del coraggio · già comprato":"Elisir del coraggio · 25 monete",25,x=>Motore.elisir(x),"Per tutto il prossimo capitolo, ogni eroe attacca con 1 dado in più.",st.elisir);
+    const bd=bottone("Distilla 3 materiali in 1 pozione","blu",()=>agisci(x=>Motore.distilla(x))); bd.disabled=mat<3; p.appendChild(bd);
+  } else {
+    p.appendChild(el("div","rigaUp","L'oste asciuga un boccale e vi dice, senza che glielo chiediate: "+CHIACCHIERE[(st.livello+(st.seme%7))%CHIACCHIERE.length]));
+    const pro=LIVELLI[st.livello+1]; if(pro) p.appendChild(el("div","rigaUp","Prossima tappa: «"+pro.titolo+"». "+testoMissioneBreve(pro)+"."));
+    p.appendChild(el("h3",null,"TROFEI DEL PARTY")); const B=st.best||{}, tot=Object.values(B).reduce((a,b)=>a+b,0), leg=posseduti(st).filter(k=>OGG[k]&&OGG[k].leg);
+    p.appendChild(el("div","rigaUp","Capitoli superati: "+(st.livello+1)+" di "+LIVELLI.length+" · Missioni secondarie riuscite: "+(st.mfatte||0)+" · Pergamene lette: "+(st.perg||0)+" · Galline dorate incontrate: "+(st.galline||0)));
+    p.appendChild(el("div","rigaUp","Oggetti leggendari ("+leg.length+" di "+Object.values(OGG).filter(o=>o.leg).length+"): "+(leg.map(k=>OGG[k].n).join(", ")||"nessuno ancora")));
+    p.appendChild(el("h3",null,"BESTIARIO · "+tot+" NEMICI SCONFITTI · "+Object.keys(B).length+" TIPI SU "+MOSTRI.filter(m=>!m.fermo).length));
+    const gr=el("div","scelte"); gr.style.gridTemplateColumns="repeat(3,1fr)"; MOSTRI.forEach((m,t)=>{ if(m.fermo) return; const d=el("div","scelta"), n=B[t]||0; d.style.cssText="text-align:center;padding:6px 2px;font-size:7px;line-height:1.5"; const c=tavola(32,32); if(n){ const sp=MSPR[t][0]; c.getContext("2d").drawImage(sp,0,0,sp.width,sp.height,0,0,32,32); } else { const g=c.getContext("2d"); g.fillStyle="#3a2a5a"; g.fillRect(8,6,16,20); g.fillStyle="#fff4d6"; g.fillRect(14,11,4,6); g.fillRect(14,20,4,3); } c.style.cssText="width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px"; d.appendChild(c); d.appendChild(document.createTextNode(n?m.nome+" ×"+n:"???")); gr.appendChild(d); }); p.appendChild(gr);
+  }
+  const tutti=st.scelte.every(x=>x!==null), b=bottone(st.livello+1>=LIVELLI.length?"Concludi":"Parti per il prossimo capitolo","",()=>agisci(x=>Motore.avanti(x))); b.disabled=!tutti; p.appendChild(b);
+  if(!tutti) p.appendChild(el("div","rigaUp","Si riparte quando tutti hanno scelto il potenziamento in Piazza. La partita aspetta."));
 }
+/* ---------- incontri: personaggi con cui parlare ---------- */
+const PNGSPR=INCONTRI.map((D,i)=>[0,1].map(f=>tela32(32,32,P=>{ const o=f?1:0, c=D.c;
+  if(i===4){ P(8,16+o,14,10,c); P(20,10+o,8,8,c); P(20,7+o,2,4,c); P(26,7+o,2,4,c); P(22,13+o,2,2,"#ffe040"); P(25,13+o,2,2,"#ffe040"); P(5,10,3,10,c); P(4,8,3,3,c); P(9,25,3,4,c); P(18,25,3,4,c); P(8,16+o,6,2,"#5a5a78"); P(23,16+o,2,1,"#ff7ac0"); }
+  else if(i===3){ P(8,25,16,5,"#8a9ab8"); P(11,10,10,16,"#b8c8e0"); P(12,3,8,8,"#d0dcf0"); P(18,4,2,7,"#8a9ab8"); P(13,6,2,2,c); P(17,6,2,2,c); P(13,8+o*2,1,3,c); P(18,8+o*2,1,3,c); P(11,10,3,14,"#e8f0ff"); P(19,11,2,14,"#8a9ab8"); P(8,12,3,9,"#b8c8e0"); P(21,12,3,9,"#8a9ab8"); P(8,25,16,1,"#e8f0ff"); }
+  else if(i===6){ P(11,8+o*2,10,12,c); P(9,10+o*2,14,8,c); P(13,6+o*2,6,2,c); P(12,10+o*2,4,4,"#ffffff"); P(13,11+o*2,2,2,"#1a0f33"); P(18,11+o*2,2,2,"#1a0f33"); P(12,20+o*2,2,4,c); P(18,20+o*2,2,5,c); P(15,21+o*2,2,3,c); P(6,6,1,1,"#ffffff"); P(25,14,1,1,"#ffffff"); P(8,22,1,1,"#ffffff"); }
+  else { P(10,26,5,4,"#3a2414"); P(17,26,5,4,"#3a2414"); P(8,12+o,16,15,c); P(8,12+o,4,15,"rgba(255,255,255,.25)"); P(20,13+o,4,14,"rgba(0,0,0,.25)"); P(10,3+o,12,10,c); P(11,2+o,10,1,c); P(12,6+o,8,6,"#f4c8a0"); P(13,8+o,2,2,"#1a0f33"); P(17,8+o,2,2,"#1a0f33"); P(14,11+o,4,1,"#a0522d"); P(10,3+o,12,3,"rgba(0,0,0,.25)"); P(4,14+o,4,3,c); P(24,14+o,4,3,c);
+    if(i===0){ P(22,16+o,8,9,"#8a5a2c"); P(22,16+o,8,2,"#c88848"); P(24,13+o,4,3,"#8a5a2c"); P(25,19+o,2,2,"#ffd84a"); } if(i===1){ for(let a=6;a<28;a+=4) P(a,0,1,30,"#586890"); P(5,0,22,1,"#586890"); P(5,29,22,1,"#586890"); } if(i===2){ P(26,2+o,2,28,"#8a5a2c"); P(24,1+o,6,4,"#5ef8e4"); P(13,0+o,6,3,c); } if(i===5){ P(24,10+o,6,5,"#8a8aa0"); P(26,15+o,2,12,"#8a5a2c"); P(24,10+o,6,1,"#dfe8ff"); P(11,15+o,10,9,"#6a4424"); } if(i===7){ P(22,14+o,7,10,"#c88848"); P(24,8+o,2,7,"#8a5a2c"); P(24,16+o,3,5,"#3a2414"); P(4,6+f*2,2,2,"#ffffff"); P(2,10-f*2,2,2,"#ffffff"); } } })));
+function mostraIncontro(){ const st=Cliente.stato, I=st.incontro; if(!I) return; const D=INCONTRI[I.i], p=apriVelo("png"); suono("scopri");
+  const c=tavola(32,32); c.getContext("2d").drawImage(PNGSPR[I.i][0],0,0); c.style.cssText="width:96px;height:96px;image-rendering:pixelated;display:block;margin:0 auto"; p.appendChild(c);
+  p.appendChild(el("h3",null,"INCONTRO")); p.appendChild(el("h2",null,D.n)); const E=D.enigma?ENIGMI[(I.q||0)%ENIGMI.length]:null; p.appendChild(el("p",null,D.t+(E?" «"+E[0]+"»":"")));
+  const scelte=E?E[1].map(t=>({t})):D.s; scelte.forEach((sc,k)=>{ const b=bottone(sc.t,k===scelte.length-1&&!E?"rosa":"blu",()=>{ chiudiVelo(); agisci(x=>Motore.incontro(x,k,MIO)); }); if((sc.oro&&st.zaino.oro<sc.oro)||(sc.a==="gattoPoz"&&!st.zaino.pozioni)) b.disabled=true; p.appendChild(b); });
+  p.appendChild(el("div","rigaUp","Decide "+CLASSI[I.e].nome.split(" ")[0]+". Avete "+st.zaino.oro+" monete.")); }
+setInterval(()=>{ const s=Cliente.stato; if(s&&s.fase==="gioco"&&s.incontro&&Cliente.mio(s.incontro.e)&&!Cliente.occupato&&!$("velo").classList.contains("on")) mostraIncontro(); },700);
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
   p.appendChild(el("h3",null,"FINE DELLA STAGIONE 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene ha detto il suo nome"));
   p.appendChild(el("p",null,"Trenta capitoli, sette Sigilli, nove custodi. La campana ha suonato una volta sola, come promesso. Grazie per aver giocato fino in fondo: la Stagione 2 comincia da una birra."));
@@ -2232,7 +2346,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
