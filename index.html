@@ -215,11 +215,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.2
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.3
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6.2";
+const VERSIONE = "3.6.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -577,8 +577,19 @@ function generaLivello(n,seme,Lx){
     if(n>=1){ for(let t=0;t<120;t++){ const q=stanze[1+Math.floor(rb()*(stanze.length-1))], a=q.x+Math.floor(rb()*q.w), b=q.y+Math.floor(rb()*q.h); if(libero(a,b)){ M.cose.push({x:a,y:b,k:"png",i:Math.floor(rb()*INCONTRI.length),q:Math.floor(rb()*97)}); break; } } }
     let ks=0; for(let t=0;t<400&&ks<1+(n>3?1:0);t++){ const q=stanze[1+Math.floor(rb()*(stanze.length-1))], a=rb()<.5?q.x:q.x+q.w-1, b=rb()<.5?q.y:q.y+q.h-1; if(libero(a,b)&&[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>g[b+d[1]][a+d[0]]==="#").length>=2&&!M.cose.some(o=>o.k==="segr"&&Math.abs(o.x-a)+Math.abs(o.y-b)<6)){ M.cose.push({x:a,y:b,k:"segr"}); ks++; } } }
   { const rg=casuale((seme>>>0)+n*977+13); if(rg()<.34&&stanze.length>2){ const q=stanze[1+Math.floor(rg()*(stanze.length-1))], a=q.cx+1, b=q.cy+1; if(g[b]&&g[b][a]==="."&&!M.cose.some(o=>o.x===a&&o.y===b)&&!(M.uscita&&M.uscita.x===a&&M.uscita.y===b)) M.gallina={x:a,y:b}; } }
+  sgombra(M);
   return M;
 }
+function sgombra(M){ const g=M.g, W=M.W, H=M.H, OST="ABCEIOPQSTVWXYZ", cam=(x,y)=>camminabile(M,x,y), tolti=[];
+  for(let giro=0;giro<3;giro++){ let n=0;
+    for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ if(OST.indexOf(g[y][x])<0) continue; let via=false;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if(!cam(nx,ny)) continue;
+        if(!cam(nx+dy,ny+dx)&&!cam(nx-dy,ny-dx)) via=true;                       // la casella accanto è un passaggio stretto
+        if(cam(x-dx,y-dy)&&!cam(x+dy,y+dx)&&!cam(x-dy,y-dx)) via=true; }          // l'ostacolo stesso tappa un corridoio
+      if(via){ g[y][x]="."; tolti.push(x+","+y); n++; } }
+    if(!n) break; }
+  if(tolti.length){ const via=new Set(tolti), f=l=>Array.isArray(l)?l.filter(q=>!via.has((q.x!==undefined?q.x:q[0])+","+(q.y!==undefined?q.y:q[1]))):l; for(const k of ["acque","fuochi","luci","lanterne"]) if(M[k]) M[k]=f(M[k]); }
+  M.sgombrati=tolti.length; }
 /* Che cosa si scopre stando su una casella: la stanza intera, oppure un tratto di corridoio */
 function rivelaDa(M,v,x,y){
   let nuovi=0; const W=M.W;
@@ -2960,7 +2971,7 @@ $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=locati
 $("nome").value=QS.get("nome")||memoria("vd_nome")||""; $("party").value=QS.get("party")||"";
 document.addEventListener("visibilitychange",()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } if(!document.hidden&&Archivio.id&&Archivio.alCambio){ Archivio.aggiorna(); pianificaCpu(); } });
 preparaTitolo();
-window.__vd={scenaFinale,titoliDiCoda,epilogo,sprSelene,POTERI,Avvisi,GUIDA,chiedi,Chat,sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
+window.__vd={generaLivello,scenaFinale,titoliDiCoda,epilogo,sprSelene,POTERI,Avvisi,GUIDA,chiedi,Chat,sprEroe,figura,addosso,icona,MSPR,ALT,LIV,SPEC,TATTICI,settimana,camminabile,INCONTRI,PNGSPR,ABILS,abil,ST,FESTE,festaBoss,fxAbilita,dici,GALLINA,LIVELLI,BIOMI,offerte,mostro32,eroe32,zooma,get zoom(){return iZoom;},get ox(){return camOx;},get oy(){return camOy;},OGG,effetti,bottega,SCENE,RACCONTI,bersagli,MOSTRI,Musica,get bers(){return bersagliMiei;},Motore,Cliente,Archivio,agisci,mappaDi,generaLivello,camminabile,raggiungibili,occupata,get mete(){return meteRaggiungibili;},set mete(v){meteRaggiungibili=v;},get MIO(){return MIO;}};
 </script>
 </body>
 </html>
