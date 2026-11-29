@@ -128,6 +128,9 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 .chatScegli{margin-top:4px} .chatScegli button{font-size:20px;background:#241a60;border:0;padding:5px 8px;margin:0 3px 0 0;border-radius:8px;cursor:pointer;box-shadow:0 0 0 1px #6a54d0}
 .salvato .btn small{display:block;font-family:Georgia,'Times New Roman',serif;font-size:12px;margin-top:4px;opacity:.9} .salvato .btn.tocca{box-shadow:0 0 0 3px #ffd84a,0 0 14px #ffd84a} .salvato .btn.tocca small{font-weight:bold}
 #boxAvvisi{margin-top:8px;text-align:center} #boxAvvisi small{font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.35;color:var(--tenue);display:block}
+.birra{background:#fff4d6;border:3px solid #c89a4a;box-shadow:0 0 0 2px #4a2500;padding:12px 10px 10px;margin:12px 0;text-align:center;color:#3a2412}
+.birra b{font-size:9px;color:#a0320f;font-weight:normal} .birra p{font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.4;margin:8px 0 10px}
+.birra a.btn{display:inline-block;text-decoration:none} .birra small{display:block;font-family:Georgia,'Times New Roman',serif;font-size:11px;line-height:1.3;margin-top:8px;opacity:.75}
 </style>
 </head>
 <body>
@@ -198,11 +201,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.4
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.5
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.4";
+const VERSIONE = "3.5";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -2646,6 +2649,7 @@ function mostraPremi(){
   } else {
     p.appendChild(el("div","rigaUp","L'oste asciuga un boccale e vi dice, senza che glielo chiediate: "+CHIACCHIERE[(st.livello+(st.seme%7))%CHIACCHIERE.length]));
     const pro=(st.livello+1<LIVELLI.length||st.infinito)?LIVN(st,st.livello+1):null; if(pro) p.appendChild(el("div","rigaUp","Prossima tappa: «"+pro.titolo+"». "+testoMissioneBreve(pro)+"."));
+    if(st.infinito) birra(p,true);
     p.appendChild(el("h3",null,"TROFEI DEL PARTY")); const B=st.best||{}, tot=Object.values(B).reduce((a,b)=>a+b,0), leg=posseduti(st).filter(k=>OGG[k]&&OGG[k].leg);
     p.appendChild(el("div","rigaUp","Capitoli superati: "+(st.livello+1)+(st.infinito?" (cripte senza fine: profondità record "+Math.max(0,(st.record||0)-LIVELLI.length)+")":" di "+LIVELLI.length)+" · Missioni secondarie riuscite: "+(st.mfatte||0)+" · Pergamene lette: "+(st.perg||0)+" · Galline dorate incontrate: "+(st.galline||0)));
     p.appendChild(el("div","rigaUp","Oggetti leggendari ("+leg.length+" di "+Object.values(OGG).filter(o=>o.leg).length+"): "+(leg.map(k=>OGG[k].n).join(", ")||"nessuno ancora")));
@@ -2680,6 +2684,9 @@ function apriSfida(){ const st=Cliente.stato, w=settimana(), p=apriVelo("sfida")
   p.appendChild(el("p",null,"Ogni lunedì cambia: stessa mappa, stessi eroi (già potenziati allo stesso modo) per tutti i party. Si parte da 1000 punti: -10 per ogni giro, -40 per ogni eroe finito a terra, -150 per ogni sconfitta, +25 per ogni eroe in piedi alla fine."));
   p.appendChild(el("div","rigaUp","La sfida prende il posto della partita di questo party: usala in un party appena creato o che ha già finito l'avventura."));
   p.appendChild(bottone("Comincia la sfida","",()=>{ chiudiVelo(); agisci(x=>Motore.sfida(x,w,MIO)); })); p.appendChild(el("h3",null,"CLASSIFICA DI QUESTA SETTIMANA")); const c=el("div"); p.appendChild(c); classifica(w,c); p.appendChild(bottone("Chiudi","rosa",tornaVelo)); }
+const GRAZIE_URL="https://paypal.me/toskurim";
+function birra(p,breve){ const b=el("div","birra"); if(!breve){ b.appendChild(el("b",null,"«ADESSO, UNA BIRRA.»")); b.appendChild(el("p",null,"Il gioco è gratis e lo resterà. Se vi è piaciuto arrivare fin qui, potete ringraziare chi l'ha fatto: è del tutto facoltativo.")); }
+  const a=el("a","btn piccolo",breve?"Offri una birra a Durgan (facoltativo)":"Offri una birra a Durgan"); a.href=GRAZIE_URL; a.target="_blank"; a.rel="noopener noreferrer"; b.appendChild(a); b.appendChild(el("small",null,"Si apre PayPal in un'altra scheda. Il gioco non vede né conserva alcun dato di pagamento.")); p.appendChild(b); }
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
   if(st.sfida){ const S=st.sfida, k="vd_sfida_"+S.w; p.appendChild(el("h3",null,"SFIDA DELLA SETTIMANA")); p.appendChild(el("h2",null,S.p+" punti")); p.appendChild(el("p",null,"Giri: "+(S.giri||0)+" · Sconfitte: "+(S.r||0)+" · «"+LIV(st).titolo+"»"));
     const c=el("div"); p.appendChild(el("h3",null,"CLASSIFICA")); p.appendChild(c);
@@ -2688,6 +2695,7 @@ function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
   p.appendChild(el("h3",null,"FINE DELLA STAGIONE 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene ha detto il suo nome"));
   p.appendChild(el("p",null,"Trenta capitoli, sette Sigilli, nove custodi. La campana ha suonato una volta sola, come promesso. Grazie per aver giocato fino in fondo."));
   CLASSI.forEach((c,i)=>{ const r=el("div","rigaUp"); r.appendChild(ritratto(c.id,24,st.eroi[i].eq,st.eroi[i].sp)); r.appendChild(el("span",null,c.nome+": ◆"+st.eroi[i].framm+" · nemici sconfitti "+(st.eroi[i].uccisi||0)+" · "+(st.eroi[i].pot.join(", ")||"—"))); p.appendChild(r); });
+  birra(p);
   p.appendChild(bottone("Scendi nelle Cripte senza fine","blu",()=>agisci(x=>Motore.infinito(x)))); p.appendChild(el("div","rigaUp","Stessi eroi, stesso equipaggiamento, capitoli sempre più duri, senza un fondo. Vediamo fin dove arrivate."));
   p.appendChild(bottone("Ricomincia l'avventura","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); }
 function scheda(i){ const st=Cliente.stato, c=CLASSI[i], h=st.eroi[i], e=effetti(h), mio=Cliente.mio(i), p=apriVelo("scheda"); schedaAperta=i;
