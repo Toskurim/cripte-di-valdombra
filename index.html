@@ -215,11 +215,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.2
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6.1";
+const VERSIONE = "3.6.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -2567,8 +2567,8 @@ function aggiornaTurno(inAnimazione){
     tn.append("Tocca a ",b,mio?(bersagliMiei.length?" — sei tu! Tocca un nemico per attaccare, oppure tira i dadi":" — sei tu!"):umano?": si aspetta "+st.posti[st.turno].g:" (Computer)");
     bd.style.display="block"; bf.style.display="none"; bd.disabled=!mio; bd.textContent=mio?"Tira i dadi":umano?"In attesa di "+st.posti[st.turno].g:"Attendi…";
   } else if(st.passo==="muovi"){
-    const bonus=effetti(h).mov, tot=Math.max(1,st.dadi[0]+st.dadi[1]+bonus);
-    tn.append(b," può fare "+tot+" passi"+(bonus?" ("+st.dadi[0]+"+"+st.dadi[1]+(bonus>0?"+":"")+bonus+")":"")+(mio?": tocca una casella":""));
+    const bonus=effetti(h).mov, tot=Motore.passi(st);
+    tn.append(b," può fare "+tot+" passi"+(h.lento?" (rallentato: la metà)":bonus?" ("+st.dadi[0]+"+"+st.dadi[1]+(bonus>0?"+":"")+bonus+")":"")+(mio?": tocca una casella":""));
     bd.style.display="none"; bf.style.display=mio?"block":"none";
     if(mio) meteRaggiungibili=raggiungibili(MAPPA,Cliente.vista.visto,st,st.turno,tot);
   } else {
