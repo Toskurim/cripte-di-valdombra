@@ -215,11 +215,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.3
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.4
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6.3";
+const VERSIONE = "3.6.4";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1424,7 +1424,9 @@ function disegnaEpico(g,v,st,M,t,inVista){ if(!st) return;
   if(st.livello<10||st.infinito||st.sfida||st.fase!=="gioco") return;
   const capo=[0,1,2,3].find(i=>v.pv[i]>0); if(capo===undefined) return; const p=v.pos[capo], S=v.sel||(v.sel={x:p.x,y:p.y,tr:[],M:null,det:{},f:0,p:null}); if(S.M!==M){ S.M=M; S.tr=[]; S.x=p.x; S.y=p.y; S.det={}; }
   const rx=Math.round(p.x), ry=Math.round(p.y), u=S.tr[S.tr.length-1]; if(!u||u[0]!==rx||u[1]!==ry){ S.tr.push([rx,ry]); if(S.tr.length>14) S.tr.shift(); }
-  let meta=null; for(let k=S.tr.length-3;k>=0&&!meta;k--){ const q=S.tr[k]; if(!v.pos.some((h,i)=>v.pv[i]>0&&Math.round(h.x)===q[0]&&Math.round(h.y)===q[1])&&!v.mostri.some(m=>m.x===q[0]&&m.y===q[1])) meta=q; }
+  const libera=(x,y)=>camminabile(M,x,y)&&!v.pos.some((h,i)=>v.pv[i]>0&&Math.round(h.x)===x&&Math.round(h.y)===y)&&!v.mostri.some(m=>Math.round(m.x)===x&&Math.round(m.y)===y);
+  let meta=null; for(let k=S.tr.length-3;k>=0&&!meta;k--){ const q=S.tr[k]; if(libera(q[0],q[1])&&Math.hypot(q[0]-rx,q[1]-ry)<=5) meta=q; }
+  if(!meta){ const qx=Math.round(S.x), qy=Math.round(S.y); if(!(libera(qx,qy)&&Math.hypot(qx-rx,qy-ry)<=4)){ let bd=1e9; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const x=rx+dx, y=ry+dy; if((dx||dy)&&libera(x,y)&&v.visto[y*M.W+x]){ const d=Math.hypot(x-S.x,y-S.y)+(Math.max(Math.abs(dx),Math.abs(dy))===1?0:.6)+(dy<0?.3:0); if(d<bd){ bd=d; meta=[x,y]; } } } } }
   if(meta){ const dx=meta[0]-S.x, dy=meta[1]-S.y, d=Math.hypot(dx,dy); if(d>7){ S.x=meta[0]; S.y=meta[1]; S.p=null; } else if(d>.03){ const k=Math.min(d,.07); S.x+=dx/d*k; S.y+=dy/d*k; if(dx<-.02) S.f=1; else if(dx>.02) S.f=0; S.p=t*13; } else S.p=null; } else S.p=null;
   const sx=Math.round(S.x), sy=Math.round(S.y); if(!inVista(sx,sy)) return; const X=S.x*T, Y=S.y*T; ombraT(g,X+8,Y+15,4); figura(g,sprSelene()[Math.floor(t*2)%2],X+8,Y+14,16,18,{flip:S.f,passo:S.p});
   g.globalCompositeOperation="lighter"; { const gx=X+(S.f?4:12), gy=Y+8, gr=g.createRadialGradient(gx,gy,0,gx,gy,15); gr.addColorStop(0,"rgba(255,200,110,.28)"); gr.addColorStop(1,"rgba(255,200,110,0)"); g.fillStyle=gr; g.fillRect(gx-15,gy-15,30,30); } g.globalCompositeOperation="source-over";
@@ -2418,6 +2420,7 @@ function ciclo(ora){
       if(ora-a.u>120){ a.u=ora; v.scintille.push({x:x*T+8+(Math.random()-.5)*5,y:y*T+14,vx:-Math.sign(dx)*.25+(Math.random()-.5)*.2,vy:-.18,g:.004,vita:.6,dv:.045,c:"rgba(255,244,214,.55)"}); } } else a.p=null; a.x=x; a.y=y; return a; };
   const colpoDi=(q)=>v.spinta&&q&&ora-v.spinta.t0<240&&ora>=v.spinta.t0?(ora-v.spinta.t0)/240:null;
   const fendente=(cx,cy)=>{ const k=(ora-v.spinta.t0)/240, a0=Math.atan2(v.spinta.dy,v.spinta.dx); g.strokeStyle="rgba(255,255,255,"+(1-k)*.9+")"; g.lineWidth=2; g.beginPath(); g.arc(cx,cy,11,a0-1.1+k*1.5,a0-.2+k*1.5); g.stroke(); g.strokeStyle="rgba(255,216,74,"+(1-k)*.6+")"; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,13,a0-1.2+k*1.5,a0-.5+k*1.5); g.stroke(); };
+  const barre=[];
   disegnaEpico(g,v,st,M,t,inVista);
   if(v.viviM!==M){ v.viviM=M; v.vivi=new Map(); v.morti=[]; }
   { const ora2=new Map(); for(const m of v.mostri) ora2.set(m.id,m); let persi=[]; for(const [id,q] of v.vivi) if(!ora2.has(id)) persi.push(q); if(persi.length<=4) for(const q of persi) if(v.visto[Math.round(q.y)*M.W+Math.round(q.x)]) v.morti.push({x:q.x,y:q.y,tp:q.t,f:q.f,t0:ora});
@@ -2431,7 +2434,7 @@ function ciclo(ora){
       ombraT(g,X+8,Y+15,G2?11:6); if(G2) auraBoss(g,m.t,X+8,Y,t);
       figura(g,MSPR[m.t][Math.floor(t*3+m.id)%2],X+8,Y+14-(m.t===3?3+Math.round(Math.sin(t*6+m.id)):0),G2?32:16,G2?32:16,{flip:MOSTRI[m.t].fermo?0:a.f,passo:a.p,colpo:cp,lampo:lampoSu(rx,ry)});
       if(cp!=null) fendente(X+8,Y+7); }
-    const pvMax=m.pm||MOSTRI[m.t].pv, by=MOSTRI[m.t].grande?Y-23:Y-6; if(m.pv<pvMax||MOSTRI[m.t].grande){ const w=MOSTRI[m.t].grande?20:10, bx=MOSTRI[m.t].grande?X-3:X+2; R(g,bx,by,w+2,3,"#1a0f33"); R(g,bx+1,by+1,Math.max(1,Math.min(w,Math.round(w*m.pv/pvMax))),1,"#ff5a6a"); }
+    const pvMax=m.pm||MOSTRI[m.t].pv, by=MOSTRI[m.t].grande?Y-23:Y-6; if(m.pv<pvMax||MOSTRI[m.t].grande) barre.push({x:MOSTRI[m.t].grande?X-5:X+1,y:by-1,w:MOSTRI[m.t].grande?24:12,f:m.pv/pvMax,m:1,g:MOSTRI[m.t].grande?1:0});
     if(!Cliente.occupato&&bersagliMiei.some(q=>q.id===m.id)){ const a=Math.floor(t*4)%2; g.fillStyle="#ff3b4a";
       g.fillRect(X-1-a,Y-3-a,4,1); g.fillRect(X-1-a,Y-3-a,1,4); g.fillRect(X+13+a,Y-3-a,4,1); g.fillRect(X+16+a,Y-3-a,1,4);
       g.fillRect(X-1-a,Y+15+a,4,1); g.fillRect(X-1-a,Y+12+a,1,4); g.fillRect(X+13+a,Y+15+a,4,1); g.fillRect(X+16+a,Y+12+a,1,4); } }
@@ -2443,7 +2446,7 @@ function ciclo(ora){
     const fr=ko?0:(attivo?Math.floor(t*4):Math.floor(t*1.6+i))%2; if(ko) g.globalAlpha=.8;
     figura(g,sprEroe(CLASSI[i].id,st.eroi[i].eq,st.eroi[i].sp)[fr],X+8,Y+14,16,18,{flip:an.f,passo:an.p,colpo:cp,lampo:lampoSu(Math.round(p.x),Math.round(p.y)),ko}); g.globalAlpha=1; if(cp!=null) fendente(X+8,Y+6);
     if(ko){ const b=Math.floor(t*2)%2; R(g,X+5,Y-6-b,2,2,"#ffffff"); R(g,X+9,Y-9+b,3,3,"#ffd84a"); }
-    else { const pvMax=vitaMax(st.eroi[i]); if(v.pv[i]<pvMax){ R(g,X+2,Y-8,12,3,"#1a0f33"); R(g,X+3,Y-7,Math.max(1,Math.min(10,Math.round(10*v.pv[i]/pvMax))),1,"#5aff7a"); }
+    else { const pvMax=vitaMax(st.eroi[i]); if(v.pv[i]<pvMax) barre.push({x:X+3,y:Y-8,w:11,f:v.pv[i]/pvMax,e:i});
       if(Cliente.mio(i)){ const b=Math.floor(t*3)%2; R(g,X+7,Y-11+b,2,2,"#5ef8e4"); R(g,X+6,Y-12+b,4,1,"#5ef8e4"); } } }
   if(v.dardo){ const k=(ora-v.dardo.t0)/200; if(k<1){ const dx=Math.round((v.dardo.x0+(v.dardo.x1-v.dardo.x0)*k)*T+6), dy=Math.round((v.dardo.y0+(v.dardo.y1-v.dardo.y0)*k)*T+5); R(g,dx,dy,4,4,v.dardo.c); R(g,dx+1,dy+1,2,2,"#fff"); } else v.dardo=null; }
   // luce e nebbia
@@ -2470,6 +2473,9 @@ function ciclo(ora){
   for(const s of v.scintille){ s.x+=s.vx; s.y+=s.vy; s.vy+=s.g??.07; s.vita-=s.dv||.03; g.fillStyle=s.c; g.fillRect(Math.round(s.x),Math.round(s.y),s.vita>.5?2:1,s.vita>.5?2:1); }
   v.scintille=v.scintille.filter(s=>s.vita>0); disegnaFx(g,v,ora);
   // strato dell'interfaccia: minimappa e dadi, sempre alla stessa grandezza
+  for(const b of barre){ const f=Math.max(0,Math.min(1,b.f)), w=Math.max(1,Math.round(b.w*f)), h=b.g?3:2, col=b.m?"#ff4a5a":f>.5?"#4dff7a":f>.25?"#ffd84a":"#ff5a6a", chiaro=b.m?"#ff9aa4":f>.5?"#b8ffc8":f>.25?"#fff2a8":"#ffa8b0";
+    if(b.g) R(g,b.x-1,b.y-1,b.w+4,h+4,"#ffd84a"); R(g,b.x,b.y,b.w+2,h+2,"#0e0a26"); R(g,b.x+1,b.y+1,b.w,h,b.m?"#4a1020":"#243a2a"); R(g,b.x+1,b.y+1,w,h,col); R(g,b.x+1,b.y+1,w,1,chiaro);
+    if(b.e!==undefined){ R(g,b.x-3,b.y,4,h+2,"#0e0a26"); R(g,b.x-2,b.y+1,2,h,["#ff5a5a","#ffb030","#5af08a","#c890ff"][b.e]); } }
   g.setTransform(4,0,0,4,0,0); const UW=176, UH=208;
   { const gr=g.createRadialGradient(88,104,72,88,104,146); gr.addColorStop(0,"rgba(8,4,30,0)"); gr.addColorStop(1,"rgba(8,4,30,.46)"); g.fillStyle=gr; g.fillRect(0,0,UW,UH);
     g.fillStyle="#fff4d6"; for(let k=0;k<16;k++){ const sx=((k*41.7+t*(1.5+k%4)+Math.sin(t*.5+k)*5)%UW+UW)%UW, sy=((k*29.3-t*(1+k%3)*1.3)%UH+UH)%UH; g.globalAlpha=.10+.10*Math.sin(t*1.3+k*2); g.fillRect(sx,sy,.5,.5); } g.globalAlpha=1; }
