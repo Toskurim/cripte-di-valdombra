@@ -145,6 +145,9 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 .codaT{font-size:22px;color:#ffd84a;margin-bottom:10px;letter-spacing:2px} .codaS{font-size:9px;margin-bottom:46px} .codaH{font-size:10px;color:#ffd84a;margin:44px 0 16px;letter-spacing:1px}
 .codaN{font-size:11px;margin-top:16px} .codaP{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.5;margin-top:5px} .codaT2{font-size:13px;color:#ffd84a;margin:50px 0 0;line-height:1.8}
 @media (prefers-reduced-motion:reduce){ .codaR{animation:none;position:static;padding:30px 18px 80px} #coda{overflow:auto} #finale.lampo{animation:none} }
+.icoB{width:16px;height:16px;image-rendering:pixelated;display:block}
+#bChat canvas{display:block}
+#bCentra,#bDiario,#bSuono,#bEsci2,#bChat{padding:7px 8px;margin:3px}
 </style>
 </head>
 <body>
@@ -215,11 +218,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.4
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.5
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6.4";
+const VERSIONE = "3.6.5";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1621,7 +1624,7 @@ const Musica={ capo:0, atto:0, BOSS:[[38,53,57,62],[36,51,55,60],[34,53,58,62],[
 };
 function modoSuono(){ return muto?2:Musica.acceso?0:1; }
 function cambiaSuono(){ const m=(modoSuono()+1)%3; muto=m===2; Musica.acceso=m===0; memoria("vd_muto",muto?"1":"0"); memoria("vd_musica",Musica.acceso?"1":"0");
-  if(m===0) Musica.avvia(); else Musica.ferma(); $("bSuono").style.opacity=m===2?.4:1; $("bSuono").textContent=m===1?"♩":"♪"; avviso(["Musica e suoni","Solo suoni, senza musica","Silenzio"][m]); if(m<2) suono("tasto"); }
+  if(m===0) Musica.avvia(); else Musica.ferma(); $("bSuono").style.opacity=m===2?.6:1; iconaSuono(); avviso(["Musica e suoni","Solo suoni, senza musica","Silenzio"][m]); if(m<2) suono("tasto"); }
 /* Sui telefoni l'audio si sblocca solo quando il dito si ALZA (pointerup/touchend/click), non quando tocca. */
 function sblocca(){ accendiAudio(); if(!AC) return; try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
   const poi=()=>{ if(!sblocca.fatto){ try{ const b=AC.createBuffer(1,1,22050), q=AC.createBufferSource(); q.buffer=b; q.connect(AC.destination); q.start(0); sblocca.fatto=true; }catch(e){} }
@@ -1647,6 +1650,16 @@ function ombraT(g,x,y,r){ g.fillStyle="rgba(10,5,50,.34)"; g.beginPath(); g.elli
 let LMC=null;
 function mappaLuce(w,h,hex){ if(!LMC||LMC.c.width!==w||LMC.c.height!==h){ const c=tavola(w,h), g=c.getContext("2d"); LMC={c,g,im:g.createImageData(w,h)}; }
   const d=LMC.im.data, r=parseInt(hex.slice(1,3),16), gg=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16); for(let i=0;i<d.length;i+=4){ d[i]=r; d[i+1]=gg; d[i+2]=b; d[i+3]=0; } LMC.d=d; return LMC; }
+function iconaB(k,c1){ const c=tavola(8,8), g=c.getContext("2d"), P=(x,y,w,h)=>{ g.fillStyle=c1; g.fillRect(x,y,w,h); };
+  if(k==="centra"){ P(2,0,4,1); P(2,7,4,1); P(0,2,1,4); P(7,2,1,4); P(1,1,1,1); P(6,1,1,1); P(1,6,1,1); P(6,6,1,1); P(3,3,2,2); }
+  else if(k==="diario"){ for(const y of [0,3,6]){ P(0,y,2,2); P(3,y,5,2); } }
+  else if(k==="musica"){ P(3,0,1,6); P(4,0,4,2); P(7,2,1,3); P(1,5,3,3); P(5,4,2,2); }
+  else if(k==="suoni"){ P(0,3,2,2); P(2,2,1,4); P(3,1,1,6); P(5,3,1,2); P(7,1,1,1); P(7,6,1,1); P(6,2,1,1); P(6,5,1,1); }
+  else if(k==="muto"){ P(0,3,2,2); P(2,2,1,4); P(3,1,1,6); P(5,2,1,1); P(7,2,1,1); P(6,3,1,2); P(5,5,1,1); P(7,5,1,1); }
+  else if(k==="esci"){ for(let i=0;i<8;i++){ P(i,i,1,1); P(7-i,i,1,1); } for(let i=0;i<7;i++){ P(i+1,i,1,1); P(6-i,i,1,1); } }
+  c.className="icoB"; return c; }
+function mettiIcona(id,k,col){ const b=$(id); if(!b) return; b.textContent=""; b.appendChild(iconaB(k,col)); }
+function iconaSuono(){ const m=modoSuono(); mettiIcona("bSuono",m===0?"musica":m===1?"suoni":"muto","#fff4d6"); $("bSuono").title=["Musica e suoni","Solo suoni","Silenzio"][m]; }
 function icona(k){ const c=tavola(8,8), g=c.getContext("2d"), P=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); };
   if(k==="oro"){ P(2,0,4,8,"#ffd84a"); P(1,1,6,6,"#ffd84a"); P(0,2,8,4,"#ffd84a"); P(2,1,3,1,"#fff4a0"); P(1,2,1,3,"#fff4a0"); P(3,3,2,3,"#c09020"); P(5,6,2,1,"#c09020"); }
   else if(k==="mat"){ P(3,0,2,8,"#5ef8e4"); P(1,2,6,4,"#5ef8e4"); P(2,1,4,6,"#5ef8e4"); P(3,1,1,3,"#ffffff"); P(5,4,1,3,"#28a0b8"); P(2,5,1,1,"#28a0b8"); }
@@ -2970,7 +2983,7 @@ $("bEsci1").onclick=$("bEsci2").onclick=()=>{ const p=apriVelo("esci"); p.append
   p.appendChild(el("p",null,"La partita resta salvata e aspetta. Potrai rientrare quando vuoi dal titolo, con il nome del party e la password."));
   p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); p.appendChild(bottone("Resta","",tornaVelo)); };
 $("bSuono").onclick=cambiaSuono;
-$("bSuono").style.opacity=muto?.4:1; $("bSuono").textContent=modoSuono()===1?"♩":"♪";
+$("bSuono").style.opacity=muto?.6:1; iconaSuono(); mettiIcona("bCentra","centra","#4a2500"); mettiIcona("bDiario","diario","#fff4d6"); mettiIcona("bEsci2","esci","#5a0a2a"); $("bCentra").title="Torna sul tuo eroe"; $("bDiario").title="Diario"; $("bEsci2").title="Esci dalla partita";
 $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=location.protocol==="file:"?"":" "+location.origin+location.pathname+"?party="+encodeURIComponent(q.n);
   const testo="Vieni a giocare a Hollowbell! Party: "+q.n+" — Password: "+q.p+link;
   (navigator.clipboard?navigator.clipboard.writeText(testo):Promise.reject()).then(()=>avviso("Invito copiato: incollalo nel gruppo"),()=>avviso("Party: "+q.n+" · Password: "+q.p)); };
