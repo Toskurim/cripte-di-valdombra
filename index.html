@@ -215,11 +215,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6";
+const VERSIONE = "3.6.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -2383,9 +2383,12 @@ function ciclo(ora){
   for(const [x,y] of M.fuochi||[]){ if(!inVista(x,y)) continue; const X=x*T, Y=y*T, f=Math.floor(t*8+x)%3; R(g,X+5,Y+5-(f===0?1:0),6,6,"#ff7a1a"); R(g,X+6,Y+3+(f===1?1:0),4,6,"#ffb030"); R(g,X+7,Y+5+(f===2?1:0),2,4,"#fff4a0"); R(g,X+7+f-1,Y+1,1,2,"#ffb030");
     g.globalAlpha=.10+.04*Math.sin(t*9+x); g.fillStyle="#ffb030"; g.fillRect(X-8,Y-6,32,30); g.globalAlpha=1; }
   if(M.bio.meteo==="lucciole"){ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ if(!v.visto[y*M.W+x]) continue; const h=(Math.imul(x,2654435761)^Math.imul(y,40503))>>>0; if(h%4) continue; const ph=t*1.3+(h%100); if(Math.sin(ph)>.2) R(g,x*T+(h>>3)%13+Math.round(Math.sin(ph*.7)*2),y*T+(h>>7)%13+Math.round(Math.cos(ph*.9)*2),1,1,Math.sin(ph)>.7?"#ffffff":"#fff48a"); } }
-  if(meteRaggiungibili&&!Cliente.occupato){ const a=.20+.12*Math.sin(t*5);
+  if(meteRaggiungibili&&!Cliente.occupato){ const a=.30+.16*Math.sin(t*5);
     for(const k in meteRaggiungibili){ const [x,y]=k.split(",").map(Number); if(!inVista(x,y)||occupata(st,x,y,st.turno)) continue;
-      g.fillStyle="rgba(255,240,120,"+a+")"; g.fillRect(x*T+1,y*T+1,T-2,T-2); g.fillStyle="rgba(255,255,255,.85)"; g.fillRect(x*T+7,y*T+7,2,2); } }
+      const X=x*T, Y=y*T; g.fillStyle="rgba(20,190,255,"+a+")"; g.fillRect(X+1,Y+1,T-2,T-2);
+      g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+1,Y+1,T-2,1); g.fillRect(X+1,Y+T-2,T-2,1); g.fillRect(X+1,Y+2,1,T-4); g.fillRect(X+T-2,Y+2,1,T-4);
+      g.fillStyle="rgba(255,255,255,"+(.55+a)+")"; g.fillRect(X+2,Y+2,T-4,1); g.fillRect(X+2,Y+T-3,T-4,1); g.fillRect(X+2,Y+3,1,T-6); g.fillRect(X+T-3,Y+3,1,T-6);
+      g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+6,Y+6,4,4); g.fillStyle="#ffffff"; g.fillRect(X+7,Y+7,2,2); } }
   if((M.obiettivo==="chiave"||M.obiettivo==="fuga")&&M.uscita&&inVista(M.uscita.x,M.uscita.y)&&v.visto[M.uscita.y*M.W+M.uscita.x]){ const X=M.uscita.x*T, Y=M.uscita.y*T, aperto=M.obiettivo==="fuga"||(st.zaino&&st.zaino.chiave); DS(g,PORTALE,X,Y-6);
     for(let k=0;k<5;k++){ const a=t*2.2+k*1.26; R(g,Math.round(X+7+Math.cos(a)*3),Math.round(Y+4+Math.sin(a)*5),2,2,aperto?["#5ef8e4","#ff7ac0","#ffd84a","#ffffff","#c8a0ff"][k]:"#6a6088"); } }
   for(const o of v.cose){ if(!inVista(o.x,o.y)||!v.visto[o.y*M.W+o.x]) continue; const X=o.x*T, Y=o.y*T;
