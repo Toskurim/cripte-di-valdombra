@@ -159,7 +159,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <section class="schermo on" id="sTitolo">
   <canvas id="logo" width="176" height="96"></canvas>
   <h1><small>LE CRIPTE DI VALDOMBRA</small>HOLLOWBELL</h1>
-  <div class="versione">Stagione 1 · versione <span id="ver"></span> · <a href="#" id="bNovita" onclick="return false" style="color:inherit;text-decoration:underline">novità</a></div>
+  <div class="versione">Stagione 1 · versione <span id="ver"></span> · <a href="#" id="bNovita" onclick="return false" style="color:inherit;text-decoration:underline">novità</a> · <a href="en/" id="bLingua" style="color:inherit;text-decoration:underline">english</a></div>
   <button class="btn piccolo blu" id="bInstalla" style="display:none;margin:8px auto">Installa come app</button>
   <div id="modo"></div>
   <div class="riquadro" id="boxSalvati" style="display:none">
@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.2
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.9.1";
+const VERSIONE = "3.9.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1495,6 +1495,7 @@ function utile38(o,i){ return o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k
 const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.9.2","30 nov 2026",["Il gioco è anche in inglese: il link «english» è sotto il titolo. Italiani e inglesi possono giocare nello stesso party."]],
  ["3.9","30 nov 2026",["Marcia: quando in giro non ci sono nemici svegli, i passi valgono il doppio (3.9.1: era il triplo, troppo). Se ne spunta uno, ci si ferma.","Questa pagina delle novità.","Tante battute nuove per tutti e quattro gli eroi.","A fine capitolo il menu aspetta che la battuta dell'eroe si possa leggere."]],
  ["3.8","30 nov 2026",["Leve e forzieri sigillati, enigmi delle tre rune, portali gemelli.","Dettagli diversi sul pavimento di ogni luogo.","Ritratti nei fumetti, fascia con il ritratto quando un boss usa il suo potere, nemici che si muovono anche da fermi."]],
  ["3.7","30 nov 2026",["Nove abilità nuove con i loro effetti, potenziamenti avanzati.","23 oggetti nuovi tra armi, armature e accessori.","Si può cambiare nome agli eroi (3.7.1: ora il nome resta salvato davvero)."]],

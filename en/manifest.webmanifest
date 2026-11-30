@@ -1,0 +1,16 @@
+{
+  "name": "Hollowbell – The Crypts of Valdombra",
+  "short_name": "Hollowbell",
+  "description": "A turn-based pixel-art adventure for four heroes, to play with friends.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b1440",
+  "theme_color": "#1b1440",
+  "icons": [
+    { "src": "../icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "../icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

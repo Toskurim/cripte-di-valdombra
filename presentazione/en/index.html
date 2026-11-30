@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowbell – The Crypts of Valdombra · A turn-based pixel-art adventure for four friends</title>
+<meta name="description" content="Hollowbell is a turn-based pixel-art adventure for four heroes, to play with friends from your phone: 30 chapters, 16 places, bosses, a village, a weekly challenge. Free, in your browser.">
+<meta property="og:title" content="Hollowbell – The Crypts of Valdombra">
+<meta property="og:description" content="Four heroes, seven seals, a voiceless bell. A turn-based pixel-art adventure to play with friends.">
+<meta property="og:image" content="../img/eroi.png">
+<link rel="icon" type="image/png" href="../../icona-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --notte:#150f36; --viola:#231a55; --viola2:#2f2470; --bordo:#4a3ca0; --oro:#ffd84a; --oro2:#ffb020; --rosa:#ff7ac0; --ciano:#5ef8e4; --carta:#fff6e0; --testo:#e9e4ff; --tenue:#b3a8e6; --px:"Press Start 2P",ui-monospace,monospace; }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ margin:0; background:var(--notte); color:var(--testo); font-family:"Atkinson Hyperlegible",system-ui,sans-serif; font-size:18px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(#ffffff22 1px,transparent 1.5px),radial-gradient(#b8a0ff22 1px,transparent 1.5px); background-size:90px 90px,140px 140px; background-position:10px 20px,60px 90px; }
+  img{ max-width:100%; height:auto; display:block; image-rendering:pixelated; }
+  a{ color:var(--ciano); }
+  .lato{ max-width:1080px; margin:0 auto; padding:0 20px; }
+  h1,h2,h3{ font-family:var(--px); font-weight:400; line-height:1.5; margin:0; text-wrap:balance; }
+  h2{ font-size:clamp(15px,2.6vw,22px); color:var(--oro); margin-bottom:10px; }
+  h3{ font-size:11px; color:var(--ciano); margin-bottom:8px; letter-spacing:.5px; }
+  p{ margin:0 0 14px; text-wrap:pretty; }
+  .occhiello{ font-family:var(--px); font-size:9px; letter-spacing:2px; color:var(--rosa); margin-bottom:14px; }
+  section{ padding:64px 0; }
+  .intro{ max-width:62ch; color:var(--tenue); margin-bottom:28px; }
+
+  /* testata */
+  header{ padding:28px 0 0; text-align:center; }
+  .scena{ border:4px solid var(--bordo); box-shadow:0 0 0 4px #0b0724, 0 14px 0 #0b072488; width:min(708px,100%); height:auto; margin:0 auto 34px; }
+  .sotto{ font-family:var(--px); font-size:clamp(8px,1.6vw,11px); letter-spacing:3px; color:var(--rosa); margin-bottom:12px; }
+  h1{ font-size:clamp(30px,8vw,64px); color:var(--oro); text-shadow:4px 4px 0 #a8501a, 8px 8px 0 #0b0724; letter-spacing:2px; margin-bottom:22px; }
+  .lancio{ font-size:clamp(18px,2.4vw,22px); max-width:34ch; margin:0 auto 26px; color:var(--testo); }
+  .btn{ display:inline-block; font-family:var(--px); font-size:13px; text-decoration:none; color:#3a1a00; background:linear-gradient(#ffe27a,#ffb020); border:4px solid #3a1a00; padding:18px 26px; box-shadow:0 6px 0 #a8501a, 0 10px 0 #0b0724; transition:transform .08s, box-shadow .08s; }
+  .btn:hover{ transform:translateY(2px); box-shadow:0 4px 0 #a8501a, 0 8px 0 #0b0724; }
+  .btn:active{ transform:translateY(6px); box-shadow:0 0 0 #a8501a, 0 4px 0 #0b0724; }
+  .btn:focus-visible, a:focus-visible{ outline:3px solid var(--ciano); outline-offset:4px; }
+  .nota{ font-size:14px; color:var(--tenue); margin-top:18px; }
+  .numeri{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:44px auto 0; max-width:760px; }
+  .numeri div{ background:var(--viola); border:3px solid var(--bordo); padding:14px 6px; }
+  .numeri b{ display:block; font-family:var(--px); font-size:clamp(16px,3.4vw,26px); color:var(--oro); font-weight:400; }
+  .numeri span{ font-size:13px; color:var(--tenue); }
+
+  /* schede */
+  .griglia{ display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .scheda{ background:var(--viola); border:3px solid var(--bordo); padding:20px; }
+  .scheda p{ margin:0; font-size:16px; color:var(--testo); }
+  .scheda.carta{ background:var(--carta); border-color:#a8672a; color:#4a2a12; } .scheda.carta h3{ color:#b03a1a; } .scheda.carta p{ color:#4a2a12; }
+
+  /* eroi */
+  .eroi{ display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .eroe{ background:var(--viola); border:3px solid var(--bordo); padding:18px; border-top-width:8px; }
+  .eroe:nth-child(1){ border-top-color:#ff4a5a; } .eroe:nth-child(2){ border-top-color:#ff9a3a; } .eroe:nth-child(3){ border-top-color:#3ad88a; } .eroe:nth-child(4){ border-top-color:#a070ff; }
+  .eroe b{ font-family:var(--px); font-size:13px; color:var(--oro); font-weight:400; display:block; margin-bottom:4px; }
+  .eroe i{ font-style:normal; font-size:14px; color:var(--rosa); display:block; margin-bottom:10px; }
+  .eroe p{ font-size:15.5px; margin:0 0 8px; } .eroe small{ color:var(--tenue); font-size:14px; }
+
+  /* galleria dei luoghi */
+  .luoghi{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
+  figure{ margin:0; background:#0b0724; border:3px solid var(--bordo); }
+  figure img{ width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+  figcaption{ padding:10px 12px 12px; font-size:14px; color:var(--tenue); line-height:1.4; }
+  figcaption b{ display:block; font-family:var(--px); font-weight:400; font-size:9px; color:var(--oro); margin-bottom:5px; line-height:1.6; }
+  .atto{ font-family:var(--px); font-size:10px; color:var(--ciano); margin:34px 0 14px; letter-spacing:1px; }
+
+  /* due colonne con schermata */
+  .coppia{ display:grid; gap:34px; grid-template-columns:minmax(0,1fr) minmax(0,300px); align-items:center; }
+  .coppia.rov{ grid-template-columns:minmax(0,300px) minmax(0,1fr); } .coppia.rov .tel{ order:-1; }
+  .tel{ border:4px solid #0b0724; outline:3px solid var(--bordo); background:#0b0724; }
+  ul.punti{ list-style:none; padding:0; margin:0; }
+  ul.punti li{ padding:0 0 12px 26px; position:relative; }
+  ul.punti li::before{ content:""; position:absolute; left:2px; top:9px; width:10px; height:10px; background:var(--oro); box-shadow:3px 3px 0 #a8501a; }
+  ul.punti b{ color:var(--oro); }
+
+  .passi{ counter-reset:p; display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .passi div{ counter-increment:p; background:var(--viola); border:3px solid var(--bordo); padding:18px 18px 18px 62px; position:relative; font-size:16px; }
+  .passi div::before{ content:counter(p); position:absolute; left:14px; top:16px; font-family:var(--px); font-size:20px; color:var(--oro); }
+  .passi b{ display:block; color:var(--ciano); }
+
+  .finale{ text-align:center; background:linear-gradient(var(--viola2),var(--viola)); border-top:4px solid var(--bordo); border-bottom:4px solid var(--bordo); }
+  .finale p{ max-width:46ch; margin:0 auto 26px; }
+  footer{ padding:30px 0 50px; text-align:center; font-size:14px; color:var(--tenue); }
+  @media (max-width:760px){ .luoghi{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } figcaption{ padding:8px 9px 10px; font-size:13px; } figcaption b{ font-size:8px; } section{ padding:46px 0; } .coppia,.coppia.rov{ grid-template-columns:1fr; } .coppia .tel,.coppia.rov .tel{ order:0; max-width:300px; margin:0 auto; } .numeri{ grid-template-columns:repeat(2,1fr); } body{ font-size:17px; } }
+  @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } .btn{ transition:none; } }
+footer .birra{max-width:520px;margin:0 auto 26px;padding:22px 20px 18px;background:#241a60;border:3px solid #6a54d0;box-shadow:0 0 0 3px #0e0a26;text-align:center}
+footer .birra b{display:block;font-size:19px;color:#ffd84a;margin-bottom:8px}
+footer .birra p{font-size:16px;line-height:1.5;margin:0 0 16px;color:#e8e2ff}
+footer .birra .paga{display:inline-block;background:#ffc439;color:#142c8e;font-weight:bold;font-size:18px;padding:14px 26px;border-radius:26px;text-decoration:none;box-shadow:0 4px 0 #b8860b}
+footer .birra .paga:hover{background:#ffd666} footer .birra .paga:focus-visible{outline:3px solid #fff;outline-offset:3px}
+footer .birra small{display:block;margin-top:12px;font-size:13px;opacity:.75}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lato">
+    <img class="scena" src="../img/eroi.png" width="708" height="388" alt="The four heroes of Hollowbell in front of Valdombra castle at night: Brando the warrior, Durgan the dwarf, Lia the ranger and Merovio the wizard.">
+    <div class="sotto">THE CRYPTS OF VALDOMBRA</div>
+    <h1>HOLLOWBELL</h1>
+    <p class="lancio">Four heroes, seven seals and a bell that no longer rings. A turn-based pixel-art adventure to play with friends, each on their own phone.</p>
+    <a class="btn" href="../../en/">Play now</a>
+    <p class="nota">Free, in your browser. Nothing to download, no account. · <a href="../" style="color:inherit">Versione italiana</a></p>
+    <div class="numeri" aria-label="The game in numbers">
+      <div><b>30</b><span>chapters in three acts</span></div>
+      <div><b>16</b><span>different places</span></div>
+      <div><b>26</b><span>kinds of enemies</span></div>
+      <div><b>9</b><span>bosses with their own loot</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="cose">
+  <div class="lato">
+    <div class="occhiello">WHAT KIND OF GAME</div>
+    <h2>A tabletop adventure, but on your phone</h2>
+    <p class="intro">You roll dice, move across the map and fight in turns. Rooms are revealed as you advance, and behind every door there may be a chest, an enemy or someone to talk to.</p>
+    <div class="griglia">
+      <div class="scheda"><h3>ALWAYS FOUR</h3><p>There are four heroes in every game. If there are fewer of you, the computer plays the rest: they follow you, keep to their role and pick you up when you fall.</p></div>
+      <div class="scheda"><h3>WHENEVER YOU CAN</h3><p>The game waits until it is someone's turn. Play it all in one evening or one move a day: when you come back, the game tells you what happened while you were away.</p></div>
+      <div class="scheda"><h3>YOUR PARTY</h3><p>Pick a name and a secret word for the group. Those who know them get in, the others do not. The save is online: carry on from any phone or computer.</p></div>
+      <div class="scheda"><h3>PARTY CHAT</h3><p>A button at the top opens the group chat. Write whatever you like: the message pops up as a speech bubble above your hero, and those who join later find what they missed.</p></div>
+      <div class="scheda"><h3>A REAL STORY</h3><p>Thirty chapters tied together by a plot, with illustrated stories in between, scrolls to find and three forks where you decide which road to take.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="eroi">
+  <div class="lato">
+    <div class="occhiello">THE FOUR HEROES</div>
+    <h2>Each with a trade of their own</h2>
+    <p class="intro">Every hero has three special abilities to unlock, two specialisations to choose from and equipment you can see on them. At the end of each chapter you pick an upgrade.</p>
+    <div class="eroi">
+      <div class="eroe"><b>BRANDO</b><i>Warrior</i><p>Stands at the front and takes the hits for everyone else. He can taunt enemies so they go for him.</p><small>Becomes a Paladin or a Berserker.</small></div>
+      <div class="eroe"><b>DURGAN</b><i>Dwarf</i><p>Hits everyone around him and disarms traps. He grumbles, but he never gives up.</p><small>Becomes a Guardian or a Sapper.</small></div>
+      <div class="eroe"><b>LIA</b><i>Ranger</i><p>Shoots her bow from afar, runs faster than the others and can vanish into the shadows when needed.</p><small>Becomes a Huntress or a Shadow.</small></div>
+      <div class="eroe"><b>MEROVIO</b><i>Wizard</i><p>Fragile but devastating: fireballs, chains of frost and a light that heals the whole group.</p><small>Becomes a Cleric or a Pyromancer.</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="luoghi">
+  <div class="lato">
+    <div class="occhiello">THE PLACES</div>
+    <h2>From the crypts to the top of the world, and back</h2>
+    <p class="intro">Every chapter has its own map, generated just for your party, with its own weather, music and enemies. These are real screenshots from the game.</p>
+
+    <div class="atto">ACT I · THE TWIN BELL</div>
+    <div class="luoghi">
+      <figure><img src="../img/atrio.png" alt="A purple crypt hall with lanterns, columns and a red carpet." loading="lazy" width="520" height="520"><figcaption><b>THE HALL OF LANTERNS</b>The crypts beneath Valdombra, where it all begins.</figcaption></figure>
+      <figure><img src="../img/giardino.png" alt="A green hall overrun by plants, with columns and ivy-covered walls." loading="lazy" width="520" height="520"><figcaption><b>THE BURIED GARDEN</b>The first keeper has been waiting here for three hundred years.</figcaption></figure>
+      <figure><img src="../img/bosco.png" alt="A grassy clearing in a thick wood at night, with a dirt path." loading="lazy" width="520" height="520"><figcaption><b>THE FIREFLY WOOD</b>Out of the crypts, at night, among tents and campfires.</figcaption></figure>
+      <figure><img src="../img/grotte.png" alt="A cave of purple rock with uneven walls." loading="lazy" width="520" height="520"><figcaption><b>THE WHISPERING CAVES</b>Spiders, echoes, and a gate that wants a key.</figcaption></figure>
+      <figure><img src="../img/villaggio.png" alt="A hall with columns and a blue carpet, among half-timbered walls and red roofs." loading="lazy" width="520" height="520"><figcaption><b>THE ABANDONED VILLAGE</b>Red roofs, lit windows and nobody home.</figcaption></figure>
+      <figure><img src="../img/passo.png" alt="A snow-covered mountain pass with rocks and icicles." loading="lazy" width="520" height="520"><figcaption><b>RAVEN'S PASS</b>Snow, wolves and a Pack Leader who serves as a warning.</figcaption></figure>
+    </div>
+
+    <div class="atto">ACT II · THE SOUTHERN ROAD</div>
+    <div class="luoghi">
+      <figure><img src="../img/deserto.png" alt="Sandstone ruins in the desert, with pale sand and carvings on the rocks." loading="lazy" width="520" height="520"><figcaption><b>THE RUINS IN THE SAND</b>Obelisks, scorpions and sand in your boots.</figcaption></figure>
+      <figure><img src="../img/tomba.png" alt="Inside a golden sandstone tomb with lanterns and a blue carpet." loading="lazy" width="520" height="520"><figcaption><b>THE TOMB OF THE SCORPION KING</b>Mummies that all turn at once.</figcaption></figure>
+      <figure><img src="../img/autunno.png" alt="A clearing of golden grass among orange-leaved trees." loading="lazy" width="520" height="520"><figcaption><b>THE WOOD THAT NEVER FALLS</b>An autumn stuck for three centuries.</figcaption></figure>
+      <figure><img src="../img/sommersa.png" alt="Pale blue ruins of an underwater city, with blue stone slabs." loading="lazy" width="520" height="520"><figcaption><b>THE SUNKEN CITY</b>A road that carries on underwater.</figcaption></figure>
+      <figure><img src="../img/fucine.png" alt="A dark basalt cavern with glowing cracks." loading="lazy" width="520" height="520"><figcaption><b>THE COLD FORGES</b>Inside the volcano, where the rock breathes.</figcaption></figure>
+      <figure><img src="../img/mercato.png" alt="A lilac hall with columns and a pink carpet, among purple houses with lit lanterns." loading="lazy" width="520" height="520"><figcaption><b>THE MARKET OF SHADOWS</b>Open at night only. They even sell second-hand names.</figcaption></figure>
+      <figure><img src="../img/biblioteca.png" alt="A hall with a chequered marble floor, columns and a red carpet." loading="lazy" width="520" height="520"><figcaption><b>THE UPSIDE-DOWN LIBRARY</b>You enter by the roof and read from the last page.</figcaption></figure>
+    </div>
+
+    <div class="atto">ACT III · THE VOICELESS BELL</div>
+    <div class="luoghi">
+      <figure><img src="../img/ghiacciaio.png" alt="An expanse of pale blue ice with walls of snow." loading="lazy" width="520" height="520"><figcaption><b>THE SINGING GLACIER</b>A lullaby, always the same one.</figcaption></figure>
+      <figure><img src="../img/funghi.png" alt="A dark cavern with giant purple and pink mushrooms." loading="lazy" width="520" height="520"><figcaption><b>THE ROOTS OF THE WORLD</b>Mushrooms as tall as houses and spiders that dislike the light.</figcaption></figure>
+      <figure><img src="../img/nuvole.png" alt="A pale walkway hanging among pink and white clouds." loading="lazy" width="520" height="520"><figcaption><b>THE BRIDGE OF CLOUDS</b>You can walk on it as long as you do not think too hard.</figcaption></figure>
+      <figure><img src="../img/fortezza.png" alt="A grey-green stone hall with lanterns on the walls." loading="lazy" width="520" height="520"><figcaption><b>THE UPSIDE-DOWN FORTRESS</b>A court of spectres that has been dancing for three hundred years.</figcaption></figure>
+      <figure><img src="../img/campana.png" alt="A black and gold hall with a chequered floor, white columns and golden lanterns." loading="lazy" width="520" height="520"><figcaption><b>THE VOICELESS BELL</b>The last hall. Someone has to say their own name.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="grafica">
+  <div class="lato">
+    <div class="coppia rov">
+      <div>
+        <div class="occhiello">PIXEL ART</div>
+        <h2>A world that moves</h2>
+        <p class="intro">Everything is drawn by hand, pixel by pixel, in storybook colours. And it does not stand still.</p>
+        <ul class="punti">
+          <li><b>Animated characters.</b> Heroes and enemies walk, turn, lunge when they strike and flinch when they are hit. Whoever falls stays down until an ally picks them up.</li>
+          <li><b>Soft light.</b> Lanterns, crystals and lava light the rooms with a warm, flickering glow; the dark fades towards areas not yet explored.</li>
+          <li><b>Bosses with their own aura.</b> Embers around the Lava Golem, a clock face turning around the Keeper of Hours, coils of shadow around the Nameless.</li>
+          <li><b>You can see who you have become.</b> From chapter 5 every hero picks a specialisation, and wears it: the Paladin's halo, the Sapper's goggles, the Shadow's mask, the Pyromancer's flame.</li>
+          <li><b>Illustrated stories.</b> Twelve animated scenes carry the story from one chapter to the next.</li>
+        </ul>
+      </div>
+      <img class="tel" src="../img/boss.png" width="390" height="760" alt="Game screenshot: the four heroes on a red carpet facing the Keeper of Hours, a golden giant with a clock on its chest, among lit lanterns." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="chat">
+  <div class="lato">
+    <div class="coppia">
+      <div>
+        <div class="occhiello">TOGETHER, EVEN APART</div>
+        <h2>Party chat</h2>
+        <p class="intro">To agree on the next move, or to tease whoever just walked into a trap.</p>
+        <ul class="punti">
+          <li><b>Out of the way.</b> Closed, it is just a button with the count of unread messages. Open, it covers the lower part of the screen and leaves the map in view.</li>
+          <li><b>Free text.</b> Write whatever you like, up to 200 characters per message.</li>
+          <li><b>The heroes speak.</b> Every message appears as a speech bubble above the character of whoever wrote it.</li>
+          <li><b>It stays there.</b> If you play one move a day, you find the latest messages when you come back, with name and time.</li>
+        </ul>
+        <p>The chat is as protected as the game: only those who know the party's name and secret word can read it.</p>
+      </div>
+      <img class="tel" src="../img/chat.png" width="390" height="760" alt="Game screenshot with the party chat open at the bottom: three messages between two players and a speech bubble above the hero who just wrote (screenshot in Italian)." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="combattimento">
+  <div class="lato">
+    <div class="coppia">
+      <div>
+        <div class="occhiello">COMBAT</div>
+        <h2>Easy to grasp, with plenty of choices inside</h2>
+        <p class="intro">You roll attack dice against your opponent's shields. But then it matters where you stand, who you hit first and what is in your backpack.</p>
+        <ul class="punti">
+          <li><b>Status effects.</b> Poison, fire, frost and stun, on heroes and enemies alike.</li>
+          <li><b>Combos.</b> A frozen enemy hit by the warrior shatters; a poisoned one hit with fire bursts into a toxic cloud.</li>
+          <li><b>Position.</b> Catch an enemy between two heroes for an extra die; stand behind a column to take cover from arrows.</li>
+          <li><b>Tactical items.</b> Bombs, smoke bombs and scrolls of recall. And explosive barrels to set off at the right moment.</li>
+          <li><b>Enemies that think.</b> Archers keep their distance, wolves go for the weakest, the shaman heals his own, cowards run away.</li>
+          <li><b>Nine bosses, nine different fights.</b> Each has a power of its own: the Golem scatters lava pools, the Queen of Spectres makes heroes swap places, the Keeper of Hours rewinds time, the Nameless steals a hero's name until an ally reaches them. At half life they fly into a rage and call for reinforcements; when they fall, there is a themed celebration and a legendary item.</li>
+        </ul>
+      </div>
+      <img class="tel" src="../img/lava.png" width="390" height="760" alt="Game screenshot: the Lava Golem has just made four lava pools appear around the heroes." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="storia">
+  <div class="lato">
+    <div class="coppia rov">
+      <div>
+        <div class="occhiello">THE STORY</div>
+        <h2>A story you decide</h2>
+        <p class="intro">Thirty chapters, three acts, and a little girl who has lost her voice. How it ends depends on the party.</p>
+        <ul class="punti">
+          <li><b>Three forks.</b> At three points the road splits: the place, the enemies and what you discover all change.</li>
+          <li><b>Two choices that matter.</b> Whether to trust the archivist who sent you down there. And what to do with his shadow, once it is beaten. You decide together, and there is no going back.</li>
+          <li><b>Three endings.</b> The fate of the shadow decides who stays on guard beneath the bell, and who climbs back into the sun.</li>
+          <li><b>Selene walks with you.</b> From the second act the girl follows the group with her lantern, and now and then points out a hiding place.</li>
+          <li><b>A memory for each hero.</b> The hammer of Durgan's father, the voice of Lia's brother: four moments only that hero can collect, with a reward that lasts.</li>
+          <li><b>An ending you play.</b> The bell really rings. Then the credits roll, with your names and career awards.</li>
+        </ul>
+      </div>
+      <img class="tel" src="../img/finale.png" width="390" height="760" alt="Final scene: the golden bell swings among rays of light; beneath it are the four heroes and the little girl, and the word «Selene.»" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="villaggio">
+  <div class="lato">
+    <div class="coppia rov">
+      <div>
+        <div class="occhiello">BETWEEN CHAPTERS</div>
+        <h2>The village</h2>
+        <p class="intro">After each chapter you go back to the village, to spend your coins and decide how to set off again.</p>
+        <ul class="punti">
+          <li><b>The blacksmith</b> takes every item up to +3 for coins and materials, and sells weapons and armour.</li>
+          <li><b>The alchemist</b> makes potions, phoenix feathers, elixirs and tactical items.</li>
+          <li><b>The tavern</b> keeps track of your trophies: bestiary, legendary items, scrolls, missions accomplished.</li>
+          <li><b>In the square</b> you pick your upgrade, the road at the forks and, if you feel strong, a few curses in exchange for a richer reward.</li>
+        </ul>
+        <p>Along the way you also meet merchants, prisoners, black cats and tone-deaf bards: you can answer each in several ways, and it does not always end well.</p>
+      </div>
+      <img class="tel" src="../img/taverna.png" width="390" height="760" alt="Tavern screen with the party's trophies and the bestiary of defeated enemies (screenshot in Italian)." loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="modi">
+  <div class="lato">
+    <div class="occhiello">AND AFTER THE ENDING</div>
+    <h2>Three ways to keep going</h2>
+    <div class="griglia" style="margin-top:22px">
+      <div class="scheda carta"><h3>THE ENDLESS CRYPTS</h3><p>Once the story is over, you keep descending with the same heroes: ever harder chapters, with no bottom. How far can you get?</p></div>
+      <div class="scheda carta"><h3>THE WEEKLY CHALLENGE</h3><p>Every Monday one chapter, the same for everyone, with the same heroes. Fewer rounds and fewer falls, more points. The leaderboard is shared by all parties.</p></div>
+      <div class="scheda carta"><h3>MISSIONS AND SECRETS</h3><p>One side mission per chapter, hiding places in the corners, chests that bite and a couple of surprises we will not spoil.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="come">
+  <div class="lato">
+    <div class="occhiello">HOW TO START</div>
+    <h2>One minute and you are in</h2>
+    <div class="passi" style="margin-top:22px">
+      <div><b>Open the game</b>From your phone or computer. If you like, install it as an app with the button on the first screen.</div>
+      <div><b>Create the party</b>Type your name, a name for the group and a secret word.</div>
+      <div><b>Call your friends</b>Send them the name and the secret word: they join and pick a hero.</div>
+      <div><b>Roll the dice</b>The computer plays the empty seats. You start right away.</div>
+    </div>
+  </div>
+</section>
+
+<section class="finale">
+  <div class="lato">
+    <h2>The bell is waiting</h2>
+    <p>«It will ring only once, when the one with no voice says her own name.»</p>
+    <a class="btn" href="../../en/">Play Hollowbell</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="lato">
+    <div class="birra"><b>«Now, an ale.»</b>
+      <p>The game is free and will stay free. If you like it and want to thank the person who made it, you can buy Durgan an ale. Entirely optional.</p>
+      <a class="paga" href="https://paypal.me/toskurim" target="_blank" rel="noopener noreferrer">Buy an ale with PayPal</a>
+      <small>PayPal opens in another tab.</small></div>
+    Hollowbell – The Crypts of Valdombra · Season 1 · free game, no ads.<br>
+    Code and versions on <a href="https://github.com/Toskurim/cripte-di-valdombra">GitHub</a>.
+  </div>
+</footer>
+</body>
+</html>
