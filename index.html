@@ -218,11 +218,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.6
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.6.7
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.6.6";
+const VERSIONE = "3.6.7";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1382,6 +1382,7 @@ function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if
 let tocchiTitolo=0;
 document.addEventListener("click",e=>{ const h=e.target.closest&&e.target.closest("h1"); if(!h) return; if(++tocchiTitolo===7){ tocchiTitolo=0; const gia=memoria("vd_segreto"); memoria("vd_segreto",gia?"":"1"); suonoFx("segreto"); h.style.transition="filter .3s"; h.style.filter=gia?"":"hue-rotate(160deg) saturate(1.6)";
   alertino(gia?"Segreto disattivato. Gli eroi tornano seri (più o meno).":"Hai trovato il segreto del titolo! Da adesso gli eroi, ogni tanto, fanno battute ancora peggiori."); } });
+function spiega(titolo,t){ chiedi(titolo,[t],"Ho capito","",()=>{}); const d=document.getElementById("chiedi"); if(d){ const b=d.querySelectorAll(".btn"); if(b[1]) b[1].remove(); } }
 function alertino(t){ let d=document.getElementById("alertino"); if(!d){ d=document.createElement("div"); d.id="alertino"; d.style.cssText="position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99;background:#fffaf0;color:#3a1a5a;border:4px solid #a8672a;padding:12px 14px;font-size:9px;line-height:1.7;max-width:86vw;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.4)"; document.body.appendChild(d); } d.textContent=t; d.style.display="block"; clearTimeout(alertino.t); alertino.t=setTimeout(()=>d.style.display="none",4200); }
 const PAROLE_MAGICHE={xyzzy:"Non succede niente. (O forse sì?)",password:"Davvero? «password»?",admin:"Quasi. No, per niente.",apriti:"Sesamo non abita qui.","1234":"Questa è la combinazione della mia valigia.",abracadabra:"Merovio dice che non è una vera formula."};
 /* ---------- v3.6: poteri dei boss, Selene, ricordi degli eroi, scelte, finale giocato ---------- */
@@ -2958,8 +2959,13 @@ Avvisi.avvia();
 if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); invitoApp=e; if(!inApp) $("bInstalla").style.display="block"; });
 addEventListener("appinstalled",()=>{ $("bInstalla").style.display="none"; alertino("Hollowbell è installato: lo trovi tra le tue app."); });
-if(mela&&!inApp) $("bInstalla").style.display="block";
-$("bInstalla").onclick=()=>{ suono("tasto"); if(invitoApp){ invitoApp.prompt(); invitoApp=null; } else alertino(mela?"Su iPhone e iPad: tocca il pulsante Condividi di Safari e poi «Aggiungi alla schermata Home».":"Apri il menu del browser e scegli «Installa app» oppure «Aggiungi a schermata Home»."); };
+if(!inApp) $("bInstalla").style.display="block";
+$("bInstalla").onclick=()=>{ suono("tasto"); if(invitoApp){ invitoApp.prompt(); invitoApp=null; } else { const ua=navigator.userAgent, tel=/Android|iPhone|iPad|iPod/i.test(ua);
+    spiega("INSTALLARE COME APP",mela?(/CriOS|FxiOS|OPT\//.test(ua)?"Su iPhone e iPad l'installazione si fa da Safari: apri questa pagina in Safari, tocca Condividi e poi «Aggiungi alla schermata Home».":"Tocca il pulsante Condividi di Safari (il quadrato con la freccia) e poi «Aggiungi alla schermata Home».")
+      :/OPR\/|Opera/.test(ua)?(tel?"Con Opera: tocca i tre puntini in alto a destra, poi «Aggiungi a…» e scegli «Schermata Home». L'icona compare tra le tue app.":"Con Opera sul computer l'installazione come app non c'è: usa Chrome o Edge, oppure aggiungi la pagina ai preferiti.")
+      :/SamsungBrowser/.test(ua)?"Con Samsung Internet: tocca il menu (le tre righe in basso), poi «Aggiungi pagina a» e scegli «Schermata Home»."
+      :/Firefox/.test(ua)?(tel?"Con Firefox: tocca i tre puntini, poi «Installa» oppure «Aggiungi a schermata Home».":"Con Firefox sul computer l'installazione come app non c'è: usa Chrome o Edge, oppure aggiungi la pagina ai preferiti.")
+      :tel?"Tocca i tre puntini del browser in alto a destra, poi «Installa app» oppure «Aggiungi a schermata Home».":"Nella barra degli indirizzi, a destra, c'è un'icona con uno schermo e una freccia: cliccala e scegli «Installa». In alternativa: menu del browser, «Trasmetti, salva e condividi», «Installa pagina come app»."); } };
 $("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
 $("bSfida").onclick=()=>{ suono("tasto"); apriSfida(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
