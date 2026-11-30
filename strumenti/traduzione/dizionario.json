@@ -1586,5 +1586,9 @@
 "PBSCZXVYQTIOW": "=",
 "HOLLOWBELL": "=",
 "Il gioco è anche in inglese: il link «english» è sotto il titolo. Italiani e inglesi possono giocare nello stesso party.": "The game is now in English too (the «italiano» link under the title goes back to Italian). Italian and English players can share the same party.",
-"3.9.2": "="
+"3.9.2": "=",
+"Clac! Un sigillo si spezza: ora il forziere sigillato si può aprire.": "Clunk! A seal breaks: the sealed chest can now be opened.",
+"Gli eroi del computer non si fermano più sui portali, e se un portale gemello è occupato si esce sulla casella accanto.": "Computer-played heroes no longer stop on portals, and if a twin portal is occupied you come out on the tile next to it.",
+"Le scritte importanti (leve, rune, chiavi, nascondigli) restano anche come avviso fisso, così non spariscono quando cambia il turno.": "Important messages (levers, runes, keys, hiding places) also stay as a fixed notice, so they don't vanish when the turn changes.",
+"3.9.3": "="
 }

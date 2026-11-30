@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.2
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.3
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.9.2";
+const VERSIONE = "3.9.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -503,7 +503,7 @@ function impronta(str,seme){ let h1=0xdeadbeef^seme,h2=0x41c6ce57^seme; for(let 
 function idParty(nome,pass){ const k=nome.trim().toLowerCase().replace(/\s+/g," ")+"\n"+pass; return "p"+impronta(k,1)+impronta(k,2)+impronta(k,3); }
 const uguale=(a,b)=>!!a&&!!b&&a.trim().toLowerCase()===b.trim().toLowerCase();
 let avvisoT=0;
-function avviso(t){ const a=$("avviso"); a.textContent=t; a.style.display="block"; clearTimeout(avvisoT); avvisoT=setTimeout(()=>a.style.display="none",5000); }
+function avviso(t){ const a=$("avviso"); a.textContent=t; a.style.display="block"; clearTimeout(avvisoT); avvisoT=setTimeout(()=>a.style.display="none",Math.max(5000,2500+t.length*70)); }
 function mostra(id){ for(const s of document.querySelectorAll(".schermo")) s.classList.toggle("on",s.id===id); window.scrollTo(0,0); }
 function tempoFa(ms){ const d=Date.now()-ms; if(d<90e3) return "just now"; if(d<3600e3) return Math.round(d/60e3)+" min ago"; if(d<86400e3) return Math.round(d/3600e3)+" hours ago"; const g=Math.round(d/86400e3); return g===1?"yesterday":g+" days ago"; }
 
@@ -916,7 +916,8 @@ const Motore={
       if(i===1) s.trappole.forEach(t=>{ if(!t.v&&Math.abs(t.x-px)+Math.abs(t.y-py)<=2&&v[t.y*M.W+t.x]) t.v=1; });
       if(s.marcia&&!fermo&&this.attivi(s,v).length>svegliPrima) fermo=1;
       const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
-    const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; let tele=null; if(h.pv>0&&s.posti[i]&&s.posti[i].g){ const pa=s.cose.find(o=>o.k==="port"&&o.x===h.x&&o.y===h.y), pb=pa&&s.cose.find(o=>o.k==="port"&&o!==pa); if(pb){ if(!occupata(s,pb.x,pb.y,i)&&!s.mostri.some(q=>q.x===pb.x&&q.y===pb.y)){ h.x=pb.x; h.y=pb.y; nuovi+=rivelaDa(M,v,h.x,h.y); tele=[h.x,h.y]; } else racc.push({k:"portno",i:via.length-1}); } } s.visto=Array.from(v).join("");
+    const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; let tele=null; if(h.pv>0&&s.posti[i]&&s.posti[i].g){ const pa=s.cose.find(o=>o.k==="port"&&o.x===h.x&&o.y===h.y), pb=pa&&s.cose.find(o=>o.k==="port"&&o!==pa); if(pb){ const lib=(x,y)=>camminabile(M,x,y)&&!occupata(s,x,y,i)&&!s.mostri.some(q=>q.x===x&&q.y===y)&&!s.cose.some(o=>o.k==="port"&&o!==pb&&o.x===x&&o.y===y), arr=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]].map(d=>[pb.x+d[0],pb.y+d[1]]).find(c=>lib(c[0],c[1]));
+          if(arr){ h.x=arr[0]; h.y=arr[1]; nuovi+=rivelaDa(M,v,h.x,h.y); tele=[h.x,h.y]; } else racc.push({k:"portno",i:via.length-1}); } } s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
     if(s.pozze&&h.pv>0&&s.pozze.some(p=>p.x===h.x&&p.y===h.y&&p.g>(s.giri||0))){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); s.scotta=i; }
     let fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false; if(s.uscire===i) s.uscire=null;
@@ -1024,11 +1025,12 @@ const Motore={
     if(s.passo==="tiro"){ if(!s.agito){ const r=sostegno(); if(riuscito(r)) return r; const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } }
       if(!att.length&&!s.agito){ const um=s.eroi.filter((c,j)=>j!==i&&c.pv>0&&s.posti[j].g), cp=um.slice().sort((a,b)=>man(a,h)-man(b,h))[0];
         if(cp&&man(cp,h)<=3){ const vicino=o=>man(cp,o)<=12, daFare=s.frammenti.some(f=>v[f.y*W+f.x]&&vicino(f))||s.cose.some(o=>v[o.y*W+o.x]&&vicino(o)&&utile38(o,i)&&o.k!=="png"&&(o.k!=="segr"||o.s)&&(o.k!=="font"||(o.u>0&&h.pv<vm)))||(i===1&&s.trappole.some(t=>t.v&&vicino(t)))||(((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga")&&M.uscita&&v[M.uscita.y*W+M.uscita.x]);
-          if(!daFare) return this.passa(s); } }
+          const suPorta=s.cose.some(o=>o.k==="port"&&o.x===h.x&&o.y===h.y)||(M.uscita&&M.uscita.x===h.x&&M.uscita.y===h.y&&!((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga"));
+          if(!daFare&&!suPorta) return this.passa(s); } }
       return this.tira(s); }
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } return this.fine(s); }
     const lim=this.passi(s), tutto=raggiungibili(M,v,s,i,9999), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length;
-    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, trappola=(x,y)=>i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y);
+    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>s.cose.some(o=>o.k==="port"&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
     const sosta=(x,y,q)=>!(q.d>0&&occupata(s,x,y,i))&&!trappola(x,y);
     const vai=(x,y)=>{ let via=percorso(tutto,x,y).slice(0,lim+1); while(via.length>1&&(occupata(s,via[via.length-1][0],via[via.length-1][1],i)||trappola(via[via.length-1][0],via[via.length-1][1]))) via.pop(); const u=via[via.length-1]; return this.muovi(s,u[0],u[1]); };
     const gruppo=(x,y)=>{ let d=99; s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0) d=Math.min(d,man(c,{x,y})); }); return d; };
@@ -1049,10 +1051,11 @@ const Motore={
     for(const f of s.frammenti) if(v[f.y*W+f.x]) prova(f.x,f.y,0);
     for(const o of s.cose) if(v[o.y*W+o.x]&&utile38(o,i)&&o.k!=="png"&&(o.k!=="segr"||o.s)&&!occupata(s,o.x,o.y,i)&&(o.k!=="font"||(o.u>0&&h.pv<vm))) prova(o.x,o.y,o.k==="font"?-3:1);
     if(((s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga")&&M.uscita&&v[M.uscita.y*W+M.uscita.x]) prova(M.uscita.x,M.uscita.y,-30);
-    if(i===1) for(const t of s.trappole) if(t.v) prova(t.x,t.y,1);
+    if(i===1) for(const t of s.trappole) if(t.v&&!vietata(t.x,t.y)) prova(t.x,t.y,1);
     if(!meta&&!capo) for(const k in tutto){ const q=tutto[k]; if(q.d===0) continue; const [x,y]=k.split(",").map(Number); if(DIR.some(([dx,dy])=>camminabile(M,x+dx,y+dy)&&!v[(y+dy)*W+x+dx])) prova(x,y,0); }
     if(!meta&&capo){ let bm=1e9; for(const k in tutto){ const q=tutto[k], [x,y]=k.split(",").map(Number); if(q.d>0&&occupata(s,x,y,i)) continue; if(trappola(x,y)) continue; const p=Math.abs(man(capo,{x,y})-2)*2+(stretta(x,y)?3:0)+q.d*.02; if(p<bm){ bm=p; meta=[x,y]; } } }
     if(!meta){ for(const t of s.trappole) if(t.v){ const q=tutto[chiave(t.x,t.y)]; if(q&&q.d<best){ best=q.d; meta=[t.x,t.y]; } } }
+    if(!meta&&vietata(h.x,h.y)){ let bd=1e9; for(const k in tutto){ const q=tutto[k], [x,y]=k.split(",").map(Number); if(q.d<1||q.d>lim||occupata(s,x,y,i)||trappola(x,y)) continue; if(q.d<bd){ bd=q.d; meta=[x,y]; } } }
     if(!meta) return this.muovi(s,h.x,h.y); return vai(meta[0],meta[1]); },
   scegli(s,i,idx,nome){ if(s.fase!=="premio"||!uguale(s.posti[i].g,nome)||!offerte(s,i).includes(idx)) return false; s.scelte[i]=idx; },
   avanti(s,chi,forza){ if(s.fase!=="premio"||!s.scelte.every(x=>x!==null)) return false;
@@ -1493,8 +1496,10 @@ function disegnaStendardo(g,v,ora){ const b=v.stendardo; if(!b) return; const e=
   let fs=22; const tx=POTERI[b.mt]||"POWER"; do{ g.font=fs+"px 'Press Start 2P',ui-monospace,monospace"; fs-=2; }while(fs>8&&g.measureText(tx).width>704-(56+dw)); g.fillStyle=col; g.fillText(tx,40+dw-sl,Y+78); g.restore(); }
 function utile38(o,i){ return o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k==="runa")?!o.on:o.k==="ric"?o.e===i:true; }
 const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
+function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.9.3","30 Nov 2026",["Computer-played heroes no longer stop on portals, and if a twin portal is occupied you come out on the tile next to it.","Important messages (levers, runes, keys, hiding places) also stay as a fixed notice, so they don't vanish when the turn changes."]],
  ["3.9.2","30 Nov 2026",["The game is now in English too (the «italiano» link under the title goes back to Italian). Italian and English players can share the same party."]],
  ["3.9","30 Nov 2026",["March: when no enemies are awake nearby, steps count double (3.9.1: it was triple, too much). If one shows up, you stop.","This what's-new page.","Lots of new one-liners for all four heroes.","At the end of a chapter the menu waits until the hero's line can be read."]],
  ["3.8","30 Nov 2026",["Levers and sealed chests, three-rune puzzles, twin portals.","Different floor details in every place.","Portraits in speech bubbles, a portrait banner when a boss uses its power, enemies that move even when idle."]],
@@ -1703,17 +1708,17 @@ function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
       if(r.k==="poz"){ togli("poz"); suono("pozione"); testo(x,y,"+1 potion","#ff9ab0"); }
       else if(r.k==="poz2"){ togli("forz"); suono("oro"); scintilla(x,y); testo(x,y,"+2 potions","#ff9ab0"); }
       else if(r.k==="oro"){ togli("forz"); suono("oro"); scintilla(x,y); testo(x,y,"+"+r.q+" coins","#ffd84a"); }
-      else if(r.k==="chiave"){ togli("forz"); suono("vittoria"); scintilla(x,y); testo(x,y,"The key!","#ffd84a"); }
+      else if(r.k==="chiave"){ togli("forz"); suono("vittoria"); scintilla(x,y); testoA(x,y,"The key!","#ffd84a"); }
       else if(r.k==="ogg"){ togli("forz"); suono("vittoria"); scintilla(x,y); testo(x,y,OGG[r.id].n,"#e0b0ff"); }
       else if(r.k==="perg"){ togli("perg"); suono("scopri"); perg=r.n; }
       else if(r.k==="png"){ togli("png"); suono("scopri"); testo(x,y-1,"An encounter!","#ffd84a"); }
-      else if(r.k==="ric"){ togli("ric"); momento(r.e); } else if(r.k==="ricno"){ testo(x,y-1,"This memory is waiting for "+CLASSI[r.e].nome.split(" ")[0],"#ffffff"); }
-      else if(r.k==="segr"){ togli("segr"); suono("vittoria"); testo(x,y-1,"Hiding place: +"+r.q+" coins, +2 materials","#ffd84a"); spruzzo(x,y,16,["#ffd84a","#fff4a0","#5ef8e4"],1.2,1.2,1); }
-      else if(r.k==="leva"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="leva"); if(o) o.on=1; const z=v.cose.find(o=>o.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; setTimeout(()=>spruzzo(z.x,z.y,14,["#ffd84a","#ffffff","#c8a0ff"],1,1.1,1),250); } suono("parata"); trema(2,180); testo(x,y-1,"Clunk! A seal breaks","#ffd84a"); setTimeout(()=>battuta(ev,"leva"),900); }
-      else if(r.k==="signo"){ suono("parata"); testo(x,y-1,"Sealed: find the lever","#e0b0ff"); }
-      else if(r.k==="runa"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="runa"); if(o) o.on=1; suono("gemma"); spruzzo(x,y,8,["#5ef8e4","#ffffff"],.7,1); testo(x,y-1,"Rune "+r.a+" of "+r.di,"#5ef8e4"); }
-      else if(r.k==="rune"){ v.cose.forEach(o=>{ if(o.k==="runa") o.on=1; }); suono("vittoria"); bagliore("#5ef8e4",420,.35); spruzzo(x,y,18,["#5ef8e4","#ffd84a","#ffffff"],1.2,1.2,1); testo(x,y-1,"Puzzle solved! +"+r.q+" coins, +1 potion","#ffd84a"); setTimeout(()=>battuta(ev,"rune"),900); }
-      else if(r.k==="portno"){ suono("parata"); testo(x,y-1,"The other portal is occupied","#e0b0ff"); }
+      else if(r.k==="ric"){ togli("ric"); momento(r.e); } else if(r.k==="ricno"){ testoA(x,y-1,"This memory is waiting for "+CLASSI[r.e].nome.split(" ")[0],"#ffffff"); }
+      else if(r.k==="segr"){ togli("segr"); suono("vittoria"); testoA(x,y-1,"Hiding place: +"+r.q+" coins, +2 materials","#ffd84a"); spruzzo(x,y,16,["#ffd84a","#fff4a0","#5ef8e4"],1.2,1.2,1); }
+      else if(r.k==="leva"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="leva"); if(o) o.on=1; const z=v.cose.find(o=>o.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; setTimeout(()=>spruzzo(z.x,z.y,14,["#ffd84a","#ffffff","#c8a0ff"],1,1.1,1),250); } suono("parata"); trema(2,180); testo(x,y-1,"Clunk! A seal breaks","#ffd84a"); avviso("Clunk! A seal breaks: the sealed chest can now be opened."); setTimeout(()=>battuta(ev,"leva"),900); }
+      else if(r.k==="signo"){ suono("parata"); testoA(x,y-1,"Sealed: find the lever","#e0b0ff"); }
+      else if(r.k==="runa"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="runa"); if(o) o.on=1; suono("gemma"); spruzzo(x,y,8,["#5ef8e4","#ffffff"],.7,1); testoA(x,y-1,"Rune "+r.a+" of "+r.di,"#5ef8e4"); }
+      else if(r.k==="rune"){ v.cose.forEach(o=>{ if(o.k==="runa") o.on=1; }); suono("vittoria"); bagliore("#5ef8e4",420,.35); spruzzo(x,y,18,["#5ef8e4","#ffd84a","#ffffff"],1.2,1.2,1); testoA(x,y-1,"Puzzle solved! +"+r.q+" coins, +1 potion","#ffd84a"); setTimeout(()=>battuta(ev,"rune"),900); }
+      else if(r.k==="portno"){ suono("parata"); testoA(x,y-1,"The other portal is occupied","#e0b0ff"); }
       else if(r.k==="scop"){ const o=v.cose.find(o=>o.x===r.x&&o.y===r.y&&o.k==="segr"); if(o) o.s=1; suono("scopri"); testo(r.x,r.y-1,"There's something here…","#5ef8e4"); spruzzo(r.x,r.y,8,["#5ef8e4","#ffffff"],.7,1); }
       else if(r.k==="mimo"){ togli("forz"); if(r.m&&!v.mostri.some(z=>z.id===r.m.id)) v.mostri.push(r.m); suonoFx("possente"); trema(4,300); testo(x,y-1,"THE CHEST BITES!","#ff5a6a"); battuta(ev,"mimo"); }
       else if(r.k==="font"){ suono("pozione"); testo(x,y,"Full life","#6aff8a"); const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="font"); if(o) o.u--; }
@@ -1724,7 +1729,7 @@ function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
     const chiudi=()=>{ const u=via[via.length-1]; if(via.length===1) for(const r of ev.racc||[]) raccolta(r,u[0],u[1]);
       if(ev.tr){ suono("trappola"); testo(u[0],u[1],"-2","#ff5a6a"); v.lampo={x:u[0],y:u[1],t0:ora()}; battuta(ev,"trappola"); trema(3,200); }
       else if((ev.racc||[]).some(r=>r.k==="ogg"||r.k==="oro")&&ev.q%2===0) battuta(ev,"forziere");
-      if(ev.alt){ testo(u[0],u[1]-1,"Enemies! March interrupted","#ff9a6a"); }
+      if(ev.alt){ testoA(u[0],u[1]-1,"Enemies! March interrupted","#ff9a6a"); }
       if(ev.tele){ setTimeout(()=>battuta(ev,"portale"),700); const a=ev.tele; spruzzo(u[0],u[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); v.pos[ev.e]={x:a[0],y:a[1]}; rivelaDa(MAPPA,v.visto,a[0],a[1]); miniPronta=0; suono("scopri"); bagliore("#c070ff",280,.3); spruzzo(a[0],a[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); testo(a[0],a[1]-1,"Portal!","#e0b0ff"); }
       vicinoGallina(ev,u);
       if(ev.dis){ suono("parata"); testo(u[0],u[1],"Disarmed","#ffd84a"); }
