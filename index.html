@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.9";
+const VERSIONE = "3.9.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -765,7 +765,7 @@ const Motore={
     for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
-  passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?3:1); return Math.max(1,h.lento?p>>1:p); },
+  passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?2:1); return Math.max(1,h.lento?p>>1:p); },
   passa(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; this.ev(s,{t:"passa",e:s.turno}); this.prossimo(s); },
   tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; s.marcia=(s.livello>0&&!this.attivi(s,vistoDa(s)).length)?1:0; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi,mar:s.marcia}); },
   lancio(n,p){ const a=[]; for(let k=0;k<n;k++) a.push(Math.random()<p?1:0); return a; },
@@ -1495,7 +1495,7 @@ function utile38(o,i){ return o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k
 const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
- ["3.9","30 nov 2026",["Marcia: quando in giro non ci sono nemici svegli, i passi valgono il triplo. Se ne spunta uno, ci si ferma.","Questa pagina delle novità.","Tante battute nuove per tutti e quattro gli eroi.","A fine capitolo il menu aspetta che la battuta dell'eroe si possa leggere."]],
+ ["3.9","30 nov 2026",["Marcia: quando in giro non ci sono nemici svegli, i passi valgono il doppio (3.9.1: era il triplo, troppo). Se ne spunta uno, ci si ferma.","Questa pagina delle novità.","Tante battute nuove per tutti e quattro gli eroi.","A fine capitolo il menu aspetta che la battuta dell'eroe si possa leggere."]],
  ["3.8","30 nov 2026",["Leve e forzieri sigillati, enigmi delle tre rune, portali gemelli.","Dettagli diversi sul pavimento di ogni luogo.","Ritratti nei fumetti, fascia con il ritratto quando un boss usa il suo potere, nemici che si muovono anche da fermi."]],
  ["3.7","30 nov 2026",["Nove abilità nuove con i loro effetti, potenziamenti avanzati.","23 oggetti nuovi tra armi, armature e accessori.","Si può cambiare nome agli eroi (3.7.1: ora il nome resta salvato davvero)."]],
  ["3.6","29 nov 2026",["Ogni boss ha un potere tutto suo.","Selene vi segue sulla mappa, ricordi degli eroi, scelte che cambiano il finale, finale giocato.","Musica dei boss, schermo grande sul computer.","3.6.1–3.6.7: caselle più leggibili, passaggi stretti liberi, barre di vita chiare, icone grandi, tasto «Installa come app»."]],
@@ -1572,7 +1572,7 @@ let detto36={};
 function testo(x,y,t,c){ Cliente.vista.testi.push({x:x*T+8,y:y*T-2,t,c,vita:1}); }
 function animaEpica(ev,fatto){ const v=Cliente.vista;
   if(ev.t==="furia"){ Musica.capo=2; return false; }
-  if(ev.t==="tiro"&&ev.mar){ const pp=v.pos[ev.e]; setTimeout(()=>{ if(pp) testo(Math.round(pp.x),Math.round(pp.y)-1,"Via libera: passi ×3","#6aff8a"); },900); if(!detto36.marcia){ detto36.marcia=1; avviso("Marcia: finché non ci sono nemici svegli, i passi valgono il triplo."); } else if((ev.q||0)%6===0) setTimeout(()=>battuta(ev,"marcia"),1100); return false; }
+  if(ev.t==="tiro"&&ev.mar){ const pp=v.pos[ev.e]; setTimeout(()=>{ if(pp) testo(Math.round(pp.x),Math.round(pp.y)-1,"Via libera: passi ×2","#6aff8a"); },900); if(!detto36.marcia){ detto36.marcia=1; avviso("Marcia: finché non ci sono nemici svegli, i passi valgono il doppio."); } else if((ev.q||0)%6===0) setTimeout(()=>battuta(ev,"marcia"),1100); return false; }
   if(ev.t==="liv"){ if(ev.n===20) setTimeout(()=>ninna(.05),2600); if(ev.mec&&MEC38[ev.mec]) setTimeout(()=>avviso(MEC38[ev.mec]),4200); return false; }
   if(ev.t==="potere"){ const col=AURE[ev.mt]||"255,255,255", c="rgb("+col+")"; v.fuoco={x:ev.x,y:ev.y}; v.segui=-1; camLibera=false; v.stendardo={mt:ev.mt,t0:performance.now()}; suonoFx("esplosione"); bagliore(c,360,.4); trema(4,500); testo(ev.x,ev.y-2,POTERI[ev.mt]||"POTERE",c);
     for(let k=0;k<2;k++) setTimeout(()=>fx({k:"anello",x:ev.x,y:ev.y,r0:3,r1:40+k*14,d:650,c,w:3}),k*150);
