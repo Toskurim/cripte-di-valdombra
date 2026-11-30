@@ -148,6 +148,9 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 .icoB{width:16px;height:16px;image-rendering:pixelated;display:block}
 #bChat canvas{display:block}
 #bCentra,#bDiario,#bSuono,#bEsci2,#bChat{padding:7px 8px;margin:3px}
+.novita{text-align:left;margin:8px 0;padding:8px 10px;background:rgba(74,37,0,.08);border-left:4px solid #b08a4a;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.35;color:#3a2412}
+.novita.prima{border-left-color:#d0345a;background:rgba(208,52,90,.10)}
+.novita b{font-size:16px}.novita small{opacity:.7}.novita ul{margin:4px 0 0;padding-left:18px}.novita li{margin:3px 0}
 #nomeNuovo{width:100%;box-sizing:border-box;font-family:Georgia,'Times New Roman',serif;font-size:18px;padding:9px 8px;margin:4px 0 8px;border:0;background:#fff;color:#3a2412;box-shadow:0 0 0 2px #4a2500;text-align:center}
 </style>
 </head>
@@ -156,7 +159,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <section class="schermo on" id="sTitolo">
   <canvas id="logo" width="176" height="96"></canvas>
   <h1><small>LE CRIPTE DI VALDOMBRA</small>HOLLOWBELL</h1>
-  <div class="versione">Stagione 1 · versione <span id="ver"></span></div>
+  <div class="versione">Stagione 1 · versione <span id="ver"></span> · <a href="#" id="bNovita" onclick="return false" style="color:inherit;text-decoration:underline">novità</a></div>
   <button class="btn piccolo blu" id="bInstalla" style="display:none;margin:8px auto">Installa come app</button>
   <div id="modo"></div>
   <div class="riquadro" id="boxSalvati" style="display:none">
@@ -219,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.8
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.8";
+const VERSIONE = "3.9";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -762,9 +765,9 @@ const Motore={
     for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
-  passi(s){ const h=s.eroi[s.turno], p=s.dadi[0]+s.dadi[1]+effetti(h).mov; return Math.max(1,h.lento?p>>1:p); },
+  passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?3:1); return Math.max(1,h.lento?p>>1:p); },
   passa(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; this.ev(s,{t:"passa",e:s.turno}); this.prossimo(s); },
-  tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi}); },
+  tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; s.marcia=(s.livello>0&&!this.attivi(s,vistoDa(s)).length)?1:0; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi,mar:s.marcia}); },
   lancio(n,p){ const a=[]; for(let k=0;k<n;k++) a.push(Math.random()<p?1:0); return a; },
   muore(s,q,i){ s.mostri=s.mostri.filter(z=>z!==q); let oro=0, bot=null; const tm=MOSTRI[q.t]; if(i>=0&&!tm.fermo){ const h=s.eroi[i]; h.uccisi=(h.uccisi||0)+1; if(h.sp==="paladino"&&h.pv>0) h.pv=Math.min(vitaMax(h),h.pv+1); }
     if(!tm.fermo){ oro=tm.capo?25:1+rnd(2); s.zaino.oro+=oro; s.best=s.best||{}; s.best[q.t]=(s.best[q.t]||0)+1; if(tm.capo) s.zaino.mat=(s.zaino.mat||0)+3; else if(rnd(3)===0) s.zaino.mat=(s.zaino.mat||0)+1; }
@@ -894,8 +897,8 @@ const Motore={
   muovi(s,x,y){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
     if(!da[k]||occupata(s,x,y,i)) return false;
-    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0; const racc=[];
-    for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
+    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0; const racc=[];
+    for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
         if(o.k==="poz"){ s.zaino.pozioni++; racc.push({k:"poz",i:n}); s.cose.splice(jc,1); }
@@ -911,6 +914,7 @@ const Motore={
         else if(o.k==="font"&&o.u>0&&h.pv<vitaMax(h)){ h.pv=vitaMax(h); o.u--; racc.push({k:"font",i:n}); } }
       s.cose.forEach(o=>{ if(o.k==="segr"&&!o.s&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<=1){ o.s=1; racc.push({k:"scop",x:o.x,y:o.y,i:via.length-1}); } });
       if(i===1) s.trappole.forEach(t=>{ if(!t.v&&Math.abs(t.x-px)+Math.abs(t.y-py)<=2&&v[t.y*M.W+t.x]) t.v=1; });
+      if(s.marcia&&!fermo&&this.attivi(s,v).length>svegliPrima) fermo=1;
       const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
     const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; let tele=null; if(h.pv>0&&s.posti[i]&&s.posti[i].g){ const pa=s.cose.find(o=>o.k==="port"&&o.x===h.x&&o.y===h.y), pb=pa&&s.cose.find(o=>o.k==="port"&&o!==pa); if(pb){ if(!occupata(s,pb.x,pb.y,i)&&!s.mostri.some(q=>q.x===pb.x&&q.y===pb.y)){ h.x=pb.x; h.y=pb.y; nuovi+=rivelaDa(M,v,h.x,h.y); tele=[h.x,h.y]; } else racc.push({k:"portno",i:via.length-1}); } } s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
@@ -918,7 +922,7 @@ const Motore={
     let fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false; if(s.uscire===i) s.uscire=null;
     if(fine&&ob!=="frammenti"&&h.pv>0&&s.posti.some(q=>q&&q.g)){ const r=this.restano(s); if(r.f+r.fr>0||(s.q&&s.q.ok===undefined&&s.q.k==="forzieri"&&r.f>0)){ fine=false; s.uscire=i; s.uscireN=(s.uscireN||0)+1; } }
     const ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
-    this.ev(s,{t:"muovi",e:i,chi:this.chi(s,i),via,n:presi,z:nuovi>=6?1:0,racc,tr,dis,sv,ko:ko?1:0,pv:h.pv,fine:fine?1:0,tele}); if(s.scotta!=null){ this.ev(s,{t:"scotta",e:s.scotta,pv:s.eroi[s.scotta].pv}); s.scotta=null; }
+    this.ev(s,{t:"muovi",e:i,chi:this.chi(s,i),via,n:presi,z:nuovi>=6?1:0,racc,tr,dis,sv,ko:ko?1:0,pv:h.pv,fine:fine?1:0,tele,alt:fermo===2?1:0}); if(s.scotta!=null){ this.ev(s,{t:"scotta",e:s.scotta,pv:s.eroi[s.scotta].pv}); s.scotta=null; }
     if(fine){ this.premia(s); return; }
     if(ko&&this.tuttiKo(s)){ this.sconfitta(s); return; }
     if(!ko&&!s.agito&&bersagli(M,v,s,i).length){ s.passo="dopo"; s.dadi=null; } else this.prossimo(s); },
@@ -1277,7 +1281,8 @@ const Cliente={
       const kSt="vd5_storia_"+Archivio.id+"_"+s.seme+"_"+io;
       if(primo&&visti>0&&s.seq>visti){ mostraRiepilogo(s.log.filter(e=>e.q>visti),"Mentre eri via"); memoria(kSt,String(s.livello)); }
       else if(s.fase==="gioco"&&cambio&&+(memoria(kSt)??-1)<s.livello){ memoria(kSt,String(s.livello)); { const kr=s.livello===0?"intro":"dopo"+(s.livello-1), kb=kr+"b"; mostraRacconto(RACCONTI[s.vie&&s.vie[s.livello-1]==="b"&&RACCONTI[kb]?kb:kr],()=>mostraStoria(s.livello)); } }
-      else if(s.fase==="premio"&&(cambio||veloTipo==="premio")) mostraPremi();
+      else if(s.fase==="premio"&&veloTipo==="premio") mostraPremi();
+      else if(s.fase==="premio"&&cambio) premiConCalma();
       else if(s.fase==="fine"&&cambio){ if(s.sfida||(s.infinito&&s.livello>=LIVELLI.length)) mostraFine(); else mostraRacconto([RACCONTI.fine[0]],()=>scenaFinale(()=>mostraRacconto([epilogo(s)],()=>titoliDiCoda(mostraFine)))); }
       else if(s.fase==="sconfitta"&&cambio){ suono("sconfitta"); mostraSconfitta(); }
       else if(cambio&&s.fase==="gioco") chiudiVelo();
@@ -1488,6 +1493,64 @@ function disegnaStendardo(g,v,ora){ const b=v.stendardo; if(!b) return; const e=
   let fs=22; const tx=POTERI[b.mt]||"POTERE"; do{ g.font=fs+"px 'Press Start 2P',ui-monospace,monospace"; fs-=2; }while(fs>8&&g.measureText(tx).width>704-(56+dw)); g.fillStyle=col; g.fillText(tx,40+dw-sl,Y+78); g.restore(); }
 function utile38(o,i){ return o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k==="runa")?!o.on:o.k==="ric"?o.e===i:true; }
 const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
+/* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
+const NOVITA=[
+ ["3.9","30 nov 2026",["Marcia: quando in giro non ci sono nemici svegli, i passi valgono il triplo. Se ne spunta uno, ci si ferma.","Questa pagina delle novità.","Tante battute nuove per tutti e quattro gli eroi.","A fine capitolo il menu aspetta che la battuta dell'eroe si possa leggere."]],
+ ["3.8","30 nov 2026",["Leve e forzieri sigillati, enigmi delle tre rune, portali gemelli.","Dettagli diversi sul pavimento di ogni luogo.","Ritratti nei fumetti, fascia con il ritratto quando un boss usa il suo potere, nemici che si muovono anche da fermi."]],
+ ["3.7","30 nov 2026",["Nove abilità nuove con i loro effetti, potenziamenti avanzati.","23 oggetti nuovi tra armi, armature e accessori.","Si può cambiare nome agli eroi (3.7.1: ora il nome resta salvato davvero)."]],
+ ["3.6","29 nov 2026",["Ogni boss ha un potere tutto suo.","Selene vi segue sulla mappa, ricordi degli eroi, scelte che cambiano il finale, finale giocato.","Musica dei boss, schermo grande sul computer.","3.6.1–3.6.7: caselle più leggibili, passaggi stretti liberi, barre di vita chiare, icone grandi, tasto «Installa come app»."]],
+ ["3.5","29 nov 2026",["Ringraziamento facoltativo dopo il finale."]],
+ ["3.4","28 nov 2026",["Guida al primo capitolo, avvisi quando tocca a te.","Boss ridisegnati in grande, pagelle del party, reazioni rapide in chat."]],
+ ["3.3","28 nov 2026",["Conferma prima di uscire se restano forzieri o missioni.","Al villaggio si parte quando tutti sono pronti. Minimappa ingrandibile."]],
+ ["3.2","28 nov 2026",["Chat del party, con i fumetti sopra gli eroi."]],
+ ["3.1","28 nov 2026",["Grafica nuova: animazioni, luce morbida, specializzazioni visibili sugli eroi."]],
+ ["3.0","28 nov 2026",["Combinazioni tra eroi, oggetti tattici, ripari, maledizioni, specializzazioni.","Bivi nella storia, cripte senza fine, sfida della settimana."]],
+ ["2.0–2.3","28 nov 2026",["Il gioco prende il nome Hollowbell e diventa un'app installabile.","Combattimento più profondo, incontri, missioni secondarie, nascondigli, villaggio."]],
+ ["1.0–1.3","27 nov 2026",["Stagione 1 completa: 30 capitoli. Ambienti nuovi, effetti e fumetti.","Si possono rialzare i compagni caduti."]],
+ ["0.6–0.9","26 nov 2026",["Le prime versioni: partite salvate online, eroi e nemici ridisegnati, dieci capitoli, luoghi all'aperto."]],
+];
+let tPremio=0;
+function premiConCalma(){ clearTimeout(tPremio); const t0=performance.now(); (function giro(){ if(!(Cliente.stato&&Cliente.stato.fase==="premio")||veloTipo==="premio") return; const f=Cliente.vista.fumetto, ora=performance.now(), resta=f?Math.min(f.fine-ora,f.t.length*55+1400-(ora-(f.da||(f.da=ora)))):0;
+  if((resta>100||ora-t0<800)&&ora-t0<5500) tPremio=setTimeout(giro,150); else mostraPremi(); })(); }
+function apriNovita(){ const p=apriVelo("novita"); p.appendChild(el("h3",null,"NOVITÀ · v"+VERSIONE)); p.appendChild(el("h2",null,"Cosa è cambiato, versione per versione"));
+  NOVITA.forEach((n,i)=>{ const b=el("div","novita"+(i?"":" prima")); b.appendChild(el("b",null,"Versione "+n[0])); b.appendChild(el("small",null," · "+n[1])); const u=el("ul"); n[2].forEach(r=>u.appendChild(el("li",null,r))); b.appendChild(u); p.appendChild(b); });
+  p.appendChild(bottone("Chiudi","",()=>tornaVelo())); p.scrollTop=0; }
+function novitaAllAvvio(){ const b=$("bNovita"); if(b) b.onclick=apriNovita; const vv=memoria("vd_ver"); if(vv!==VERSIONE){ memoria("vd_ver",VERSIONE); let vecchio=false; try{ vecchio=partySalvati().length>0; }catch(e){} if(vecchio) setTimeout(()=>{ if($("sTitolo").classList.contains("on")&&!$("velo").classList.contains("on")) apriNovita(); },500); } }
+(function(){ const A={
+  ucciso:{ guerriero:["E io che volevo solo chiedere indicazioni.","Colpito di piatto. Giuro. Quasi.","Questo lo racconto a mamma. Senza i dettagli.","Scusa. No, non è vero."],
+           nano:["È caduto dall'alto. Dal suo, non dal mio.","Segnatelo: Durgan uno, coso zero.","L'ho accorciato io, per una volta.","Bella lì. Chi paga da bere?"],
+           esploratrice:["Tre frecce avanzate. Record personale.","Era lento. O sono io che sono brava. Sono io.","Non applaudite tutti insieme.","Prossimo bersaglio. Uno che si muove, magari."],
+           stregone:["Combustione spontanea. Spontanea da parte mia.","Nota per la tesi: funziona anche sui vivi.","Chiedo scusa per l'odore di bruciato.","Il mio vecchio maestro diceva che non sarei servito a nulla."] },
+  mancato:{ guerriero:["La spada pesa. Provate voi.","Ho colpito l'aria. Era ostile.","Lo stavo solo spaventando."], nano:["Chi ha spostato il nemico?","L'ascia tirava a sinistra.","Fate finta di niente."],
+            esploratrice:["La corda è umida.","Quella freccia era difettosa. Come il piano.","Ho mirato dove sarebbe andato. Non c'è andato."], stregone:["La formula era giusta. Il nemico, sbagliato.","Errore di arrotondamento.","Ho colpito un fantasma. Uno che non c'era."] },
+  abilita:{ guerriero:["Tenetemi il mantello. Non ho un mantello? Tenetemelo lo stesso.","Questa l'ho imparata da mamma."], nano:["Largo ai piccoli!","Con questa ci pago un giro a tutti."],
+            esploratrice:["Fermi così. Perfetti.","Questa non la insegnano a scuola."], stregone:["Se esplodo, i miei libri vanno alla biblioteca.","Statisticamente, dovrebbe andare bene."] },
+  trappola:{ guerriero:["L'ho disinnescata. Con il piede.","Tranquilli: era l'ultima. Credo."], nano:["Ad altezza nano. Vigliacchi.","Chi l'ha messa lì ha un debito con me."],
+             esploratrice:["Io le trappole le vedo. Di solito.","Questa non conta."], stregone:["Curioso: il dolore arriva prima del rumore.","L'avevo vista. Volevo una conferma."] },
+  forziere:{ guerriero:["Se è un altro scudo, piango.","Mio! Cioè, nostro. Cioè, mio."], nano:["Lo sento dall'odore: metallo buono.","Contate pure. Io ho già contato."],
+             esploratrice:["Chi lascia un forziere in mezzo a un corridoio?","Lo apro io. Voi guardate le spalle. Le mie."], stregone:["Niente libri. Che barbarie.","Proprietà di qualcuno di defunto. Quindi nostra."] },
+  pozione:{ guerriero:["Sa di medicina della nonna.","Ne prendo due. Per sicurezza."], nano:["Analcolica. Che tristezza.","Passabile. Manca la schiuma."], esploratrice:["Il colore non mi convince.","Giù tutta, senza pensarci."], stregone:["L'ho preparata io? Allora speriamo.","Effetti collaterali: nessuno di noto."] },
+  boss:{ guerriero:["Qualcuno me lo incornicia?","Mamma, guarda! Ah, non c'è."], nano:["Più sono grossi, più oro lasciano.","Era alto il triplo di me. Appunto: era."], esploratrice:["La prossima volta uno piccolo, grazie.","Ho finito le frecce e la pazienza."], stregone:["Chiedo un minuto di silenzio. Per riposarmi.","Lo metto nelle memorie, capitolo dodici."] },
+  rialzato:{ guerriero:["Ho visto una luce. Era la lanterna.","Niente, un graffio. Su tutto il corpo."], nano:["Da sdraiato sono alto uguale.","Chi mi ha rialzato mi deve una birra. No, aspetta."],
+             esploratrice:["Fingevo. Tattica.","Nessuno ha visto niente, vero?"], stregone:["Esperienza istruttiva. Non la ripeterei.","Quanto sono stato via? Chi è il re adesso?"] },
+  mimo:{ guerriero:["Mai fidarsi dei mobili."], nano:["Mi ha morso il portafoglio!"], esploratrice:["Un forziere che mangia. Ci mancava."], stregone:["Affascinante dentatura. Toglietemelo!"] },
+  leva:{ guerriero:["Ho tirato una leva e non è crollato niente. Progresso.","Clac. Mi piace quel rumore."], nano:["Meccanismo nanico. Si sente dalla qualità.","Chi mette una leva lontano dalla porta? Un architetto."],
+         esploratrice:["Leva misteriosa in un posto buio. Cosa può andare storto?","Fatto. Adesso correte, per sicurezza."], stregone:["Leva di primo genere. Elementare.","Ho studiato trent'anni per tirare una leva."] },
+  rune:{ guerriero:["Ho pestato tre sassi e mi hanno pagato. Bel mestiere.","Enigma risolto. Con i piedi."], nano:["Tre mattonelle, un premio. I conti tornano.","Ai miei tempi gli enigmi erano più difficili. E più bassi."],
+         esploratrice:["Tutto qui? Quasi mi offendo.","Chi nasconde un premio sotto il pavimento non voleva tenerselo."], stregone:["Rune del terzo periodo. Scritte male, peraltro.","Ovviamente l'avevo capito subito. Ovviamente."] },
+  portale:{ guerriero:["Dov'è finita la mia colazione?","Sono intero? Contatemi le braccia."], nano:["Per un attimo sono stato alto. Poi è passato.","Mai più. Fino alla prossima volta."],
+            esploratrice:["Comodo. Lo voglio a casa.","Un passo qui, un passo là. Niente male."], stregone:["Trasferimento riuscito al novantotto per cento.","Mi manca un calzino. Non chiedetemi come."] },
+  marcia:{ guerriero:["Via libera! Chi arriva ultimo paga.","Di corsa! Io però ho l'armatura."], nano:["Gambe corte, passo svelto.","Corro. Ma sotto protesta."],
+           esploratrice:["Finalmente si cammina.","State al passo. O almeno provateci."], stregone:["Correre non è nel mio contratto.","Arrivo. Con calma accademica."] } };
+  for(const t in A){ FRASI[t]=FRASI[t]||{}; for(const c in A[t]) FRASI[t][c]=(FRASI[t][c]||[]).concat(A[t][c]); }
+  const Lg={cripta:["Chi arreda con le ossa ha dei problemi.","Sento freddo ai piedi. E non solo ai piedi."],villaggio:["Nessuno in casa. Nemmeno il gatto.","Qui affittano a poco, scommetto."],bosco:["Quell'albero mi sta guardando.","Siamo già passati di qui. O no."],grotta:["Gocciola. Speriamo sia acqua.","Chi ha spento il cielo?"],
+    miniera:["Sento odore di oro. O di guai. Spesso coincidono.","Bei puntelli. Lavoro serio."],palude:["Qualcosa mi ha toccato la caviglia.","Le zanzare qui portano l'armatura."],neve:["Non sento più il naso. Ce l'ho ancora?","Chi lancia una palla di neve lo trasformo."],
+    deserto:["Ho la sabbia in posti che non nomino.","Un'ombra! Ah no, sono io."],autunno:["Qualcuno dovrebbe rastrellare.","Foglie, foglie, nemico, foglie."],sommersa:["I pesci ci giudicano.","Chi ha lasciato aperto il rubinetto?"],
+    vulcano:["Buono per asciugare i calzini.","Non è caldo, è il pavimento che è arrabbiato."],biblioteca:["Shhh. Anche i mostri, shhh.","Questo l'ho già letto. Finisce male."],funghi:["Quello mi ha fatto l'occhiolino.","Niente assaggi. Guardo te, nano."],nuvole:["Bella vista. Brutta caduta.","Chi soffre di vertigini alzi la mano. Piano."],fortezza:["Bussiamo o sfondiamo?","Accogliente come una suocera."]};
+  for(const b in Lg) FRASI.luogo[b]=(FRASI.luogo[b]||[]).concat(Lg[b]);
+  FRASI.furia=FRASI.furia.concat(["Questa me la pagate. Con gli interessi!","Chi vi ha dato il permesso di farmi male?","Ora si fa sul serio. Prima scherzavo."]);
+  FRASI.extra=FRASI.extra.concat(["Il mio piano B è uguale al piano A, ma urlando.","Se sopravviviamo, offro io. Se no, offre il nano.","Ho contato i nemici. Poi ho smesso.","Tecnicamente non ci siamo persi: stiamo esplorando."]);
+})();
 /* ----- sorprese nascoste ----- */
 const GALLINA=[0,1].map(f=>tela32(32,32,P=>{ const o=f?1:0; P(11,14+o,12,9,"#ffd84a"); P(9,16+o,3,5,"#ffd84a"); P(7,14+o,3,4,"#f0b020"); P(11,14+o,8,3,"#fff4a0"); P(20,9+o*2,6,7,"#ffd84a"); P(21,7+o*2,3,2,"#ff3b4a"); P(23,6+o*2,2,2,"#ff3b4a"); P(26,12+o*2,3,2,"#ff8a3a"); P(23,11+o*2,2,2,"#1a0f33"); P(24,15+o*2,2,3,"#ff3b4a"); P(13,18+o,6,3,"#f0b020"); P(13,23,2,5,"#ff8a3a"); P(18,23,2,5,"#ff8a3a"); P(12,27,4,1,"#ff8a3a"); P(17,27,4,1,"#ff8a3a"); P(22,10+o*2,1,1,"#ffffff"); }));
 function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if(!q||v.gallinaVista||Math.max(Math.abs(u[0]-q.x),Math.abs(u[1]-q.y))>1) return; v.gallinaVista=1; agisci(x=>Motore.gallina(x)); suonoFx("gallina"); spruzzo(q.x,q.y,10,["#ffd84a","#fff4a0"],.8,1); dici({x:q.x,y:q.y},["Coccodè."],0); setTimeout(()=>battuta(ev,"gallina"),1700); }
@@ -1509,6 +1572,7 @@ let detto36={};
 function testo(x,y,t,c){ Cliente.vista.testi.push({x:x*T+8,y:y*T-2,t,c,vita:1}); }
 function animaEpica(ev,fatto){ const v=Cliente.vista;
   if(ev.t==="furia"){ Musica.capo=2; return false; }
+  if(ev.t==="tiro"&&ev.mar){ const pp=v.pos[ev.e]; setTimeout(()=>{ if(pp) testo(Math.round(pp.x),Math.round(pp.y)-1,"Via libera: passi ×3","#6aff8a"); },900); if(!detto36.marcia){ detto36.marcia=1; avviso("Marcia: finché non ci sono nemici svegli, i passi valgono il triplo."); } else if((ev.q||0)%6===0) setTimeout(()=>battuta(ev,"marcia"),1100); return false; }
   if(ev.t==="liv"){ if(ev.n===20) setTimeout(()=>ninna(.05),2600); if(ev.mec&&MEC38[ev.mec]) setTimeout(()=>avviso(MEC38[ev.mec]),4200); return false; }
   if(ev.t==="potere"){ const col=AURE[ev.mt]||"255,255,255", c="rgb("+col+")"; v.fuoco={x:ev.x,y:ev.y}; v.segui=-1; camLibera=false; v.stendardo={mt:ev.mt,t0:performance.now()}; suonoFx("esplosione"); bagliore(c,360,.4); trema(4,500); testo(ev.x,ev.y-2,POTERI[ev.mt]||"POTERE",c);
     for(let k=0;k<2;k++) setTimeout(()=>fx({k:"anello",x:ev.x,y:ev.y,r0:3,r1:40+k*14,d:650,c,w:3}),k*150);
@@ -1644,10 +1708,10 @@ function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
       else if(r.k==="png"){ togli("png"); suono("scopri"); testo(x,y-1,"Un incontro!","#ffd84a"); }
       else if(r.k==="ric"){ togli("ric"); momento(r.e); } else if(r.k==="ricno"){ testo(x,y-1,"Questo ricordo aspetta "+CLASSI[r.e].nome.split(" ")[0],"#ffffff"); }
       else if(r.k==="segr"){ togli("segr"); suono("vittoria"); testo(x,y-1,"Nascondiglio: +"+r.q+" monete, +2 materiali","#ffd84a"); spruzzo(x,y,16,["#ffd84a","#fff4a0","#5ef8e4"],1.2,1.2,1); }
-      else if(r.k==="leva"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="leva"); if(o) o.on=1; const z=v.cose.find(o=>o.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; setTimeout(()=>spruzzo(z.x,z.y,14,["#ffd84a","#ffffff","#c8a0ff"],1,1.1,1),250); } suono("parata"); trema(2,180); testo(x,y-1,"Clac! Un sigillo si spezza","#ffd84a"); }
+      else if(r.k==="leva"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="leva"); if(o) o.on=1; const z=v.cose.find(o=>o.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; setTimeout(()=>spruzzo(z.x,z.y,14,["#ffd84a","#ffffff","#c8a0ff"],1,1.1,1),250); } suono("parata"); trema(2,180); testo(x,y-1,"Clac! Un sigillo si spezza","#ffd84a"); setTimeout(()=>battuta(ev,"leva"),900); }
       else if(r.k==="signo"){ suono("parata"); testo(x,y-1,"Sigillato: cercate la leva","#e0b0ff"); }
       else if(r.k==="runa"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="runa"); if(o) o.on=1; suono("gemma"); spruzzo(x,y,8,["#5ef8e4","#ffffff"],.7,1); testo(x,y-1,"Runa "+r.a+" di "+r.di,"#5ef8e4"); }
-      else if(r.k==="rune"){ v.cose.forEach(o=>{ if(o.k==="runa") o.on=1; }); suono("vittoria"); bagliore("#5ef8e4",420,.35); spruzzo(x,y,18,["#5ef8e4","#ffd84a","#ffffff"],1.2,1.2,1); testo(x,y-1,"Enigma risolto! +"+r.q+" monete, +1 pozione","#ffd84a"); }
+      else if(r.k==="rune"){ v.cose.forEach(o=>{ if(o.k==="runa") o.on=1; }); suono("vittoria"); bagliore("#5ef8e4",420,.35); spruzzo(x,y,18,["#5ef8e4","#ffd84a","#ffffff"],1.2,1.2,1); testo(x,y-1,"Enigma risolto! +"+r.q+" monete, +1 pozione","#ffd84a"); setTimeout(()=>battuta(ev,"rune"),900); }
       else if(r.k==="portno"){ suono("parata"); testo(x,y-1,"L'altro portale è occupato","#e0b0ff"); }
       else if(r.k==="scop"){ const o=v.cose.find(o=>o.x===r.x&&o.y===r.y&&o.k==="segr"); if(o) o.s=1; suono("scopri"); testo(r.x,r.y-1,"Qui c'è qualcosa…","#5ef8e4"); spruzzo(r.x,r.y,8,["#5ef8e4","#ffffff"],.7,1); }
       else if(r.k==="mimo"){ togli("forz"); if(r.m&&!v.mostri.some(z=>z.id===r.m.id)) v.mostri.push(r.m); suonoFx("possente"); trema(4,300); testo(x,y-1,"IL FORZIERE MORDE!","#ff5a6a"); battuta(ev,"mimo"); }
@@ -1659,7 +1723,8 @@ function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
     const chiudi=()=>{ const u=via[via.length-1]; if(via.length===1) for(const r of ev.racc||[]) raccolta(r,u[0],u[1]);
       if(ev.tr){ suono("trappola"); testo(u[0],u[1],"-2","#ff5a6a"); v.lampo={x:u[0],y:u[1],t0:ora()}; battuta(ev,"trappola"); trema(3,200); }
       else if((ev.racc||[]).some(r=>r.k==="ogg"||r.k==="oro")&&ev.q%2===0) battuta(ev,"forziere");
-      if(ev.tele){ const a=ev.tele; spruzzo(u[0],u[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); v.pos[ev.e]={x:a[0],y:a[1]}; rivelaDa(MAPPA,v.visto,a[0],a[1]); miniPronta=0; suono("scopri"); bagliore("#c070ff",280,.3); spruzzo(a[0],a[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); testo(a[0],a[1]-1,"Portale!","#e0b0ff"); }
+      if(ev.alt){ testo(u[0],u[1]-1,"Nemici! Marcia interrotta","#ff9a6a"); }
+      if(ev.tele){ setTimeout(()=>battuta(ev,"portale"),700); const a=ev.tele; spruzzo(u[0],u[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); v.pos[ev.e]={x:a[0],y:a[1]}; rivelaDa(MAPPA,v.visto,a[0],a[1]); miniPronta=0; suono("scopri"); bagliore("#c070ff",280,.3); spruzzo(a[0],a[1],14,["#c070ff","#e8c8ff","#ffffff"],1,1,1); testo(a[0],a[1]-1,"Portale!","#e0b0ff"); }
       vicinoGallina(ev,u);
       if(ev.dis){ suono("parata"); testo(u[0],u[1],"Disinnescata","#ffd84a"); }
       v.pv[ev.e]=ev.pv; if(ev.ko) suono("ko"); if(ev.sv){ suono("ringhio"); Musica.lotta=true; }
@@ -3078,7 +3143,7 @@ function disegnaLogo(){ const c=$("logo"), g=c.getContext("2d"), t=performance.n
 function partySalvati(){ try{ return JSON.parse(memoria("vd5_party")||"[]"); }catch(e){ return []; } }
 function ricordaParty(n,p){ const l=partySalvati().filter(q=>!(uguale(q.n,n)&&q.p===p)); l.unshift({n,p}); memoria("vd5_party",JSON.stringify(l.slice(0,6))); }
 function preparaTitolo(){
-  $("ver").textContent=VERSIONE; disegnaLogo();
+  $("ver").textContent=VERSIONE; disegnaLogo(); try{ novitaAllAvvio(); }catch(e){}
   const m=$("modo"); m.className=DB_URL?"online":"locale"; m.textContent=DB_URL?"Partite salvate online: gioca da qualsiasi dispositivo":"MODALITÀ PROVA: le partite restano solo su questo dispositivo";
   const lista=partySalvati(), box=$("salvati"); box.textContent=""; $("boxSalvati").style.display=lista.length?"block":"none";
   lista.forEach(q=>{ const r=el("div","salvato"); r.appendChild(bottone(q.n,"blu",()=>{ $("party").value=q.n; $("pass").value=q.p; entra(false); }));
