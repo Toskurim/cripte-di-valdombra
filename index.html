@@ -219,11 +219,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.7
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.7.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.7";
+const VERSIONE = "3.7.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1521,8 +1521,9 @@ function titoliDiCoda(poi){ const st=Cliente.stato, d=el("div"); d.id="coda"; co
 /* ---------- v3.7: effetti delle abilità nuove, nomi degli eroi ---------- */
 const NOMI_BASE=CLASSI.map(c=>c.nome);
 function applicaNomi(s){ CLASSI.forEach((c,i)=>{ c.nome=(s&&s.nomi&&s.nomi[i])||NOMI_BASE[i]; }); }
-function chiediNome(i){ chiedi("COME SI CHIAMA?",["Scegli il nome di questo eroe, fino a 12 lettere. Lascia vuoto per tornare a «"+NOMI_BASE[i]+"». Nei racconti e nelle pergamene resta il nome originale."],"Salva","Annulla",()=>{ const v=(document.getElementById("nomeNuovo")||{}).value||""; agisci(x=>Motore.rinomina(x,i,v,MIO)); });
-  const d=document.getElementById("chiedi"), c=d&&d.querySelector(".chiediC"); if(!c) return; const inp=document.createElement("input"); inp.id="nomeNuovo"; inp.maxLength=12; inp.value=CLASSI[i].nome; inp.autocomplete="off"; c.insertBefore(inp,c.querySelector(".btn")); inp.addEventListener("keydown",e=>e.stopPropagation()); inp.addEventListener("keyup",e=>e.stopPropagation()); setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },50); }
+let campoNome=null;
+function chiediNome(i){ chiedi("COME SI CHIAMA?",["Scegli il nome di questo eroe, fino a 12 lettere. Lascia vuoto per tornare a «"+NOMI_BASE[i]+"». Nei racconti e nelle pergamene resta il nome originale."],"Salva","Annulla",async()=>{ const v=campoNome?campoNome.value:""; const ok=await agisci(x=>Motore.rinomina(x,i,v,MIO)); if(ok){ avviso("Nome salvato: "+(v.trim()||NOMI_BASE[i])); } else if(v.trim()!==CLASSI[i].nome) avviso("Non sono riuscito a salvare il nome: riprova"); });
+  const d=document.getElementById("chiedi"), c=d&&d.querySelector(".chiediC"); if(!c) return; const inp=document.createElement("input"); campoNome=inp; inp.id="nomeNuovo"; inp.maxLength=12; inp.value=CLASSI[i].nome; inp.autocomplete="off"; c.insertBefore(inp,c.querySelector(".btn")); inp.addEventListener("keydown",e=>e.stopPropagation()); inp.addEventListener("keyup",e=>e.stopPropagation()); setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },50); }
 function fxNuove(K,ev,h,mx,my){ const dopo=(ms,fn)=>setTimeout(fn,ms), cat=(ev.cat&&ev.cat.length)?ev.cat:[[mx,my]];
   if(K==="esecuzione"){ suonoFx("carica"); fx({k:"colonna",x:h.x,y:h.y,d:900,c:"#ff3b4a"}); fx({k:"anello",x:mx,y:my,r0:34,r1:3,d:1300,c:"#ff3b4a",w:2}); dopo(700,()=>fx({k:"anello",x:mx,y:my,r0:24,r1:3,d:700,c:"#ffffff",w:2}));
     dopo(IMPATTO,()=>{ suonoFx("possente"); for(const a of [-2.4,-1.2,.2,1.2]) fx({k:"fendente",x:mx,y:my,d:460,c:a<0?"#ff3b4a":"#fff4d6",a}); fx({k:"raggi",x:mx,y:my,d:500,c:"#ff3b4a",n:10,l:30}); spruzzo(mx,my,40,["#ff3b4a","#ffffff","#ffd84a"],2.2,.6); bagliore("#ff3b4a",260,.5); trema(8,420); }); return true; }
