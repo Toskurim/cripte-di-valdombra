@@ -1,6 +1,6 @@
 // Hollowbell – arbitro (Cloudflare Worker). Passo 1: avvisi "tocca a te" a gioco chiuso.
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "1.0";
+const VERSIONE = "1.0.1";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
