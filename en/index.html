@@ -147,7 +147,8 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 @media (prefers-reduced-motion:reduce){ .codaR{animation:none;position:static;padding:30px 18px 80px} #coda{overflow:auto} #finale.lampo{animation:none} }
 .icoB{width:16px;height:16px;image-rendering:pixelated;display:block}
 #bChat canvas{display:block}
-#bCentra,#bDiario,#bSuono,#bEsci2,#bChat{padding:7px 8px;margin:3px}
+#bCentra,#bDiario,#bSuono,#bEsci2,#bChat,#bModi{padding:7px 8px;margin:3px}
+@media (max-width:400px){ #bCentra,#bDiario,#bSuono,#bEsci2,#bChat,#bModi{padding:6px 6px;margin:2px} }
 .novita{text-align:left;margin:8px 0;padding:8px 10px;background:rgba(74,37,0,.08);border-left:4px solid #b08a4a;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.35;color:#3a2412}
 .novita.prima{border-left-color:#d0345a;background:rgba(208,52,90,.10)}
 .novita b{font-size:16px}.novita small{opacity:.7}.novita ul{margin:4px 0 0;padding-left:18px}.novita li{margin:3px 0}
@@ -199,6 +200,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <span style="color:var(--acqua)" id="conta"></span>
     <button class="btn piccolo" id="bCentra">◎</button>
     <button class="btn piccolo blu" id="bChat" title="Party chat"><span id="chatN"></span></button>
+    <button class="btn piccolo" id="bModi">⚔</button>
     <button class="btn piccolo blu" id="bDiario">≡</button>
     <button class="btn piccolo blu" id="bSuono">♪</button>
     <button class="btn piccolo rosa" id="bEsci2">✕</button>
@@ -227,7 +229,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13";
+const VERSIONE = "3.13.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1535,6 +1537,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13.1","1 Dec 2026",["Arena and weekly challenge can now be opened during a game too: the sword button at the top, next to the journal. Before, they were only in the party room, which those already on the road no longer see."]],
  ["3.13","1 Dec 2026",["Arena: party versus party. Two teams of four heroes, identical for everyone, on a large map in full view, with team turns. Find an opponent at random or with a code to give your friends. Dice and results are decided by the referee."]],
  ["3.12.1","1 Dec 2026",["Alerts with the game closed: they now also reach players who use different names in different parties."]],
  ["3.12","1 Dec 2026",["Certified weekly challenge: it is played separately, without touching the party's game, and dice and score are decided by the referee. The leaderboard starts from scratch."]],
@@ -2028,6 +2031,7 @@ function iconaB(k,c1){ const c=tavola(8,8), g=c.getContext("2d"), P=(x,y,w,h)=>{
   else if(k==="musica"){ P(3,0,1,6); P(4,0,4,2); P(7,2,1,3); P(1,5,3,3); P(5,4,2,2); }
   else if(k==="suoni"){ P(0,3,2,2); P(2,2,1,4); P(3,1,1,6); P(5,3,1,2); P(7,1,1,1); P(7,6,1,1); P(6,2,1,1); P(6,5,1,1); }
   else if(k==="muto"){ P(0,3,2,2); P(2,2,1,4); P(3,1,1,6); P(5,2,1,1); P(7,2,1,1); P(6,3,1,2); P(5,5,1,1); P(7,5,1,1); }
+  else if(k==="spada"){ for(let i=0;i<5;i++){ P(7-i,i,1,1); if(i<4) P(6-i,i,1,1); } P(1,3,1,1); P(2,4,1,1); P(3,5,1,1); P(4,6,1,1); P(1,6,1,1); P(0,7,1,1); }
   else if(k==="esci"){ for(let i=0;i<8;i++){ P(i,i,1,1); P(7-i,i,1,1); } for(let i=0;i<7;i++){ P(i+1,i,1,1); P(6-i,i,1,1); } }
   c.className="icoB"; return c; }
 function mettiIcona(id,k,col){ const b=$(id); if(!b) return; b.textContent=""; b.appendChild(iconaB(k,col)); }
@@ -3245,10 +3249,10 @@ function birra(p,breve){ const b=el("div","birra"); if(!breve){ b.appendChild(el
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
   if(st.arena){ const vinta=st.arena.vince===st.arena.io, altri=(st.arena.nomi||[])[1-st.arena.io]||"the other team"; p.appendChild(el("h3",null,"ARENA")); p.appendChild(el("h2",null,vinta?"Victory!":"Defeat"));
     p.appendChild(el("p",null,vinta?(st.arena.resa?"Team «"+altri+"» left the match: the victory is yours.":"You knocked down the whole team «"+altri+"». Well played."):(st.arena.resa?"You left the match.":"Team «"+altri+"» beat you. A rematch is one tap away.")));
-    p.appendChild(bottone("Back to the party room","",()=>Gara.esci())); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
+    p.appendChild(bottone("Back to the party","",()=>Gara.esci())); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
   if(st.sfida){ const S=st.sfida, k="vd_sfida_"+S.w; p.appendChild(el("h3",null,"WEEKLY CHALLENGE")); p.appendChild(el("h2",null,S.p+" points")); p.appendChild(el("p",null,"Rounds: "+(S.giri||0)+" · Defeats: "+(S.r||0)+" · «"+LIV(st).titolo+"»"));
     const c=el("div"); p.appendChild(el("h3",null,"LEADERBOARD")); p.appendChild(c);
-    if(Archivio.gara){ classifica(S.w,c); p.appendChild(bottone("Play the challenge again","blu",()=>Gara.entra(S.w,true))); p.appendChild(bottone("Back to the party room","",()=>Gara.esci())); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
+    if(Archivio.gara){ classifica(S.w,c); p.appendChild(bottone("Play the challenge again","blu",()=>Gara.entra(S.w,true))); p.appendChild(bottone("Back to the party","",()=>Gara.esci())); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
     (async()=>{ if(DB_URL&&S.p>(+memoria(k)||0)){ memoria(k,String(S.p)); let id=memoria("vd_disp"); if(!id){ id="d"+Math.random().toString(36).slice(2,12); memoria("vd_disp",id); } try{ await fetch(DB_URL+"/stat/sfida/"+S.w+"/"+id+".json",{method:"PUT",body:JSON.stringify({n:String(MIO).slice(0,14),p:S.p,t:Date.now()})}); }catch(e){} } classifica(S.w,c); })();
     p.appendChild(bottone("Back to the party room","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
   p.appendChild(el("h3",null,"END OF SEASON 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene has said her name"));
@@ -3371,12 +3375,16 @@ $("bTat").onclick=()=>{ suono("tasto"); if(modoOgg){ modoOgg=null; aggiornaTurno
 $("bPoz").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.bevi(s):false); };
 $("bCentra").onclick=()=>{ const st=Cliente.stato; if(st) centraSu(st.turno,false); };
 avviaChat(); $("bChatS").onclick=()=>{ suono("tasto"); Chat.mostra(!Chat.aperta); };
+$("bModi").onclick=()=>{ suono("tasto"); if(Archivio.gara){ avviso("Finish this match first."); return; } const p=apriVelo("modi"); p.appendChild(el("h3",null,"OTHER MATCHES")); p.appendChild(el("h2",null,"Arena and challenge"));
+  p.appendChild(el("p",null,"The party's game stays saved and waits for you: when you are done you come back here."));
+  p.appendChild(bottone("Arena: party versus party","blu",()=>{ if(!ARBITRO){ avviso("The arena is not available in trial mode."); return; } apriArena(); }));
+  p.appendChild(bottone("Weekly challenge","blu",()=>apriSfida())); p.appendChild(bottone("Cancel","rosa",tornaVelo)); };
 $("bDiario").onclick=()=>{ if(Cliente.stato) mostraRiepilogo(Cliente.stato.log,"Party journal"); };
 $("bEsci1").onclick=$("bEsci2").onclick=()=>{ const p=apriVelo("esci"); p.appendChild(el("h2",null,"Leave the game?"));
   p.appendChild(el("p",null,"The game stays saved and waits. You can come back whenever you like from the title screen, with the party name and password."));
   p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); p.appendChild(bottone("Stay","",tornaVelo)); };
 $("bSuono").onclick=cambiaSuono;
-$("bSuono").style.opacity=muto?.6:1; iconaSuono(); mettiIcona("bCentra","centra","#4a2500"); mettiIcona("bDiario","diario","#fff4d6"); mettiIcona("bEsci2","esci","#5a0a2a"); $("bCentra").title="Back to your hero"; $("bDiario").title="Journal"; $("bEsci2").title="Leave the game";
+$("bSuono").style.opacity=muto?.6:1; iconaSuono(); mettiIcona("bCentra","centra","#4a2500"); mettiIcona("bDiario","diario","#fff4d6"); mettiIcona("bModi","spada","#4a2500"); $("bModi").title="Arena and challenge"; mettiIcona("bEsci2","esci","#5a0a2a"); $("bCentra").title="Back to your hero"; $("bDiario").title="Journal"; $("bEsci2").title="Leave the game";
 $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=location.protocol==="file:"?"":" "+location.origin+location.pathname+"?party="+encodeURIComponent(q.n);
   const testo="Come and play Hollowbell! Party: "+q.n+" — Password: "+q.p+link;
   (navigator.clipboard?navigator.clipboard.writeText(testo):Promise.reject()).then(()=>avviso("Invite copied: paste it in the group chat"),()=>avviso("Party: "+q.n+" · Password: "+q.p)); };

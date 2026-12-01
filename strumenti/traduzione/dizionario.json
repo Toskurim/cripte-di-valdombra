@@ -1683,5 +1683,16 @@
 "ARENA": "=",
 "CODICE": "CODE",
 "L'ALTRA SQUADRA È FERMA": "THE OTHER TEAM IS IDLE",
-"3.13": "="
+"3.13": "=",
+"3.13.1": "=",
+"Arena e sfida": "Arena and challenge",
+"ALTRE PARTITE": "OTHER MATCHES",
+"Prima finisci questa partita.": "Finish this match first.",
+"La partita del party resta salvata e ti aspetta: quando hai finito torni qui.": "The party's game stays saved and waits for you: when you are done you come back here.",
+"Arena: party contro party": "Arena: party versus party",
+"Sfida della settimana": "Weekly challenge",
+"Torna al party": "Back to the party",
+"spada": "=",
+"modi": "=",
+"Arena e sfida della settimana si aprono anche a partita in corso: tasto con la spada in alto, accanto al diario. Prima si trovavano solo nella sala del party, che chi è già in viaggio non vede più.": "Arena and weekly challenge can now be opened during a game too: the sword button at the top, next to the journal. Before, they were only in the party room, which those already on the road no longer see."
 }
