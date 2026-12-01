@@ -89,8 +89,9 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 .scelta.sel{background:#ffe97a;border-color:#d0481a;box-shadow:0 0 0 2px #d0481a}
 .rigaUp{display:flex;align-items:center;gap:6px;font-size:8px;margin:3px 0;color:#6a4520}
 .rigaUp canvas{width:24px;height:24px;flex:none}
-#avviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0e0a26;border:2px solid var(--acqua);color:var(--acqua);
-  padding:10px 14px;font-size:10px;line-height:1.6;z-index:40;display:none;max-width:92vw;text-align:center}
+#avviso{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:18px;background:#0e0a26;border:2px solid var(--acqua);color:var(--acqua);
+  padding:10px 14px;font-size:10px;line-height:1.6;z-index:40;display:none;max-width:min(94vw,520px);text-align:center;pointer-events:none;box-sizing:border-box}
+@media (max-width:400px){ #avviso{font-size:8px;padding:8px 10px;bottom:10px} }
 .pergamena{position:relative;border-image:none;outline:2px solid #c89a4a;outline-offset:-8px}
 .pergamena::before,.pergamena::after{content:"";position:absolute;width:10px;height:10px;background:#a0320f;box-shadow:0 0 0 2px #ffd84a inset,0 0 0 2px #4a2500;top:3px;pointer-events:none}
 .pergamena::before{left:3px}.pergamena::after{right:3px}
@@ -230,7 +231,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.3";
+const VERSIONE = "3.13.4";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1538,6 +1539,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13.4","1 Dec 2026",["Easier to read on phones: the notices at the bottom are now wide and short instead of narrow and tall (they could cover «Roll the dice»), and long texts on the map wrap instead of running off the edges.","On very narrow screens the four village shops are laid out on two rows: before, «Tavern» was cut off.","Tap the chapter title at the top to read it in full."]],
  ["3.13.3","1 Dec 2026",["The arena button on the title screen is now as wide as the others instead of sitting off to the left."]],
  ["3.13.2","1 Dec 2026",["The «Arena: party versus party» button is now on the title screen too: it joins your latest party and opens the arena right away."]],
  ["3.13.1","1 Dec 2026",["Arena and weekly challenge can now be opened during a game too: the sword button at the top, next to the journal. Before, they were only in the party room, which those already on the road no longer see."]],
@@ -2902,7 +2904,13 @@ function ciclo(ora){
   if(v.festa) disegnaFesta(g,v,ora);
   disegnaFumetto(g,v,ora,ox,oy,S); disegnaStendardo(g,v,ora);
   if(v.testi.length){ g.font="26px 'Press Start 2P',ui-monospace,monospace"; g.textAlign="center";
-    for(const q of v.testi){ q.vita-=.008; const mw=Math.min(330,g.measureText(q.t).width/2+8), sx=Math.max(mw,Math.min(tela.width-mw,(q.x-ox)*S)), sy=(q.y-oy)*S-(1-q.vita)*70; g.globalAlpha=Math.min(1,q.vita*4); g.fillStyle="#1a0f33"; g.fillText(q.t,sx+3,sy+3); g.fillText(q.t,sx-2,sy+3); g.fillStyle=q.c; g.fillText(q.t,sx,sy); }
+    const FT="px 'Press Start 2P',ui-monospace,monospace", LM=tela.width-24;
+    for(const q of v.testi){ q.vita-=.008; let px=26, righe=[q.t]; g.font=px+FT;
+      // le scritte lunghe non devono uscire dal riquadro: prima vanno a capo, poi si rimpiccioliscono
+      if(g.measureText(q.t).width>LM){ const p=q.t.split(" "); let meglio=null; for(let i=1;i<p.length;i++){ const a=p.slice(0,i).join(" "), b=p.slice(i).join(" "), w=Math.max(g.measureText(a).width,g.measureText(b).width); if(!meglio||w<meglio[0]) meglio=[w,a,b]; } if(meglio) righe=[meglio[1],meglio[2]]; }
+      let lw=Math.max(...righe.map(r=>g.measureText(r).width)); while(px>12&&lw>LM){ px-=2; g.font=px+FT; lw=Math.max(...righe.map(r=>g.measureText(r).width)); }
+      const mw=lw/2+10, sx=Math.max(mw,Math.min(tela.width-mw,(q.x-ox)*S)), sy=Math.max(px+8+(righe.length-1)*(px+8),(q.y-oy)*S-(1-q.vita)*70); g.globalAlpha=Math.min(1,q.vita*4);
+      righe.forEach((r,k)=>{ const y=sy-(righe.length-1-k)*(px+8); g.fillStyle="#1a0f33"; g.fillText(r,sx+3,y+3); g.fillText(r,sx-2,y+3); g.fillStyle=q.c; g.fillText(r,sx,y); }); }
     g.globalAlpha=1; v.testi=v.testi.filter(q=>q.vita>0); }
 }
 requestAnimationFrame(ciclo);
@@ -3175,7 +3183,7 @@ function mostraPremi(){
   const st=Cliente.stato, p=apriVelo("premio"), Z=st.zaino, mat=Z.mat||0; if(mostraPremi.suonato!==st.livello+":"+st.seme){ suono("vittoria"); mostraPremi.suonato=st.livello+":"+st.seme; tabVill="piazza"; }
   p.appendChild(el("h3",null,"CHAPTER "+(st.livello+1)+" COMPLETE")); p.appendChild(el("h2",null,"The village"));
   { const r=el("div","rigaUp borsa"); for(const [k,n,tt] of [["oro",Z.oro,"coins"],["mat",mat,"materials"],["poz",Z.pozioni,"potions"],["piu",Z.piume||0,"feathers"]]){ const b=el("span","gettone"); b.appendChild(icona(k)); b.appendChild(el("b",null,String(n))); b.appendChild(el("i",null," "+tt)); r.appendChild(b); } p.appendChild(r); }
-  const tabs=el("div","scelte"); tabs.style.gridTemplateColumns="repeat(4,1fr)"; for(const [k,n] of [["piazza","Square"],["fabbro","Blacksmith"],["alchimista","Alchemist"],["taverna","Tavern"]]){ const d=el("div","scelta"+(tabVill===k?" sel":""),n); d.style.cssText="text-align:center;padding:10px 2px;font-size:8px"; d.onclick=()=>{ suono("tasto"); tabVill=k; const y=p.scrollTop; mostraPremi(); }; tabs.appendChild(d); } p.appendChild(tabs);
+  const tabs=el("div","scelte"); tabs.style.gridTemplateColumns=innerWidth<350?"repeat(2,minmax(0,1fr))":"repeat(4,minmax(0,1fr))"; for(const [k,n] of [["piazza","Square"],["fabbro","Blacksmith"],["alchimista","Alchemist"],["taverna","Tavern"]]){ const d=el("div","scelta"+(tabVill===k?" sel":""),n); d.style.cssText="text-align:center;padding:10px 2px;font-size:8px"; d.onclick=()=>{ suono("tasto"); tabVill=k; const y=p.scrollTop; mostraPremi(); }; tabs.appendChild(d); } p.appendChild(tabs);
   const compra=(txt,costo,fn,nota,extra)=>{ const b=bottone(txt,"blu",()=>agisci(fn)); b.disabled=Z.oro<costo||!!extra; p.appendChild(b); if(nota) p.appendChild(el("div","rigaUp",nota)); };
   if(tabVill==="piazza"){
     if(st.q) p.appendChild(el("div","rigaUp","Side mission («"+testoMissione2(st.q)+"»): "+(st.q.ok?"accomplished! +15 coins and +2 materials":"failed")));
@@ -3395,7 +3403,7 @@ $("bEsci1").onclick=$("bEsci2").onclick=()=>{ const p=apriVelo("esci"); p.append
   p.appendChild(el("p",null,"The game stays saved and waits. You can come back whenever you like from the title screen, with the party name and password."));
   p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); p.appendChild(bottone("Stay","",tornaVelo)); };
 $("bSuono").onclick=cambiaSuono;
-$("bSuono").style.opacity=muto?.6:1; iconaSuono(); mettiIcona("bCentra","centra","#4a2500"); mettiIcona("bDiario","diario","#fff4d6"); mettiIcona("bModi","spada","#4a2500"); $("bModi").title="Arena and challenge"; mettiIcona("bEsci2","esci","#5a0a2a"); $("bCentra").title="Back to your hero"; $("bDiario").title="Journal"; $("bEsci2").title="Leave the game";
+$("bSuono").style.opacity=muto?.6:1; iconaSuono(); mettiIcona("bCentra","centra","#4a2500"); mettiIcona("bDiario","diario","#fff4d6"); mettiIcona("bModi","spada","#4a2500"); $("bModi").title="Arena and challenge"; mettiIcona("bEsci2","esci","#5a0a2a"); $("bCentra").title="Back to your hero"; $("capitolo").onclick=()=>{ const t=$("capitolo").textContent; if(t) avviso(t); }; $("bDiario").title="Journal"; $("bEsci2").title="Leave the game";
 $("bLink").onclick=()=>{ const q=Cliente.party; if(!q) return; const link=location.protocol==="file:"?"":" "+location.origin+location.pathname+"?party="+encodeURIComponent(q.n);
   const testo="Come and play Hollowbell! Party: "+q.n+" — Password: "+q.p+link;
   (navigator.clipboard?navigator.clipboard.writeText(testo):Promise.reject()).then(()=>avviso("Invite copied: paste it in the group chat"),()=>avviso("Party: "+q.n+" · Password: "+q.p)); };

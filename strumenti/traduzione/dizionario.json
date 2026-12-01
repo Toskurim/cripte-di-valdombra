@@ -1699,5 +1699,11 @@
 "L'arena si gioca party contro party: scrivi nome, party e password ed entra (oppure crea un party). Poi l'arena si apre da sola.": "The arena is party versus party: type your name, party and password and join (or create a party). Then the arena opens by itself.",
 "Il tasto «Arena: party contro party» c'è anche nella schermata del titolo: entra nel tuo ultimo party e apre subito l'arena.": "The «Arena: party versus party» button is now on the title screen too: it joins your latest party and opens the arena right away.",
 "3.13.3": "=",
-"Il tasto dell'arena nella schermata del titolo ora è largo come gli altri e non più spostato a sinistra.": "The arena button on the title screen is now as wide as the others instead of sitting off to the left."
+"Il tasto dell'arena nella schermata del titolo ora è largo come gli altri e non più spostato a sinistra.": "The arena button on the title screen is now as wide as the others instead of sitting off to the left.",
+"3.13.4": "=",
+"Scritte più leggibili sui telefoni: gli avvisi in basso ora sono larghi e bassi invece che stretti e alti (prima potevano coprire «Tira i dadi»), e le scritte lunghe sulla mappa vanno a capo invece di uscire dai bordi.": "Easier to read on phones: the notices at the bottom are now wide and short instead of narrow and tall (they could cover «Roll the dice»), and long texts on the map wrap instead of running off the edges.",
+"Su schermi molto stretti le quattro botteghe del villaggio si dispongono su due righe: prima «Taverna» restava tagliata.": "On very narrow screens the four village shops are laid out on two rows: before, «Tavern» was cut off.",
+"Toccando il titolo del capitolo in alto lo si legge per intero.": "Tap the chapter title at the top to read it in full.",
+"repeat(2,minmax(0,1fr))": "=",
+"repeat(4,minmax(0,1fr))": "="
 }
