@@ -2,11 +2,11 @@
 const document={getElementById(){ return null; },querySelectorAll(){ return []; },createElement(){ return {getContext(){ return null; },style:{}}; }}, window={scrollTo(){}}, localStorage={getItem(){ return null; },setItem(){},removeItem(){}};
 const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:()=>Date.now()};
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.13
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.12.1";
+const VERSIONE = "3.13";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -264,7 +264,7 @@ function abSbloccata(s,k){ return k>=0&&k<SBLOCCO.length&&s.livello>=SBLOCCO[k];
 function abil(i,h){ const l=ABILS[CLASSI[i].id]; return l[Math.min(h.abSel||0,l.length-1)]; }
 const ST={nom:{n:"Senza nome",c:"#ff5a8a"},vel:{n:"Avvelenato",c:"#6aff8a"},fuo:{n:"In fiamme",c:"#ff8a3a"},gel:{n:"Rallentato",c:"#9fe0ff"},sto:{n:"Stordito",c:"#ffd84a"}};
 function restanti(st){ const L=LIV(st); return st.mostri.filter(m=>m.t===L.preda).length; }
-function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
+function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIV(st); if(ob==="arena") return "Missione: mandate a terra tutta la squadra avversaria.";
   return ob==="frammenti"?"◆"+(st.totale-st.frammenti.length)+"/"+st.totale:ob==="chiave"?(st.zaino.chiave?"Chiave ✓":"Chiave ✗"):ob==="fuga"?"Al portale":ob==="caccia"?MOSTRI[L.preda].nome.split(" ")[0]+" ×"+restanti(st):MOSTRI[L.capo].nome.split(" ")[0]; }
 function missione(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
   return "Missione: "+(ob==="frammenti"?"esplorate e raccogliete i "+st.totale+" frammenti del Sigillo.":ob==="chiave"?"trovate la chiave nascosta in un forziere e portatela al portale.":ob==="fuga"?"attraversate tutto il luogo e raggiungete il portale: basta che ci arrivi un eroe.":ob==="caccia"?"trovate e sconfiggete tutti i nemici di tipo «"+MOSTRI[L.preda].nome+"».":"trovate e sconfiggete "+MOSTRI[L.capo].art+(MOSTRI[L.capo].art.endsWith("'")?"":" ")+MOSTRI[L.capo].nome+".")+" "+(st.q?" Missione secondaria: "+testoMissione2(st.q)+" (premio: 15 monete e 2 materiali).":"")+" Aprite i forzieri, parlate con chi incontrate, cercate i nascondigli negli angoli. Ricordate di cambiare equipaggiamento: tocca il tuo eroe in basso."; }
@@ -493,6 +493,20 @@ const vistoDa=s=>{ const v=new Uint8Array(s.visto.length); for(let i=0;i<v.lengt
 /* =====================================================================
    MOTORE: le regole. Ogni azione modifica lo stato e viene salvata nell'archivio.
    ===================================================================== */
+/* ---------- arena: due squadre di quattro eroi. Chi ha il turno vede gli avversari come «mostri»; a fine turno le parti si scambiano ---------- */
+MOSTRI.push({nome:"Guerriero rivale",art:"il",pv:12,att:5,dif:3,mov:0,rivale:0},{nome:"Nano rivale",art:"il",pv:8,att:5,dif:3,mov:0,rivale:1},{nome:"Esploratrice rivale",art:"l'",pv:6,att:5,dif:2,mov:0,rivale:2},{nome:"Stregone rivale",art:"lo",pv:8,att:4,dif:1,mov:0,rivale:3});
+const ARENA0=MOSTRI.length-4;
+const Arena={
+  vista(h,j){ return {id:100+j,t:ARENA0+j,er:j,x:h.x,y:h.y,pv:h.pv,pm:vitaMax(h),st:Object.assign({},h.st||{},{nom:0})}; },
+  viste(eroi){ return eroi.map((h,j)=>h.pv>0?this.vista(h,j):null).filter(Boolean); },
+  riporta(mostri,eroi){ eroi.forEach((h,j)=>{ if(h.pv<=0) return; const m=mostri.find(q=>q.er===j); if(!m||m.pv<=0){ h.pv=0; return; } h.pv=Math.min(m.pv,vitaMax(h)); const a=m.st||{}, b=h.st=h.st||{}; for(const k of ["vel","fuo","sto","gel"]) b[k]=a[k]||0; }); },
+  finita(s){ return !s.mostri.some(m=>m.er!=null)?s.sq:(!s.eroi.some(h=>h.pv>0)?1-s.sq:null); },
+  scambia(s){ for(let giro=0;giro<4;giro++){ const R=s.riv, A=s.eroi; this.riporta(s.mostri,R.eroi);
+      s.riv={eroi:A,zaino:s.zaino,posti:s.posti,log:s.log,seq:s.seq,st:s.st,stT:s.stT}; s.eroi=R.eroi; s.zaino=R.zaino; s.posti=R.posti; s.log=R.log; s.seq=R.seq; s.st=R.st; s.stT=R.stT;
+      s.mostri=this.viste(A); s.sq=1-s.sq; if(s.sq===0) s.giri=(s.giri||0)+1; s.agito=false; s.dadi=null; s.marcia=0; s.uscire=null; s.turno=-1; Motore.prossimo(s); if(s.turno!==4||this.finita(s)!=null) return; } },
+  /* cosa vede ciascuna squadra: chi ha il turno vede lo stato cosi' com'e', l'altra lo vede rovesciato e in attesa */
+  per(s,sq){ let v; if(sq===s.sq) v=Object.assign({},s); else { const R=s.riv, miei=clona(R.eroi); this.riporta(s.mostri,miei); v=Object.assign({},s,{eroi:miei,zaino:R.zaino,posti:R.posti,log:R.log,seq:R.seq,st:R.st,stT:R.stT,mostri:this.viste(s.eroi),turno:4,passo:"mostri",dadi:null,agito:false}); }
+    v.riv=null; v.arena=Object.assign({},s.arena,{io:sq}); return v; } };
 const Motore={
   nuovo(nomeParty,capo){ return { v:3, nome:nomeParty, capo, seme:1+rnd(2e9), fase:"sala", livello:0, turno:0, passo:"tiro", agito:false, dadi:null, seq:0, log:[],
     posti:CLASSI.map(()=>({g:null})), eroi:CLASSI.map(c=>({x:0,y:0,framm:0,uccisi:0,ab:0,eq:{arma:ARMA_BASE[c.id],corpo:"cuoio",acc:"nessuno",acc2:"nessuno",tinta:"t0"},pv:c.base.vita,stat:clona(c.base),pot:[]})),
@@ -556,7 +570,7 @@ const Motore={
     if(h.sp==="chierico"&&!salta){ const fer=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=3).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(fer){ fer[0].pv++; this.ev(s,{t:"prega",e:i,b:fer[1],pv:fer[0].pv}); } }
     return salta; },
   prossimo(s){ const v=vistoDa(s); let i=s.turno; s.agito=false; s.dadi=null;
-    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
+    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ if(s.arena){ s.turno=4; s.passo="mostri"; return; } s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
   passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?2:1); return Math.max(1,h.lento?p>>1:p); },
@@ -874,7 +888,7 @@ function fraseRacc(l){ if(!l||!l.length) return ""; const p=[]; let extra="";
   for(const r of l){ if(r.k==="poz") p.push("una pozione"); else if(r.k==="poz2") p.push("un forziere con 2 pozioni"); else if(r.k==="oro") p.push("un forziere con "+r.q+" monete");
     else if(r.k==="chiave") p.push("la chiave della Porta di Radici"); else if(r.k==="ogg") p.push("un forziere con «"+OGG[r.id].n+"»"); else if(r.k==="perg") p.push("una pergamena"); else if(r.k==="font") extra+=" Ha bevuto alla fontana."; else if(r.k==="chiuso") extra+=" Il portale è chiuso: serve la chiave."; }
   return (p.length?" Ha trovato "+p.join(", ")+".":"")+extra; }
-function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
+function fraseEvento(e){ if(e.t==="rivale") return fraseRivale(e); const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
   if(e.t==="muovi"){ const p=e.via.length-1; return c+" ("+e.chi+") "+(p?"si è mosso di "+p+(p===1?" casella":" caselle"):"è rimasto fermo")+(e.n?", raccogliendo "+e.n+(e.n===1?" frammento":" frammenti"):"")+(e.dis?", disinnescando una trappola":"")+(e.z?" e ha scoperto una nuova zona":"")+"."+fraseRacc(e.racc)+(e.tr?" È scattata una trappola!":"")+(e.ko?" "+c+" è a terra!":"")+(e.sv?" Nemici in vista!":"")+(e.fine?" Capitolo completato!":""); }
   if(e.t==="att") return c+" ("+e.chi+") "+(e.ab?"ha usato «"+(e.an||ABIL[CLASSI[e.e].id].nome)+"» contro ":"ha attaccato ")+art+mo.nome+": "+(e.morto?"sconfitto!"+(e.bot?" Ha lasciato cadere «"+OGG[e.bot].n+"»!":""):e.danno?e.danno+(e.danno===1?" danno.":" danni."):"colpo a vuoto.");
   if(e.t==="png") return CLASSI[e.e].nome+" ("+e.chi+") ha incontrato "+INCONTRI[e.i].n+". "+(e.esito||"");
@@ -918,4 +932,4 @@ function camera38(s,M){ const W=M.W, H=M.H, h0=s.eroi[0], tot=[]; for(let y=1;y<
   return buoni; }
 const TEMA_ARREDO={cripta:"altare",fortezza:"armi",biblioteca:"leggio",villaggio:"dispensa",miniera:"armi",vulcano:"armi",bosco:"dispensa",autunno:"dispensa",sommersa:"altare",nuvole:"altare",neve:"dispensa",deserto:"altare",grotta:"leggio",palude:"leggio",funghi:"dispensa"};
 function utile38(o,i){ return o.k==="crepa"||o.k==="maceria"?false:o.k==="arredo"?!o.u:o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k==="runa")?!o.on:o.k==="ric"?o.e===i:true; }
-export { Motore, VERSIONE, clona, mappaDi, MAPPE, BIOMI };
+export { Motore, VERSIONE, clona, mappaDi, MAPPE, BIOMI, MOSTRI, CLASSI, effetti, vitaMax, camminabile, DIR, Arena };

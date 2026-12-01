@@ -33,7 +33,7 @@ const document={getElementById(){ return null; },querySelectorAll(){ return []; 
 const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:()=>Date.now()};
 '''
 coda='''
-export { Motore, VERSIONE, clona, mappaDi, MAPPE, BIOMI };
+export { Motore, VERSIONE, clona, mappaDi, MAPPE, BIOMI, MOSTRI, CLASSI, effetti, vitaMax, camminabile, DIR, Arena };
 '''
 open(sys.argv[2],"w",encoding="utf-8").write(testa+corpo+"\n"+extra+coda)
 print("scritto",len(testa+corpo+extra+coda))

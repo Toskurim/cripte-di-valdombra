@@ -1,9 +1,10 @@
 // Hollowbell – arbitro (Cloudflare Worker).
 // Passo 1: avvisi "tocca a te" a gioco chiuso. Passo 2: sfida della settimana giocata qui, con dadi e punteggio decisi dall'arbitro.
-import { Motore, MAPPE, BIOMI, VERSIONE as V_MOTORE } from "./motore.js";
+import { Motore, MAPPE, BIOMI, Arena, VERSIONE as V_MOTORE } from "./motore.js";
+import ARENE from "./arene.txt";
 import SFIDE from "./sfide.txt";
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "2.1";
+const VERSIONE = "3.0";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
@@ -20,6 +21,8 @@ async function prepara(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS att (e TEXT, p TEXT, msg TEXT, t INTEGER, PRIMARY KEY (e, p))"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS sub_p ON sub (p)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS gara (kk TEXT, w INTEGER, rev INTEGER, s TEXT, m TEXT, t INTEGER, PRIMARY KEY (kk, w))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS arena (id TEXT PRIMARY KEY, cod TEXT, pub INTEGER, kka TEXT, kkb TEXT, stato TEXT, rev INTEGER, s TEXT, m TEXT, da TEXT, t INTEGER)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS arena_cod ON arena (cod, stato)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS classifica (w INTEGER, kk TEXT, n TEXT, p INTEGER, giri INTEGER, r INTEGER, t INTEGER, PRIMARY KEY (w, kk))")
   ]);
   pronto = true;
@@ -47,7 +50,8 @@ const TESTI = {
 };
 /* ---------- sfida della settimana giocata sull'arbitro ---------- */
 const settimana = () => Math.floor((Date.now() / 86400000 + 3) / 7);
-const AZIONI = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "cpu", "incontro", "gallina", "esci", "equipa"];
+const AZIONI = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa", "cpu", "incontro", "gallina", "esci", "equipa"];
+const AZIONI_ARENA = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa"];
 function sfidaPronta(w) { const i = SFIDE.indexOf("\n" + w + "\t"); if (i < 0) return null; const a = i + 2 + String(w).length, b = SFIDE.indexOf("\n", a); return JSON.parse(SFIDE.slice(a, b)); }
 function montaMappa(k, mj) { const m = typeof mj === "string" ? JSON.parse(mj) : mj; m.g = m.g.map(r => r.split("")); m.stanzaDi = Int16Array.from(m.stanzaDi, c => c.charCodeAt(0) - 66); m.bio = BIOMI[m.bio]; m.chiusi = null; for (const q in MAPPE) delete MAPPE[q]; MAPPE[k] = m; }
 const chiaveMappa = s => s.livello + ":" + s.seme + ":" + ((s.vie && s.vie[s.livello]) || "a");
@@ -93,6 +97,67 @@ async function gara(u, req, env, json, d) {
     return json({ ok: true, rev: x.rev + 1, s: sj }); }
   return json({ errore: "non trovato" }, 404);
 }
+/* ---------- arena: party contro party ---------- */
+const ora = () => Math.floor(Date.now() / 1000);
+const casuale = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return b; };
+const nuovoId = () => [...casuale(8)].map(x => x.toString(16).padStart(2, "0")).join("");
+const nuovoCodice = () => [...casuale(5)].map(x => "ABCDEFGHJKLMNPQRSTUVWXYZ"[x % 24]).join("");
+const quante = () => { let n = 0, i = 0; while ((i = ARENE.indexOf("\n", i) + 1) > 0) n++; return Math.max(0, n - 1); };
+function arenaPronta(k) { const i = ARENE.indexOf("\n" + k + "\t"); if (i < 0) return null; const a = i + 2 + String(k).length, b = ARENE.indexOf("\n", a); return JSON.parse(ARENE.slice(a, b)); }
+const postiSquadra = (l, chi) => { const p = (Array.isArray(l) ? l : []).slice(0, 4).map(g => ({ g: pulito(g, 24) || chi })); while (p.length < 4) p.push({ g: chi }); return p; };
+const vistaPer = (x, kk) => JSON.stringify(Arena.per(JSON.parse(x.s), kk === x.kka ? 0 : 1));
+function chiudiArena(s, vince, resa) { s.fase = "fine"; s.arena.vince = vince; if (resa) s.arena.resa = 1; const o = Date.now(); for (const L of [s, s.riv]) { L.log.push({ t: "arenafine", q: ++L.seq, o }); } }
+async function arena(u, req, env, json, d) {
+  if (u.pathname === "/arena/stato") { const id = pulito(u.searchParams.get("id"), 32), kk = pulito(u.searchParams.get("kk"), 64), rev = +u.searchParams.get("rev") || 0;
+    const x = await env.DB.prepare("SELECT kka, kkb, stato, rev, s, cod, t FROM arena WHERE id=?").bind(id).first(); if (!x || (kk !== x.kka && kk !== x.kkb)) return json({ manca: 1 });
+    if (x.stato === "attesa") { if (ora() - x.t > 20) await env.DB.prepare("UPDATE arena SET t=? WHERE id=? AND stato='attesa'").bind(ora(), id).run(); return json({ attesa: 1, cod: x.cod }); }
+    const fermo = x.stato === "gioco" ? ora() - x.t : 0; return json(x.rev > rev ? { rev: x.rev, s: vistaPer(x, kk), v: V_MOTORE, fermo } : { rev: x.rev, v: V_MOTORE, fermo }); }
+  if (!d) return json({ errore: "non trovato" }, 404);
+  const kk = pulito(d.kk, 64); if (!/^[0-9a-f]{64}$/.test(kk)) return json({ errore: "party non valido" }, 400);
+  if (u.pathname === "/arena/apri") { const chi = pulito(d.chi, 24), nome = pulito(d.nome, 40) || chi, cod = pulito(d.cod, 5).toUpperCase(); if (!chi) return json({ errore: "manca il nome" }, 400);
+    const squadra = JSON.stringify({ nome, posti: postiSquadra(d.posti, chi) });
+    // si entra in una sfida che aspetta: quella del codice, oppure una pubblica ancora viva (chi l'ha creata la tiene viva ogni 20 secondi)
+    let x = null;
+    if (cod) { x = await env.DB.prepare("SELECT id, kka, da FROM arena WHERE cod=? AND stato='attesa' ORDER BY t DESC LIMIT 1").bind(cod).first(); if (!x) return json({ errore: "codice" }); if (x.kka === kk) return json({ errore: "stesso" }); }
+    else if (d.pub) x = await env.DB.prepare("SELECT id, kka, da FROM arena WHERE pub=1 AND stato='attesa' AND kka<>? AND t>? ORDER BY t ASC LIMIT 1").bind(kk, ora() - 50).first();
+    if (x) { const n = quante(), P = arenaPronta(casuale(1)[0] % Math.max(1, n)); if (!P) return json({ errore: "arena non pronta" }, 503);
+      const A = JSON.parse(x.da), B = JSON.parse(squadra), s = P.s, o = Date.now(); s.nome = "Arena"; s.capo = ""; s.posti = A.posti; s.riv.posti = B.posti; s.arena.nomi = [A.nome, B.nome]; s.ora = o; s.log.forEach(e => e.o = o); s.riv.log.forEach(e => e.o = o);
+      const q = await env.DB.prepare("UPDATE arena SET kkb=?, stato='gioco', rev=1, s=?, m=?, t=? WHERE id=? AND stato='attesa'").bind(kk, JSON.stringify(s), JSON.stringify({ k: P.k, m: P.m }), ora(), x.id).run();
+      if (!(q.meta && q.meta.changes)) return json({ errore: "occupata" });
+      return json({ ok: true, id: x.id, rev: 1, s: JSON.stringify(Arena.per(s, 1)), v: V_MOTORE }); }
+    // nessuno in attesa: si apre una sfida nuova (una sola per party)
+    await env.DB.prepare("DELETE FROM arena WHERE kka=? AND stato='attesa'").bind(kk).run();
+    const id = nuovoId(), c = nuovoCodice(); await env.DB.prepare("INSERT INTO arena (id, cod, pub, kka, kkb, stato, rev, s, m, da, t) VALUES (?, ?, ?, ?, '', 'attesa', 0, '', '', ?, ?)").bind(id, c, d.pub ? 1 : 0, kk, squadra, ora()).run();
+    return json({ ok: true, id, cod: c, attesa: 1, v: V_MOTORE }); }
+  const id = pulito(d.id, 32), x = await env.DB.prepare("SELECT kka, kkb, stato, rev, s, m FROM arena WHERE id=?").bind(id).first(); if (!x || (kk !== x.kka && kk !== x.kkb)) return json({ manca: 1 });
+  const io = kk === x.kka ? 0 : 1;
+  if (u.pathname === "/arena/lascia") { if (x.stato === "attesa") { await env.DB.prepare("DELETE FROM arena WHERE id=? AND stato='attesa'").bind(id).run(); return json({ ok: true }); }
+    if (x.stato !== "gioco") return json({ ok: true }); const s = JSON.parse(x.s); chiudiArena(s, 1 - io, 1); await env.DB.prepare("UPDATE arena SET stato='fine', rev=?, s=?, t=? WHERE id=? AND rev=?").bind(x.rev + 1, JSON.stringify(s), ora(), id, x.rev).run(); return json({ ok: true }); }
+  if (u.pathname === "/arena/reclama") { if (x.stato !== "gioco") return json({ ok: false }); const s = JSON.parse(x.s), r = await env.DB.prepare("SELECT t FROM arena WHERE id=?").bind(id).first();
+    if (s.sq === io || ora() - r.t < 180) return json({ ok: false }); chiudiArena(s, io, 1); await env.DB.prepare("UPDATE arena SET stato='fine', rev=?, s=?, t=? WHERE id=? AND rev=?").bind(x.rev + 1, JSON.stringify(s), ora(), id, x.rev).run(); return json({ ok: true }); }
+  if (u.pathname === "/arena/azione") { if (x.stato !== "gioco") return json({ ok: false, rev: x.rev, s: vistaPer(x, kk) }); if (x.rev !== +d.rev) return json({ ok: false, rev: x.rev, s: vistaPer(x, kk) });
+    const s = JSON.parse(x.s), az = Array.isArray(d.az) ? d.az : [], nome = az[0]; if (s.sq !== io || s.fase !== "gioco") return json({ ok: false, rev: x.rev });
+    if (!AZIONI_ARENA.includes(nome) || az.length > 6) return json({ ok: false, rev: x.rev, errore: "azione non ammessa" });
+    const arg = az.slice(1).map(argomento); if (arg.some(v => v === undefined)) return json({ ok: false, rev: x.rev, errore: "argomenti non validi" });
+    const mm = JSON.parse(x.m); montaMappa(mm.k, mm.m);
+    const prima = {}; s.mostri.forEach(m => { if (m.er != null) prima[m.er] = m.pv; }); const chi = s.turno, seqPrima = s.seq; let esito;
+    try { esito = Motore[nome](s, ...arg); } catch (err) { return json({ ok: false, rev: x.rev, errore: "mossa non valida" }); }
+    if (esito === false) return json({ ok: false, rev: x.rev });
+    s.uscire = null; if (s.fase !== "gioco" && s.fase !== "fine") s.fase = "gioco";
+    // racconto per l'altra squadra: chi ha colpito chi
+    const R = s.riv, o = Date.now(); let colpi = 0;
+    for (const j in prima) { const m = s.mostri.find(q => q.er === +j), pv = m ? Math.max(0, m.pv) : 0, dd = prima[j] - pv; if (dd > 0) { colpi++; R.log.push({ t: "rivale", k: "colpo", da: chi, su: +j, d: dd, pv, ko: pv <= 0 ? 1 : 0, q: ++R.seq, o }); } }
+    if (!colpi && nome === "abilita") R.log.push({ t: "rivale", k: "abil", da: chi, ab: typeof arg[0] === "string" ? arg[0] : "", q: ++R.seq, o });
+    else if (!colpi && nome === "attacca") R.log.push({ t: "rivale", k: "vuoto", da: chi, q: ++R.seq, o });
+    if (R.log.length > 70) R.log.splice(0, R.log.length - 70);
+    let stato = "gioco"; const v = Arena.finita(s);
+    if (v != null) { chiudiArena(s, v, 0); stato = "fine"; }
+    else if (s.turno === 4) { Arena.scambia(s); const w2 = Arena.finita(s); if (w2 != null) { chiudiArena(s, w2, 0); stato = "fine"; } }
+    s.ora = o; const sj = JSON.stringify(s), q = await env.DB.prepare("UPDATE arena SET rev=?, s=?, stato=?, t=? WHERE id=? AND rev=?").bind(x.rev + 1, sj, stato, ora(), id, x.rev).run();
+    if (!(q.meta && q.meta.changes)) return json({ ok: false, rev: x.rev });
+    return json({ ok: true, rev: x.rev + 1, s: JSON.stringify(Arena.per(s, io)) }); }
+  return json({ errore: "non trovato" }, 404);
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), or = req.headers.get("Origin") || "", cors = { "Access-Control-Allow-Origin": ORIGINI.includes(or) ? or : ORIGINI[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
@@ -107,9 +172,10 @@ export default {
         const e = pulito(u.searchParams.get("e"), 64), r = await env.DB.prepare("SELECT msg FROM att WHERE e=? ORDER BY t DESC LIMIT 1").bind(e).first();
         return json(r && r.msg ? JSON.parse(r.msg) : {});
       }
-      if (req.method !== "POST") return u.pathname.startsWith("/gara/") ? gara(u, req, env, json, null) : json({ errore: "non trovato" }, 404);
+      if (req.method !== "POST") return u.pathname.startsWith("/gara/") ? gara(u, req, env, json, null) : u.pathname.startsWith("/arena/") ? arena(u, req, env, json, null) : json({ errore: "non trovato" }, 404);
       let d; try { d = JSON.parse((await req.text()).slice(0, 8000)); } catch (_) { return json({ errore: "richiesta non valida" }, 400); }
       if (u.pathname.startsWith("/gara/")) return gara(u, req, env, json, d);
+      if (u.pathname.startsWith("/arena/")) return arena(u, req, env, json, d);
       if (u.pathname === "/iscrivi") {
         const ep = String(d.endpoint || ""); if (!endpointValido(ep) || ep.length > 1000) return json({ errore: "indirizzo non valido" }, 400);
         const e = await sha(ep), g = pulito(d.g, 24).toLowerCase(), l = d.l === "en" ? "en" : "it", pp = (Array.isArray(d.pp) ? d.pp : []).map(x => pulito(x, 64)).filter(x => /^[0-9a-f]{64}$/.test(x)).slice(0, 30);

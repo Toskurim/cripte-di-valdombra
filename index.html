@@ -188,6 +188,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
   <div id="statoSala" class="tenue centro" style="font-size:8px;min-height:28px"></div>
   <button class="btn" id="bInizia">Inizia l'avventura</button>
   <button class="btn piccolo blu" id="bSfida" style="margin-top:14px">Sfida della settimana</button>
+  <button class="btn piccolo blu" id="bArena" style="margin-top:8px">Arena: party contro party</button>
   <button class="btn piccolo" id="bAdmin1" style="margin-top:8px;opacity:.75">Strumenti sviluppatore</button>
 </section>
 
@@ -222,11 +223,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12.1
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.13
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.12.1";
+const VERSIONE = "3.13";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -484,7 +485,7 @@ function abSbloccata(s,k){ return k>=0&&k<SBLOCCO.length&&s.livello>=SBLOCCO[k];
 function abil(i,h){ const l=ABILS[CLASSI[i].id]; return l[Math.min(h.abSel||0,l.length-1)]; }
 const ST={nom:{n:"Senza nome",c:"#ff5a8a"},vel:{n:"Avvelenato",c:"#6aff8a"},fuo:{n:"In fiamme",c:"#ff8a3a"},gel:{n:"Rallentato",c:"#9fe0ff"},sto:{n:"Stordito",c:"#ffd84a"}};
 function restanti(st){ const L=LIV(st); return st.mostri.filter(m=>m.t===L.preda).length; }
-function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
+function testoObiettivo(st){ const ob=st.obiettivo||"frammenti", L=LIV(st); if(ob==="arena") return "Missione: mandate a terra tutta la squadra avversaria.";
   return ob==="frammenti"?"◆"+(st.totale-st.frammenti.length)+"/"+st.totale:ob==="chiave"?(st.zaino.chiave?"Chiave ✓":"Chiave ✗"):ob==="fuga"?"Al portale":ob==="caccia"?MOSTRI[L.preda].nome.split(" ")[0]+" ×"+restanti(st):MOSTRI[L.capo].nome.split(" ")[0]; }
 function missione(st){ const ob=st.obiettivo||"frammenti", L=LIV(st);
   return "Missione: "+(ob==="frammenti"?"esplorate e raccogliete i "+st.totale+" frammenti del Sigillo.":ob==="chiave"?"trovate la chiave nascosta in un forziere e portatela al portale.":ob==="fuga"?"attraversate tutto il luogo e raggiungete il portale: basta che ci arrivi un eroe.":ob==="caccia"?"trovate e sconfiggete tutti i nemici di tipo «"+MOSTRI[L.preda].nome+"».":"trovate e sconfiggete "+MOSTRI[L.capo].art+(MOSTRI[L.capo].art.endsWith("'")?"":" ")+MOSTRI[L.capo].nome+".")+" "+(st.q?" Missione secondaria: "+testoMissione2(st.q)+" (premio: 15 monete e 2 materiali).":"")+" Aprite i forzieri, parlate con chi incontrate, cercate i nascondigli negli angoli. Ricordate di cambiare equipaggiamento: tocca il tuo eroe in basso."; }
@@ -713,6 +714,20 @@ const vistoDa=s=>{ const v=new Uint8Array(s.visto.length); for(let i=0;i<v.lengt
 /* =====================================================================
    MOTORE: le regole. Ogni azione modifica lo stato e viene salvata nell'archivio.
    ===================================================================== */
+/* ---------- arena: due squadre di quattro eroi. Chi ha il turno vede gli avversari come «mostri»; a fine turno le parti si scambiano ---------- */
+MOSTRI.push({nome:"Guerriero rivale",art:"il",pv:12,att:5,dif:3,mov:0,rivale:0},{nome:"Nano rivale",art:"il",pv:8,att:5,dif:3,mov:0,rivale:1},{nome:"Esploratrice rivale",art:"l'",pv:6,att:5,dif:2,mov:0,rivale:2},{nome:"Stregone rivale",art:"lo",pv:8,att:4,dif:1,mov:0,rivale:3});
+const ARENA0=MOSTRI.length-4;
+const Arena={
+  vista(h,j){ return {id:100+j,t:ARENA0+j,er:j,x:h.x,y:h.y,pv:h.pv,pm:vitaMax(h),st:Object.assign({},h.st||{},{nom:0})}; },
+  viste(eroi){ return eroi.map((h,j)=>h.pv>0?this.vista(h,j):null).filter(Boolean); },
+  riporta(mostri,eroi){ eroi.forEach((h,j)=>{ if(h.pv<=0) return; const m=mostri.find(q=>q.er===j); if(!m||m.pv<=0){ h.pv=0; return; } h.pv=Math.min(m.pv,vitaMax(h)); const a=m.st||{}, b=h.st=h.st||{}; for(const k of ["vel","fuo","sto","gel"]) b[k]=a[k]||0; }); },
+  finita(s){ return !s.mostri.some(m=>m.er!=null)?s.sq:(!s.eroi.some(h=>h.pv>0)?1-s.sq:null); },
+  scambia(s){ for(let giro=0;giro<4;giro++){ const R=s.riv, A=s.eroi; this.riporta(s.mostri,R.eroi);
+      s.riv={eroi:A,zaino:s.zaino,posti:s.posti,log:s.log,seq:s.seq,st:s.st,stT:s.stT}; s.eroi=R.eroi; s.zaino=R.zaino; s.posti=R.posti; s.log=R.log; s.seq=R.seq; s.st=R.st; s.stT=R.stT;
+      s.mostri=this.viste(A); s.sq=1-s.sq; if(s.sq===0) s.giri=(s.giri||0)+1; s.agito=false; s.dadi=null; s.marcia=0; s.uscire=null; s.turno=-1; Motore.prossimo(s); if(s.turno!==4||this.finita(s)!=null) return; } },
+  /* cosa vede ciascuna squadra: chi ha il turno vede lo stato cosi' com'e', l'altra lo vede rovesciato e in attesa */
+  per(s,sq){ let v; if(sq===s.sq) v=Object.assign({},s); else { const R=s.riv, miei=clona(R.eroi); this.riporta(s.mostri,miei); v=Object.assign({},s,{eroi:miei,zaino:R.zaino,posti:R.posti,log:R.log,seq:R.seq,st:R.st,stT:R.stT,mostri:this.viste(s.eroi),turno:4,passo:"mostri",dadi:null,agito:false}); }
+    v.riv=null; v.arena=Object.assign({},s.arena,{io:sq}); return v; } };
 const Motore={
   nuovo(nomeParty,capo){ return { v:3, nome:nomeParty, capo, seme:1+rnd(2e9), fase:"sala", livello:0, turno:0, passo:"tiro", agito:false, dadi:null, seq:0, log:[],
     posti:CLASSI.map(()=>({g:null})), eroi:CLASSI.map(c=>({x:0,y:0,framm:0,uccisi:0,ab:0,eq:{arma:ARMA_BASE[c.id],corpo:"cuoio",acc:"nessuno",acc2:"nessuno",tinta:"t0"},pv:c.base.vita,stat:clona(c.base),pot:[]})),
@@ -776,7 +791,7 @@ const Motore={
     if(h.sp==="chierico"&&!salta){ const fer=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=3).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(fer){ fer[0].pv++; this.ev(s,{t:"prega",e:i,b:fer[1],pv:fer[0].pv}); } }
     return salta; },
   prossimo(s){ const v=vistoDa(s); let i=s.turno; s.agito=false; s.dadi=null;
-    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
+    for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ if(s.arena){ s.turno=4; s.passo="mostri"; return; } s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
   passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?2:1); return Math.max(1,h.lento?p>>1:p); },
@@ -1094,7 +1109,7 @@ function fraseRacc(l){ if(!l||!l.length) return ""; const p=[]; let extra="";
   for(const r of l){ if(r.k==="poz") p.push("una pozione"); else if(r.k==="poz2") p.push("un forziere con 2 pozioni"); else if(r.k==="oro") p.push("un forziere con "+r.q+" monete");
     else if(r.k==="chiave") p.push("la chiave della Porta di Radici"); else if(r.k==="ogg") p.push("un forziere con «"+OGG[r.id].n+"»"); else if(r.k==="perg") p.push("una pergamena"); else if(r.k==="font") extra+=" Ha bevuto alla fontana."; else if(r.k==="chiuso") extra+=" Il portale è chiuso: serve la chiave."; }
   return (p.length?" Ha trovato "+p.join(", ")+".":"")+extra; }
-function fraseEvento(e){ const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
+function fraseEvento(e){ if(e.t==="rivale") return fraseRivale(e); const c=CLASSI[e.e]?CLASSI[e.e].nome:"", mo=e.mt!==undefined?MOSTRI[e.mt]:null, Art=mo?mo.art.charAt(0).toUpperCase()+mo.art.slice(1)+(mo.art.endsWith("'")?"":" "):"", art=mo?mo.art+(mo.art.endsWith("'")?"":" "):"";
   if(e.t==="muovi"){ const p=e.via.length-1; return c+" ("+e.chi+") "+(p?"si è mosso di "+p+(p===1?" casella":" caselle"):"è rimasto fermo")+(e.n?", raccogliendo "+e.n+(e.n===1?" frammento":" frammenti"):"")+(e.dis?", disinnescando una trappola":"")+(e.z?" e ha scoperto una nuova zona":"")+"."+fraseRacc(e.racc)+(e.tr?" È scattata una trappola!":"")+(e.ko?" "+c+" è a terra!":"")+(e.sv?" Nemici in vista!":"")+(e.fine?" Capitolo completato!":""); }
   if(e.t==="att") return c+" ("+e.chi+") "+(e.ab?"ha usato «"+(e.an||ABIL[CLASSI[e.e].id].nome)+"» contro ":"ha attaccato ")+art+mo.nome+": "+(e.morto?"sconfitto!"+(e.bot?" Ha lasciato cadere «"+OGG[e.bot].n+"»!":""):e.danno?e.danno+(e.danno===1?" danno.":" danni."):"colpo a vuoto.");
   if(e.t==="png") return CLASSI[e.e].nome+" ("+e.chi+") ha incontrato "+INCONTRI[e.i].n+". "+(e.esito||"");
@@ -1233,7 +1248,7 @@ const Archivio={
   id:null, ultimo:null, alCambio:null, es:null, tGiro:0, canale:null, gara:null,
   url(){ return DB_URL.replace(/\/+$/,"")+"/party/"+this.id+".json"; },
   chiaveLocale(){ return "vd5_party_"+this.id; },
-  async leggi(){ if(this.gara){ const g=this.gara, r=await fetch(ARBITRO+"/gara/stato?kk="+g.kk+"&w="+g.w+"&rev="+(this.ultimo?this.ultimo.rev:0),{cache:"no-store"}); if(!r.ok) throw new Error("rete"); const d=await r.json(); return d.s?{rev:d.rev,s:d.s}:null; }
+  async leggi(){ if(this.gara){ const g=this.gara, r=await fetch(ARBITRO+(g.arena?"/arena/stato?id="+g.arena+"&kk="+g.kk:"/gara/stato?kk="+g.kk+"&w="+g.w)+"&rev="+(this.ultimo?this.ultimo.rev:0),{cache:"no-store"}); if(!r.ok) throw new Error("rete"); const d=await r.json(); if(g.arena){ g.fermo=d.fermo||0; try{ ArenaUI.controlla(); }catch(e){} } return d.s?{rev:d.rev,s:d.s}:null; }
     if(!DB_URL){ try{ return JSON.parse(memoria(this.chiaveLocale())||"null"); }catch(e){ return null; } }
     const r=await fetch(this.url(),{cache:"no-store"}); if(!r.ok) throw new Error("rete"); return await r.json(); },
   ricevi(d){ if(!d||typeof d.rev!=="number"||(this.ultimo&&d.rev<=this.ultimo.rev)) return; let s; try{ s=JSON.parse(d.s); }catch(e){ return; }
@@ -1304,7 +1319,7 @@ const Cliente={
       aggiornaGioco();
       const kSt="vd5_storia_"+Archivio.id+"_"+s.seme+"_"+io;
       if(primo&&visti>0&&s.seq>visti){ mostraRiepilogo(s.log.filter(e=>e.q>visti),"Mentre eri via"); memoria(kSt,String(s.livello)); }
-      else if(s.fase==="gioco"&&cambio&&+(memoria(kSt)??-1)<s.livello){ memoria(kSt,String(s.livello)); { const kr=s.livello===0?"intro":"dopo"+(s.livello-1), kb=kr+"b"; mostraRacconto(RACCONTI[s.vie&&s.vie[s.livello-1]==="b"&&RACCONTI[kb]?kb:kr],()=>mostraStoria(s.livello)); } }
+      else if(s.fase==="gioco"&&cambio&&!s.arena&&+(memoria(kSt)??-1)<s.livello){ memoria(kSt,String(s.livello)); { const kr=s.livello===0?"intro":"dopo"+(s.livello-1), kb=kr+"b"; mostraRacconto(RACCONTI[s.vie&&s.vie[s.livello-1]==="b"&&RACCONTI[kb]?kb:kr],()=>mostraStoria(s.livello)); } }
       else if(s.fase==="premio"&&veloTipo==="premio") mostraPremi();
       else if(s.fase==="premio"&&cambio) premiConCalma();
       else if(s.fase==="fine"&&cambio){ if(s.sfida||(s.infinito&&s.livello>=LIVELLI.length)) mostraFine(); else mostraRacconto([RACCONTI.fine[0]],()=>scenaFinale(()=>mostraRacconto([epilogo(s)],()=>titoliDiCoda(mostraFine)))); }
@@ -1318,7 +1333,7 @@ const Cliente={
 };
 /* Le mosse del computer le esegue chiunque sia collegato in quel momento: ne viene salvata una sola. */
 function pianificaCpu(){
-  clearTimeout(tCpu); const u=Archivio.ultimo; if(!u||!Cliente.stato) return; const s=u.s;
+  clearTimeout(tCpu); const u=Archivio.ultimo; if(!u||!Cliente.stato) return; const s=u.s; if(s.arena) return;
   const serve=(s.fase==="gioco"&&(s.turno===4||!s.posti[s.turno].g))||(s.fase==="premio"&&s.posti.some((p,i)=>!p.g&&s.scelte[i]===null));
   if(!serve) return; const rev=u.rev, attesa=(s.fase==="premio"?2000:s.passo==="tiro"?850:1400)+rnd(500);
   tCpu=setTimeout(()=>{ if(Cliente.occupato||Cliente.inArrivo||inviando||$("velo").classList.contains("on")&&(veloTipo==="storia"||veloTipo==="pergamena")){ pianificaCpu(); return; }
@@ -1520,6 +1535,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13","1 dic 2026",["Arena: party contro party. Due squadre di quattro eroi uguali per tutti, mappa grande e tutta in vista, turni di squadra. Si trova un avversario per caso oppure con un codice da dare agli amici. Dadi e risultati li decide l'arbitro."]],
  ["3.12.1","1 dic 2026",["Avvisi a gioco chiuso: ora arrivano anche a chi usa nomi diversi nei vari party."]],
  ["3.12","1 dic 2026",["Sfida della settimana certificata: si gioca a parte, senza toccare la partita del party, e dadi e punteggio li decide l'arbitro. La classifica riparte da zero."]],
  ["3.11","1 dic 2026",["Avvisi a gioco chiuso: se li attivi dalla copertina, il telefono ti avvisa quando tocca a te anche con il gioco spento. Su iPhone serve aver installato il gioco come app."]],
@@ -1599,8 +1615,39 @@ const Spinta={ k:null, n:-1,
   async dopo(prima,s){ try{ if(!ARBITRO||!Archivio.id) return; const a=this.attesi(prima), b=this.attesi(s), io=(MIO||"").toLowerCase(), gg=b.gg.filter(n=>n.toLowerCase()!==io&&(a.tipo!==b.tipo||!a.gg.some(m=>m.toLowerCase()===n.toLowerCase())));
       const np=partySalvati().length; if(np!==this.n){ this.n=np; this.iscrivi(); } if(!gg.length) return;
       const q=partySalvati().find(q=>idParty(q.n,q.p)===Archivio.id); fetch(ARBITRO+"/turno",{method:"POST",keepalive:true,body:JSON.stringify({p:await this.sha(Archivio.id),gg,nome:q?q.n:"",tipo:b.tipo})}).catch(()=>{}); }catch(e){} } };
+/* ---------- v3.13: arena, party contro party, giocata sull'arbitro ---------- */
+const ArenaUI={ t:0, id:null,
+  async chiama(p,b){ const r=await fetch(ARBITRO+p,b?{method:"POST",body:JSON.stringify(b)}:{cache:"no-store"}); return await r.json(); },
+  async apri(modo,cod){ if(!ARBITRO||!Archivio.id||!Cliente.stato) return; const st=Cliente.stato;
+    try{ const kk=await Spinta.sha(Archivio.id), d=await this.chiama("/arena/apri",{kk,nome:st.nome||"",chi:MIO,posti:(st.posti||[]).map(p=>(p&&p.g)||null),pub:modo==="cerca"?1:0,cod:cod||""});
+      if(d.errore){ avviso(d.errore==="codice"?"Nessuna sfida in attesa con questo codice.":d.errore==="stesso"?"Non puoi sfidare il tuo stesso party.":"L'arbitro non è raggiungibile: riprova tra poco."); return; }
+      if(d.v&&d.v!==VERSIONE){ avviso("Per l'arena serve l'ultima versione del gioco: chiudi e riapri."); return; }
+      this.id=d.id; this.kk=kk; if(d.s) this.inizia(d); else this.attendi(d,modo);
+    }catch(e){ avviso("L'arbitro non è raggiungibile: controlla la connessione."); } },
+  attendi(d,modo){ const p=apriVelo("arena"); p.appendChild(el("h3",null,"ARENA")); p.appendChild(el("h2",null,modo==="cerca"?"Cerco una squadra avversaria…":"In attesa dell'altra squadra"));
+    if(modo!=="cerca"){ p.appendChild(el("p",null,"Dai questo codice a chi vuoi sfidare: lo inserisce in «Arena», «Entra con un codice».")); const c=el("h2",null,d.cod); c.style.letterSpacing="6px"; c.style.fontSize="26px"; p.appendChild(c); }
+    else p.appendChild(el("p",null,"Appena un'altra squadra cerca una partita, si comincia. Puoi lasciare aperta questa finestra."));
+    p.appendChild(bottone("Annulla","rosa",()=>this.annulla())); clearInterval(this.t);
+    this.t=setInterval(async()=>{ if(document.hidden||veloTipo!=="arena") return; try{ const x=await this.chiama("/arena/stato?id="+this.id+"&kk="+this.kk+"&rev=0"); if(x.s){ clearInterval(this.t); this.inizia(x); } else if(x.manca){ clearInterval(this.t); tornaVelo(); } }catch(e){} },3000); },
+  async annulla(){ clearInterval(this.t); try{ await this.chiama("/arena/lascia",{id:this.id,kk:this.kk}); }catch(e){} tornaVelo(); },
+  inizia(d){ clearInterval(this.t); const id=Archivio.id; clearTimeout(tCpu); chiudiVelo(); Cliente.reset(); Archivio.apri(id,u=>Cliente.arriva(u)); Archivio.gara={arena:this.id,kk:this.kk,fermo:0,chiesto:0}; Archivio.ricevi({rev:d.rev,s:d.s}); Archivio.ascolta(); suono("vittoria"); },
+  controlla(){ const g=Archivio.gara, st=Cliente.stato; if(!g||!g.arena||!st||st.fase!=="gioco"||st.turno!==4||g.fermo<180||g.chiesto||$("velo").classList.contains("on")) return; g.chiesto=1;
+    setTimeout(()=>{ if(Archivio.gara===g) g.chiesto=0; },120000);
+    chiedi("L'ALTRA SQUADRA È FERMA",["Non muove da più di tre minuti. Puoi aspettare ancora oppure chiudere la partita: in quel caso la vittoria è vostra."],"Chiudi e vinci","Aspetto ancora",async()=>{ try{ await this.chiama("/arena/reclama",{id:g.arena,kk:g.kk}); Archivio.aggiorna(); }catch(e){} }); },
+  async abbandona(){ const g=Archivio.gara; if(!g||!g.arena) return; try{ await this.chiama("/arena/lascia",{id:g.arena,kk:g.kk}); }catch(e){} Gara.esci(); } };
+function apriArena(){ const p=apriVelo("arena"); p.appendChild(el("h3",null,"ARENA")); p.appendChild(el("h2",null,"Party contro party"));
+  p.appendChild(el("p",null,"Due squadre di quattro eroi, uguali per tutti, su una mappa grande e tutta in vista. Si gioca a turni di squadra: muovete tutti i vostri eroi, poi tocca agli altri. Vince chi manda a terra l'intera squadra avversaria."));
+  p.appendChild(el("div","rigaUp","Gli eroi senza giocatore li comanda chi apre l'arena. Dadi e risultati li decide l'arbitro. La partita del party non viene toccata."));
+  p.appendChild(bottone("Cerca avversari","",()=>ArenaUI.apri("cerca"))); p.appendChild(bottone("Crea una sfida con codice","blu",()=>ArenaUI.apri("codice")));
+  const r=el("div","rigaUp"); const i=document.createElement("input"); i.id="codArena"; i.maxLength=5; i.placeholder="CODICE"; i.autocomplete="off"; i.style.cssText="width:120px;text-transform:uppercase;font:inherit;padding:8px;text-align:center;letter-spacing:3px"; r.appendChild(i); p.appendChild(r);
+  p.appendChild(bottone("Entra con un codice","blu",()=>{ const c=(i.value||"").trim().toUpperCase(); if(c.length<4){ avviso("Scrivi il codice che ti hanno dato."); return; } ArenaUI.apri("entra",c); })); p.appendChild(bottone("Chiudi","rosa",tornaVelo)); }
+function nomeRivale(j){ return MOSTRI[ARENA0+j]?MOSTRI[ARENA0+j].nome:""; }
+function fraseRivale(e){ const n=nomeRivale(e.da), c=CLASSI[e.su]?CLASSI[e.su].nome:""; return e.k==="colpo"?n+" colpisce "+c+": "+(e.d===1?"1 danno.":e.d+" danni.")+(e.ko?" A terra!":""):e.k==="abil"?n+" usa «"+((ABILS[e.ab]&&ABILS[e.ab].n)||"un'abilità")+"».":e.k==="resa"?"L'altra squadra ha lasciato la partita.":n+" manca il colpo."; }
+function animaArena(ev,fatto){ if(ev.t!=="rivale") return false; const v=Cliente.vista;
+  if(ev.k==="colpo"){ const p=v.pos[ev.su]; if(p){ v.segui=ev.su; v.fuoco=null; camLibera=false; suono("colpo"); trema(3,220); testo(Math.round(p.x),Math.round(p.y)-1,"-"+ev.d+" ♥","#ff5a6a"); spruzzo(Math.round(p.x),Math.round(p.y),10,["#ff5a6a","#ffffff"],1,.8); } if(v.pv) v.pv[ev.su]=ev.pv; }
+  try{ avviso(fraseRivale(ev)); }catch(e){} setTimeout(fatto,ev.k==="colpo"?650:250); return true; }
 /* ---------- v3.12: la sfida della settimana si gioca sull'arbitro (dadi e punteggio li decide lui) ---------- */
-const Gara={ AZIONI:["tira","muovi","attacca","abilita","scegliAb","bevi","rianima","usa","fine","cpu","incontro","gallina","esci","equipa","riprova"],
+const Gara={ AZIONI:["tira","muovi","attacca","abilita","scegliAb","bevi","rianima","usa","fine","passa","cpu","incontro","gallina","esci","equipa","riprova"],
   async entra(w,nuova){ if(!ARBITRO||!Archivio.id||!Cliente.stato) return false; const st=Cliente.stato;
     try{ const kk=await Spinta.sha(Archivio.id), r=await fetch(ARBITRO+"/gara/entra",{method:"POST",body:JSON.stringify({kk,w,nome:st.nome||"",chi:MIO,posti:(st.posti||[]).map(p=>(p&&p.g)||null),nuova:nuova?1:0})}), d=await r.json();
       if(!d.ok||!d.s){ avviso(d.w&&d.w!==w?"La settimana è cambiata: riapri la sfida.":"L'arbitro non è raggiungibile: riprova tra poco."); return false; }
@@ -1611,7 +1658,7 @@ const Gara={ AZIONI:["tira","muovi","attacca","abilita","scegliAb","bevi","riani
     try{ const base=Archivio.ultimo, s=clona(base.s), fatte=[], veri={}; for(const k of this.AZIONI){ veri[k]=Motore[k]; Motore[k]=function(st,...a){ fatte.push([k,...a]); return true; }; }
       let r; try{ r=fn(s); } finally { for(const k in veri) Motore[k]=veri[k]; }
       if(r===false||fatte.length!==1) return false;
-      const risp=await fetch(ARBITRO+"/gara/azione",{method:"POST",body:JSON.stringify({kk:g.kk,w:g.w,rev:base.rev,az:fatte[0]})}), d=await risp.json(); statoRete("ok");
+      const risp=await fetch(ARBITRO+(g.arena?"/arena/azione":"/gara/azione"),{method:"POST",body:JSON.stringify(g.arena?{id:g.arena,kk:g.kk,rev:base.rev,az:fatte[0]}:{kk:g.kk,w:g.w,rev:base.rev,az:fatte[0]})}), d=await risp.json(); statoRete("ok");
       if(d.manca){ avviso("Questa sfida non c'è più: riaprila dalla sala del party."); return false; }
       if(d.s&&Archivio.gara===g) Archivio.ricevi({rev:d.rev,s:d.s}); if(d.ok&&Archivio.ultimo) Spinta.dopo(base.s,Archivio.ultimo.s); return !!d.ok;
     }catch(e){ statoRete("attesa"); return false; } finally { inviando=false; } },
@@ -1788,7 +1835,7 @@ function animaNuove(ev,fatto){ const v=Cliente.vista;
     for(const j of ev.chi2||[]){ const q=v.pos[j]; setTimeout(()=>{ fx({k:"colonna",x:q.x,y:q.y,d:800,c:col}); spruzzo(q.x,q.y,12,[col,"#ffffff"],.8,1.6,1); testo(q.x,q.y,ev.k==="grido"?"+1 dado!":"+3 scudi!",col); },450); }
     setTimeout(fatto,1500); return true; }
   return false; }
-function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
+function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)||animaArena(ev,fatto)) return;
   const v=Cliente.vista, ora=()=>performance.now();
   const testo=(x,y,t,c)=>v.testi.push({x:x*T+8,y:y*T-2,t,c,vita:1});
   const lotta=(bx,by,poi)=>{ v.lotta={da:ev.da,di:ev.di,t0:ora()}; suono("dadi");
@@ -2499,7 +2546,8 @@ const PERGAMENA16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,4,5,8,
 const FONTANA16=[1,0].map(piena=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,7,12,6,"#d8c8ff"); R(g,2,7,12,1,"#ffffff"); R(g,12,8,2,5,"#a890e8"); R(g,4,13,8,2,"#9080d8"); R(g,4,8,8,3,piena?"#20c8f8":"#5a5080"); if(piena){ R(g,5,8,3,1,"#b8f4ff"); R(g,7,3,2,5,"#b8f4ff"); R(g,6,2,4,1,"#e8ffff"); R(g,5,3,1,2,"#b8f4ff"); R(g,10,3,1,2,"#b8f4ff"); } return contorna(c,"#1a0f33"); });
 const PORTALE16=(()=>{ const c=tavola(16,22), g=c.getContext("2d"); R(g,1,4,3,18,"#e8dcff"); R(g,12,4,3,18,"#e8dcff"); R(g,1,4,1,18,"#ffffff"); R(g,14,4,1,18,"#a890e8"); R(g,2,1,12,3,"#fff4d6"); R(g,4,0,8,1,"#ffd84a"); R(g,4,4,8,18,"#2a1466"); R(g,5,6,6,16,"#5a30b8"); R(g,6,9,4,13,"#8a50e0");
   R(g,1,9,1,5,"#28c070"); R(g,2,12,1,3,"#28c070"); R(g,14,7,1,6,"#28c070"); R(g,13,10,1,2,"#78f0a8"); R(g,7,2,2,1,"#ff7ac0"); return contorna(c,"#1a0f33"); })();
-const MSPR=MOSTRI.map((q,t)=>[mostro32(t,0),mostro32(t,1)]);
+const MSPR=MOSTRI.map((q,t)=>q.rivale!=null?null:[mostro32(t,0),mostro32(t,1)]);
+function figuraRivale(m){ const h=Cliente.stato&&Cliente.stato.eroi[m.er]; try{ return sprEroe(CLASSI[m.er].id,h&&h.eq,null); }catch(e){ return MSPR[0]; } }
 const TRAPPOLA=oggetto32("trappola"), POZIONE=oggetto32("pozione"), FORZIERE=oggetto32("forziere"), PERGAMENA=oggetto32("pergamena"), FONTANA=[oggetto32("fontana",1),oggetto32("fontana",0)], PORTALE=oggetto32("portale");
 const TRAPPOLA16=(()=>{ const c=tavola(16,16), g=c.getContext("2d"); R(g,2,2,12,12,"rgba(30,8,40,.55)"); R(g,2,2,12,1,"#ff4a5a"); R(g,2,13,12,1,"#ff4a5a"); R(g,2,2,1,12,"#ff4a5a"); R(g,13,2,1,12,"#ff4a5a");
   for(const [x,y] of [[4,4],[8,4],[11,5],[5,9],[9,9]]){ R(g,x,y,1,4,"#dfe8ff"); R(g,x+1,y+1,1,3,"#98a8d0"); R(g,x,y-1,1,1,"#ffffff"); } return c; })();
@@ -2766,14 +2814,15 @@ function ciclo(ora){
   if(v.viviM!==M){ v.viviM=M; v.vivi=new Map(); v.morti=[]; }
   { const ora2=new Map(); for(const m of v.mostri) ora2.set(m.id,m); let persi=[]; for(const [id,q] of v.vivi) if(!ora2.has(id)) persi.push(q); if(persi.length<=4) for(const q of persi) if(v.visto[Math.round(q.y)*M.W+Math.round(q.x)]) v.morti.push({x:q.x,y:q.y,tp:q.t,f:q.f,t0:ora});
     v.vivi=new Map(); for(const m of v.mostri) v.vivi.set(m.id,{x:m.x,y:m.y,t:m.t,f:(AN["m"+m.id]||{}).f||0}); }
-  for(const q of v.morti){ const k=(ora-q.t0)/460; if(k>=1) continue; const G2=MOSTRI[q.tp].grande, w=G2?32:16, im=MSPR[q.tp][0]; g.save(); g.translate(Math.round(q.x*T)+8,Math.round(q.y*T)+14-k*5); g.scale((q.f?-1:1)*(1+k*.5),1-k*.75); g.globalAlpha=1-k; g.drawImage(im,-w/2,-w,w,w); g.globalCompositeOperation="lighter"; g.globalAlpha=(1-k)*.9; g.drawImage(im,-w/2,-w,w,w); g.restore();
+  for(const q of v.morti){ const k=(ora-q.t0)/460; if(k>=1) continue; const G2=MOSTRI[q.tp].grande, w=G2?32:16, im=(MSPR[q.tp]||sprEroe(CLASSI[MOSTRI[q.tp].rivale].id,null,null))[0]; g.save(); g.translate(Math.round(q.x*T)+8,Math.round(q.y*T)+14-k*5); g.scale((q.f?-1:1)*(1+k*.5),1-k*.75); g.globalAlpha=1-k; g.drawImage(im,-w/2,-w,w,w); g.globalCompositeOperation="lighter"; g.globalAlpha=(1-k)*.9; g.drawImage(im,-w/2,-w,w,w); g.restore();
     g.fillStyle="rgba(255,255,255,"+(1-k)*.8+")"; for(let j=0;j<6;j++){ const a=j*1.05+q.x; g.fillRect(Math.round(q.x*T+8+Math.cos(a)*k*(G2?20:11)),Math.round(q.y*T+7+Math.sin(a)*k*(G2?16:8)-k*4),k<.5?2:1,k<.5?2:1); } }
   v.morti=v.morti.filter(q=>ora-q.t0<460);
   for(const m of v.mostri){ const rx=Math.round(m.x), ry=Math.round(m.y); if(!inVista(rx,ry)||!v.visto[ry*M.W+rx]) continue; let X=Math.round(m.x*T), Y=Math.round(m.y*T);
     if(v.spinta&&v.spinta.m===m.id){ const d=spinta(); X+=d[0]; Y+=d[1]; }
     { const a=muovi("m"+m.id,m.x,m.y), G2=MOSTRI[m.t].grande, cp=colpoDi(v.spinta&&v.spinta.m===m.id); if(cp!=null&&v.spinta.dx) a.f=v.spinta.dx<0?1:0;
       ombraT(g,X+8,Y+15,G2?11:6); if(G2) auraBoss(g,m.t,X+8,Y,t);
-      figura(g,MSPR[m.t][Math.floor(t*3+m.id)%2],X+8,Y+14-(m.t===3?3+Math.round(Math.sin(t*6+m.id)):0),G2?32:16,G2?32:16,{flip:MOSTRI[m.t].fermo?0:a.f,passo:a.p,colpo:cp,lampo:lampoSu(rx,ry),idle:IDLE38[m.t]!==undefined?IDLE38[m.t]:4,tt:t+m.id*1.7});
+      if(m.er!=null){ g.fillStyle="rgba(255,60,80,.55)"; g.beginPath(); g.ellipse(X+8,Y+14,7,3,0,0,6.3); g.fill(); }
+      figura(g,(m.er!=null?figuraRivale(m):MSPR[m.t])[m.er!=null?0:Math.floor(t*3+m.id)%2],X+8,Y+14-(m.t===3?3+Math.round(Math.sin(t*6+m.id)):0),G2?32:16,G2?32:16,{flip:MOSTRI[m.t].fermo?0:a.f,passo:a.p,colpo:cp,lampo:lampoSu(rx,ry),idle:IDLE38[m.t]!==undefined?IDLE38[m.t]:4,tt:t+m.id*1.7});
       if(cp!=null) fendente(X+8,Y+7); }
     const pvMax=m.pm||MOSTRI[m.t].pv, by=MOSTRI[m.t].grande?Y-23:Y-6; if(m.pv<pvMax||MOSTRI[m.t].grande) barre.push({x:MOSTRI[m.t].grande?X-5:X+1,y:by-1,w:MOSTRI[m.t].grande?24:12,f:m.pv/pvMax,m:1,g:MOSTRI[m.t].grande?1:0});
     if(!Cliente.occupato&&bersagliMiei.some(q=>q.id===m.id)){ const a=Math.floor(t*4)%2; g.fillStyle="#ff3b4a";
@@ -2893,7 +2942,7 @@ function disegnaSala(){
 }
 function aggiornaGioco(){
   const st=Cliente.stato;
-  $("capitolo").textContent=(st.sfida?"Sfida · ":st.livello>=LIVELLI.length?"Profondità "+(st.livello+1-LIVELLI.length)+" · ":"Cap."+(st.livello+1)+" ")+LIV(st).titolo; $("conta").textContent=testoObiettivo(st)+" ●"+st.zaino.oro;
+  $("capitolo").textContent=(st.arena?"Arena · ":st.sfida?"Sfida · ":st.livello>=LIVELLI.length?"Profondità "+(st.livello+1-LIVELLI.length)+" · ":"Cap."+(st.livello+1)+" ")+LIV(st).titolo; $("conta").textContent=testoObiettivo(st)+" ●"+st.zaino.oro;
   const sq=$("squadra"); sq.textContent="";
   CLASSI.forEach((c,i)=>{ const d=el("div","eroe"+(st.fase==="gioco"&&st.turno===i?" attivo":"")+(Cliente.mio(i)?" mio":""));
     d.appendChild(ritratto(c.id,36,st.eroi[i].eq,st.eroi[i].sp)); d.appendChild(el("div","n",c.nome)); d.appendChild(el("div","c",chiControlla(st,i))); d.appendChild(el("div","g",(st.eroi[i].pv>0?"♥"+st.eroi[i].pv+"/"+vitaMax(st.eroi[i]):"a terra")+" ◆"+st.eroi[i].framm));
@@ -2913,7 +2962,7 @@ function aggiornaTurno(inAnimazione){
   tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none"; $("bUscita").style.display="none";
   if(st.fase!=="gioco"){ bd.style.display="none"; bf.style.display="none"; modoAb=false; return; }
   if(!inAnimazione&&st.uscire!=null&&[0,1,2,3].some(i=>Cliente.mio(i))&&(Cliente.mio(st.uscire)||!st.posti[st.uscire].g)){ $("bUscita").style.display="block"; const k=st.seme+":"+st.livello+":"+st.uscireN; if(uscitaChiesta!==k){ uscitaChiesta=k; if(Cliente.mio(st.uscire)) chiediUscita(); else avviso(CLASSI[st.uscire].nome.split(" ")[0]+" è all'uscita: quando volete, «Esci dal capitolo»"); } }
-  if(inAnimazione||st.turno===4){ bd.style.display="block"; bd.disabled=true; bf.style.display="none"; bd.textContent=st.turno===4&&!inAnimazione?"Si muovono i nemici…":"…"; if(st.turno===4&&!inAnimazione) tn.textContent="Turno dei nemici"; return; }
+  if(inAnimazione||st.turno===4){ bd.style.display="block"; bd.disabled=true; bf.style.display="none"; bd.textContent=st.turno===4&&!inAnimazione?(st.arena?"Muove l'altra squadra…":"Si muovono i nemici…"):"…"; if(st.turno===4&&!inAnimazione) tn.textContent=st.arena?"Turno dell'altra squadra":"Turno dei nemici"; return; }
   const c=CLASSI[st.turno], h=st.eroi[st.turno], mio=Cliente.mio(st.turno), umano=!!st.posti[st.turno].g, b=el("b",null,c.nome);
   if(mio&&!st.agito&&(st.passo==="tiro"||st.passo==="dopo")) bersagliMiei=bersagli(MAPPA,Cliente.vista.visto,st,st.turno);
   if(mio&&st.zaino.pozioni>0&&h.pv<vitaMax(h)){ bp.style.display="block"; bp.textContent="Pozione ×"+st.zaino.pozioni+" (+3 ♥)"; }
@@ -3153,8 +3202,8 @@ function mostraPremi(){
     p.appendChild(el("h3",null,"TROFEI DEL PARTY")); const B=st.best||{}, tot=Object.values(B).reduce((a,b)=>a+b,0), leg=posseduti(st).filter(k=>OGG[k]&&OGG[k].leg);
     p.appendChild(el("div","rigaUp","Capitoli superati: "+(st.livello+1)+(st.infinito?" (cripte senza fine: profondità record "+Math.max(0,(st.record||0)-LIVELLI.length)+")":" di "+LIVELLI.length)+" · Missioni secondarie riuscite: "+(st.mfatte||0)+" · Pergamene lette: "+(st.perg||0)+" · Galline dorate incontrate: "+(st.galline||0)));
     p.appendChild(el("div","rigaUp","Oggetti leggendari ("+leg.length+" di "+Object.values(OGG).filter(o=>o.leg).length+"): "+(leg.map(k=>OGG[k].n).join(", ")||"nessuno ancora")));
-    p.appendChild(el("h3",null,"BESTIARIO · "+tot+" NEMICI SCONFITTI · "+Object.keys(B).length+" TIPI SU "+MOSTRI.filter(m=>!m.fermo).length));
-    const gr=el("div","scelte"); gr.style.gridTemplateColumns="repeat(3,1fr)"; MOSTRI.forEach((m,t)=>{ if(m.fermo) return; const d=el("div","scelta"), n=B[t]||0; d.style.cssText="text-align:center;padding:6px 2px;font-size:7px;line-height:1.5"; const c=tavola(32,32); if(n){ const sp=MSPR[t][0]; c.getContext("2d").drawImage(sp,0,0,sp.width,sp.height,0,0,32,32); } else { const g=c.getContext("2d"); g.fillStyle="#3a2a5a"; g.fillRect(8,6,16,20); g.fillStyle="#fff4d6"; g.fillRect(14,11,4,6); g.fillRect(14,20,4,3); } c.style.cssText="width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px"; d.appendChild(c); d.appendChild(document.createTextNode(n?m.nome+" ×"+n:"???")); gr.appendChild(d); }); p.appendChild(gr);
+    p.appendChild(el("h3",null,"BESTIARIO · "+tot+" NEMICI SCONFITTI · "+Object.keys(B).length+" TIPI SU "+MOSTRI.filter(m=>!m.fermo&&m.rivale==null).length));
+    const gr=el("div","scelte"); gr.style.gridTemplateColumns="repeat(3,1fr)"; MOSTRI.forEach((m,t)=>{ if(m.fermo||m.rivale!=null) return; const d=el("div","scelta"), n=B[t]||0; d.style.cssText="text-align:center;padding:6px 2px;font-size:7px;line-height:1.5"; const c=tavola(32,32); if(n){ const sp=MSPR[t][0]; c.getContext("2d").drawImage(sp,0,0,sp.width,sp.height,0,0,32,32); } else { const g=c.getContext("2d"); g.fillStyle="#3a2a5a"; g.fillRect(8,6,16,20); g.fillStyle="#fff4d6"; g.fillRect(14,11,4,6); g.fillRect(14,20,4,3); } c.style.cssText="width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px"; d.appendChild(c); d.appendChild(document.createTextNode(n?m.nome+" ×"+n:"???")); gr.appendChild(d); }); p.appendChild(gr);
   }
   { const n=Chat.nonLetti(); p.appendChild(bottone("Chat del party"+(n?" ("+n+" nuovi)":""),"blu piccolo",()=>Chat.mostra(!Chat.aperta))); }
   if(!deciso(st)) p.appendChild(el("div","rigaUp","Prima di ripartire c'è una decisione da prendere tutti insieme: la trovate in Piazza."));
@@ -3194,6 +3243,9 @@ const GRAZIE_URL="https://paypal.me/toskurim";
 function birra(p,breve){ const b=el("div","birra"); if(!breve){ b.appendChild(el("b",null,"«ADESSO, UNA BIRRA.»")); b.appendChild(el("p",null,"Il gioco è gratis e lo resterà. Se vi è piaciuto arrivare fin qui, potete ringraziare chi l'ha fatto: è del tutto facoltativo.")); }
   const a=el("a","btn piccolo",breve?"Offri una birra a Durgan (facoltativo)":"Offri una birra a Durgan"); a.href=GRAZIE_URL; a.target="_blank"; a.rel="noopener noreferrer"; b.appendChild(a); b.appendChild(el("small",null,"Si apre PayPal in un'altra scheda. Il gioco non vede né conserva alcun dato di pagamento.")); p.appendChild(b); }
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
+  if(st.arena){ const vinta=st.arena.vince===st.arena.io, altri=(st.arena.nomi||[])[1-st.arena.io]||"l'altra squadra"; p.appendChild(el("h3",null,"ARENA")); p.appendChild(el("h2",null,vinta?"Vittoria!":"Sconfitta"));
+    p.appendChild(el("p",null,vinta?(st.arena.resa?"La squadra «"+altri+"» ha lasciato la partita: la vittoria è vostra.":"Avete mandato a terra tutta la squadra «"+altri+"». Ben giocata."):(st.arena.resa?"Avete lasciato la partita.":"La squadra «"+altri+"» vi ha battuti. La rivincita è a un tocco di distanza.")));
+    p.appendChild(bottone("Torna alla sala del party","",()=>Gara.esci())); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); return; }
   if(st.sfida){ const S=st.sfida, k="vd_sfida_"+S.w; p.appendChild(el("h3",null,"SFIDA DELLA SETTIMANA")); p.appendChild(el("h2",null,S.p+" punti")); p.appendChild(el("p",null,"Giri: "+(S.giri||0)+" · Sconfitte: "+(S.r||0)+" · «"+LIV(st).titolo+"»"));
     const c=el("div"); p.appendChild(el("h3",null,"CLASSIFICA")); p.appendChild(c);
     if(Archivio.gara){ classifica(S.w,c); p.appendChild(bottone("Rigioca la sfida","blu",()=>Gara.entra(S.w,true))); p.appendChild(bottone("Torna alla sala del party","",()=>Gara.esci())); p.appendChild(bottone("Esci","rosa",()=>Cliente.esci())); return; }
@@ -3301,6 +3353,7 @@ $("bInstalla").onclick=()=>{ suono("tasto"); if(invitoApp){ invitoApp.prompt(); 
       :tel?"Tocca i tre puntini del browser in alto a destra, poi «Installa app» oppure «Aggiungi a schermata Home».":"Nella barra degli indirizzi, a destra, c'è un'icona con uno schermo e una freccia: cliccala e scegli «Installa». In alternativa: menu del browser, «Trasmetti, salva e condividi», «Installa pagina come app»."); } };
 $("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
 $("bSfida").onclick=()=>{ suono("tasto"); apriSfida(); };
+$("bArena").onclick=()=>{ suono("tasto"); if(!ARBITRO){ avviso("In modalità prova l'arena non c'è."); return; } apriArena(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
 $("bFermo").onclick=()=>{ meteRaggiungibili=null; agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
 $("bFine").onclick=()=>{ bersagliMiei=[]; agisci(s=>mioTurno(s)?Motore.fine(s):false); };
