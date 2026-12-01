@@ -1,0 +1,11 @@
+# Configurazione per pubblicare l'arbitro da GitHub (Cloudflare Workers Builds).
+# Cartella radice del progetto su Cloudflare: strumenti/arbitro
+name = "hollowbell-arbitro"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hollowbell"
+database_id = "62e3d879-262d-4e83-8947-3c03aaa75c1e"
