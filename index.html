@@ -176,6 +176,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <input class="campo" id="pass" maxlength="24" placeholder="Parola segreta" autocomplete="off">
     <button class="btn" id="bCrea">Crea un nuovo party</button>
     <button class="btn blu" id="bEntra">Entra in un party</button>
+    <button class="btn piccolo blu" id="bArena0" style="margin-top:10px">Arena: party contro party</button>
   </div>
   <div class="tenue centro" style="font-size:7px;margin-top:8px">La partita resta salvata: ognuno gioca quando può.<br>I posti senza giocatore li muove il computer.</div>
 </section>
@@ -229,7 +230,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.1";
+const VERSIONE = "3.13.2";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1537,6 +1538,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13.2","1 dic 2026",["Il tasto «Arena: party contro party» c'è anche nella schermata del titolo: entra nel tuo ultimo party e apre subito l'arena."]],
  ["3.13.1","1 dic 2026",["Arena e sfida della settimana si aprono anche a partita in corso: tasto con la spada in alto, accanto al diario. Prima si trovavano solo nella sala del party, che chi è già in viaggio non vede più."]],
  ["3.13","1 dic 2026",["Arena: party contro party. Due squadre di quattro eroi uguali per tutti, mappa grande e tutta in vista, turni di squadra. Si trova un avversario per caso oppure con un codice da dare agli amici. Dadi e risultati li decide l'arbitro."]],
  ["3.12.1","1 dic 2026",["Avvisi a gioco chiuso: ora arrivano anche a chi usa nomi diversi nei vari party."]],
@@ -3331,9 +3333,17 @@ async function entra(crea){
       const s=Motore.nuovo(party,nome); Motore.prendi(s,0,nome); if(!await Archivio.scrivi(1,s)){ avviso("Non riesco a creare il party: riprova"); Archivio.chiudi(); return; } }
     else { if(!d){ avviso("Nessun party con questo nome e questa password"); Archivio.chiudi(); return; } Archivio.ricevi(d); }
     Cliente.party={n:party,p:pass}; ricordaParty(party,pass); Archivio.ascolta(); Chat.apri(Archivio.id); try{ Spinta.iscrivi(); }catch(e){}
+    if(versoArena){ versoArena=false; let n=0; const t=setInterval(()=>{ if(++n>25||Archivio.gara){ clearInterval(t); return; } if(Cliente.stato){ clearInterval(t); apriArena(); } },300); }
   }catch(e){ avviso("Archivio non raggiungibile: controlla la connessione"); Archivio.chiudi(); }
   finally{ entrando=false; }
 }
+let versoArena=false;
+$("bArena0").onclick=()=>{ suono("tasto"); if(!ARBITRO){ avviso("In modalità prova l'arena non c'è."); return; }
+  const pieno=()=>($("party").value||"").trim().length>=3&&($("pass").value||"").length>=3;
+  if(!pieno()){ const q=partySalvati()[0]; if(q&&q.n&&q.p){ $("party").value=q.n; $("pass").value=q.p; if(!($("nome").value||"").trim()&&q.g) $("nome").value=q.g; } }
+  versoArena=true;
+  if(pieno()&&($("nome").value||"").trim()) entra(false);
+  else avviso("L'arena si gioca party contro party: scrivi nome, party e password ed entra (oppure crea un party). Poi l'arena si apre da sola."); };
 $("bCrea").onclick=()=>{ suono("tasto"); entra(true); };
 $("bEntra").onclick=()=>{ suono("tasto"); entra(false); };
 $("bInizia").onclick=()=>{ agisci(s=>Motore.inizia(s)); };
