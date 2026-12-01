@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.9.3
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.10
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.9.3";
+const VERSIONE = "3.10";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -514,8 +514,8 @@ function tempoFa(ms){ const d=Date.now()-ms; if(d<90e3) return "just now"; if(d<
    ===================================================================== */
 const MAPPE={};
 function storia(s){ return !s.sfida&&s.livello<LIVELLI.length; }
-function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); return MAPPE[k]; }
-function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
+function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); const M=MAPPE[k]; M.chiusi=null; if(s.chiusi&&s.chiusiK===k) for(const b of s.chiusi) if(!b.on){ (M.chiusi=M.chiusi||{})[b.y*M.W+b.x]=1; } return M; }
+function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; if(M.chiusi&&M.chiusi[y*M.W+x]) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
 function muro(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return true; const t=M.g[y][x]; return t==="#"||t==="L"; }
 function generaLivello(n,seme,Lx){
   const r=casuale((seme>>>0)+n*7919+1), ri=(a,b)=>a+Math.floor(r()*(b-a+1)), L=Lx||LIVELLI[n%LIVELLI.length], bio=BIOMI[L.bioma];
@@ -749,7 +749,21 @@ const Motore={
       const a=st[1+sm%L], b=st[1+(sm+Math.max(1,L>>1))%L], la=liberi(a), lb=liberi(b), tipo=sm%3, mezzo=l=>l[l.length>>1];
       if(tipo===1&&la.length>=5){ [0,la.length>>1,la.length-1].forEach(j=>s.cose.push({k:"runa",x:la[j][0],y:la[j][1]})); s.mec="rune"; }
       else if(a!==b&&la.length&&lb.length){ const p=mezzo(la), q=mezzo(lb); if(tipo===0){ s.cose.push({k:"leva",x:p[0],y:p[1]},{k:"sig",x:q[0],y:q[1]}); s.mec="leva"; } else { s.cose.push({k:"port",x:p[0],y:p[1]},{k:"port",x:q[0],y:q[1]}); s.mec="port"; } } }
-    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo,mec:s.mec}); },
+    s.chiusi=null; s.chiusiK=null; M.chiusi=null;
+    if(n>0&&M.stanze&&M.stanze.length>=3){ const st=M.stanze, L=st.length-1, sm=(s.seme>>>0)%100000+n*11, occ=(x,y)=>s.cose.some(o=>o.x===x&&o.y===y)||s.frammenti.some(f=>f.x===x&&f.y===y)||s.mostri.some(q=>q.x===x&&q.y===y)||s.trappole.some(t=>t.x===x&&t.y===y)||s.eroi.some(h=>h.x===x&&h.y===y)||(M.uscita&&M.uscita.x===x&&M.uscita.y===y)||(M.gallina&&M.gallina.x===x&&M.gallina.y===y);
+      const liberi=r=>{ const o=[]; for(let y=r.y+1;y<r.y+r.h-1;y++) for(let x=r.x+1;x<r.x+r.w-1;x++) if(M.g[y]&&M.g[y][x]==="."&&!occ(x,y)) o.push([x,y]); return o; };
+      // stanza a tema
+      { const la=liberi(st[1+(sm+2)%L]); if(la.length>=4){ const p=la[la.length>>1], bio=Object.keys(BIOMI).find(k=>BIOMI[k]===M.bio)||"cripta", tipi=Object.keys(ARREDI); s.cose.push({k:"arredo",a:(sm%3===0?tipi[sm%4]:TEMA_ARREDO[bio])||"altare",x:p[0],y:p[1]}); } }
+      // pavimento che cede: tre caselle in fila in una stanza, si possono aggirare
+      { const r=st[1+(sm+4)%L], la=liberi(r); if(la.length>=9&&r.w>=5){ const riga=la.filter(c=>c[1]===la[la.length>>1][1]).slice(0,3); if(riga.length===3&&riga[2][0]-riga[0][0]===2) riga.forEach(c=>{ if(!occ(c[0],c[1])) s.cose.push({k:"crepa",x:c[0],y:c[1]}); }); } }
+      // zona facoltativa chiusa da una porta (chiave) o da un ponte levatoio (leva)
+      { const C=camera38(s,M); if(C.length){ const c=C[sm%C.length], W=M.W, dentro=(x,y)=>camminabile(M,x,y)&&!c.vis[y*W+x], fuori=(x,y)=>c.vis[y*W+x]===1;
+          let premio=null, attiva=null, bd=-1; for(let y=1;y<M.H-1;y++) for(let x=1;x<W-1;x++){ if(M.g[y][x]!=="."||occ(x,y)) continue; const d=Math.abs(x-c.x)+Math.abs(y-c.y);
+            if(dentro(x,y)){ if(!premio||d>premio[2]) premio=[x,y,d]; } else if(fuori(x,y)&&d>=6){ const k=(d*7+x*13+y*29+sm)%97; if(k>bd){ bd=k; attiva=[x,y]; } } }
+          if(premio&&attiva){ const tipo=c.t==="D"?"porta":"ponte"; s.chiusi=[{x:c.x,y:c.y,k:tipo,on:0}]; s.chiusiK=n+":"+s.seme+":"+((s.vie&&s.vie[n])||"a");
+            s.cose.push({k:"forz",c:"ogg",x:premio[0],y:premio[1]}); s.cose.push(tipo==="porta"?{k:"chiavetta",x:attiva[0],y:attiva[1]}:{k:"leva",per:"ponte",x:attiva[0],y:attiva[1]}); } } }
+      mappaDi(s); }
+    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo,mec:s.mec,chiuso:s.chiusi?s.chiusi[0].k:null}); },
   attivi(s,v){ const W=mappaDi(s).W; return s.mostri.filter(m=>v[m.y*W+m.x]&&!MOSTRI[m.t].fermo); },
   tuttiKo(s){ return s.eroi.every(h=>h.pv<=0); },
   sconfitta(s){ s.persi=(s.persi||0)+1; s.incontro=null; s.fase="sconfitta"; s.dadi=null; this.ev(s,{t:"sconfitta"}); },
@@ -897,8 +911,8 @@ const Motore={
   muovi(s,x,y){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
     if(!da[k]||occupata(s,x,y,i)) return false;
-    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0; const racc=[];
-    for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
+    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
+    for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
         if(o.k==="poz"){ s.zaino.pozioni++; racc.push({k:"poz",i:n}); s.cose.splice(jc,1); }
@@ -907,6 +921,10 @@ const Motore={
         else if(o.k==="perg"){ racc.push({k:"perg",n:o.n,i:n}); s.cose.splice(jc,1); s.perg=(s.perg||0)+1; }
         else if(o.k==="png"){ s.incontro={i:o.i,e:i,q:o.q}; racc.push({k:"png",i:n}); s.cose.splice(jc,1); }
         else if(o.k==="ric"){ if(o.e===i){ const B=[["vita",2],["dif",1],["att",1],["mag",1]][i]; h.stat[B[0]]+=B[1]; if(B[0]==="vita") h.pv+=2; s.ric=s.ric||{}; s.ric[s.livello]=1; racc.push({k:"ric",e:i,i:n}); s.cose.splice(jc,1); } else racc.push({k:"ricno",e:o.e,i:n}); }
+        else if(o.k==="leva"&&o.per){ if(!o.on){ o.on=1; (s.chiusi||[]).forEach(b=>b.on=1); mappaDi(s); racc.push({k:"apre",q:"ponte",i:n}); } }
+        else if(o.k==="chiavetta"){ s.cose.splice(jc,1); (s.chiusi||[]).forEach(b=>b.on=1); mappaDi(s); racc.push({k:"apre",q:"porta",i:n}); }
+        else if(o.k==="crepa"){ o.k="maceria"; if(i===1) racc.push({k:"crollo",nano:1,i:n}); else { h.pv=Math.max(1,h.pv-1); cede=1; racc.push({k:"crollo",i:n}); } }
+        else if(o.k==="arredo"){ if(!o.u){ o.u=1; if(o.a==="altare") s.eroi.forEach(c=>{ if(c.pv>0) c.pv=Math.min(vitaMax(c),c.pv+2); }); else if(o.a==="armi") h.ba=Math.min(2,(h.ba||0)+1); else if(o.a==="leggio") h.ab=0; else { h.pv=Math.min(vitaMax(h),h.pv+2); s.zaino.pozioni++; } racc.push({k:"arredo",a:o.a,i:n}); } }
         else if(o.k==="leva"){ if(!o.on){ o.on=1; const z=s.cose.find(q=>q.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; racc.push({k:"leva",i:n}); } } }
         else if(o.k==="sig"){ racc.push({k:"signo",i:n}); }
         else if(o.k==="runa"){ if(!o.on){ o.on=1; const tt=s.cose.filter(q=>q.k==="runa"), ac=tt.filter(q=>q.on).length; if(ac===tt.length){ const q=14+rnd(8); s.zaino.oro+=q; s.zaino.pozioni++; s.zaino.mat=(s.zaino.mat||0)+2; s.enigmi=(s.enigmi||0)+1; racc.push({k:"rune",q,i:n}); } else racc.push({k:"runa",a:ac,di:tt.length,i:n}); } }
@@ -1030,7 +1048,7 @@ const Motore={
       return this.tira(s); }
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } return this.fine(s); }
     const lim=this.passi(s), tutto=raggiungibili(M,v,s,i,9999), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length;
-    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>s.cose.some(o=>o.k==="port"&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
+    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>s.cose.some(o=>(o.k==="port"||o.k==="crepa")&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
     const sosta=(x,y,q)=>!(q.d>0&&occupata(s,x,y,i))&&!trappola(x,y);
     const vai=(x,y)=>{ let via=percorso(tutto,x,y).slice(0,lim+1); while(via.length>1&&(occupata(s,via[via.length-1][0],via[via.length-1][1],i)||trappola(via[via.length-1][0],via[via.length-1][1]))) via.pop(); const u=via[via.length-1]; return this.muovi(s,u[0],u[1]); };
     const gruppo=(x,y)=>{ let d=99; s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0) d=Math.min(d,man(c,{x,y})); }); return d; };
@@ -1494,11 +1512,12 @@ function disegnaStendardo(g,v,ora){ const b=v.stendardo; if(!b) return; const e=
   g.imageSmoothingEnabled=false; const sw=im.width, sh=Math.round(im.height*.72), dw=Math.round((H-8)*sw/sh); g.drawImage(im,0,0,sw,sh,22+sl,Y+4,dw,H-8);
   g.textAlign="left"; g.fillStyle="#fffaf0"; g.font="13px 'Press Start 2P',ui-monospace,monospace"; g.fillText(MOSTRI[b.mt].nome.toUpperCase(),40+dw-sl,Y+40);
   let fs=22; const tx=POTERI[b.mt]||"POWER"; do{ g.font=fs+"px 'Press Start 2P',ui-monospace,monospace"; fs-=2; }while(fs>8&&g.measureText(tx).width>704-(56+dw)); g.fillStyle=col; g.fillText(tx,40+dw-sl,Y+78); g.restore(); }
-function utile38(o,i){ return o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k==="runa")?!o.on:o.k==="ric"?o.e===i:true; }
+function utile38(o,i){ return o.k==="crepa"||o.k==="maceria"?false:o.k==="arredo"?!o.u:o.k==="port"||o.k==="sig"?false:(o.k==="leva"||o.k==="runa")?!o.on:o.k==="ric"?o.e===i:true; }
 const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.10","1 Dec 2026",["Secret rooms: a barred door (needs the key) or a drawbridge (needs the lever) seals an optional area with a chest.","Crumbling floors: cracked tiles hurt and stop whoever crosses them, except the dwarf.","Themed rooms: altar, weapon rack, lectern or pantry, each with its own gift."]],
  ["3.9.3","30 Nov 2026",["Computer-played heroes no longer stop on portals, and if a twin portal is occupied you come out on the tile next to it.","Important messages (levers, runes, keys, hiding places) also stay as a fixed notice, so they don't vanish when the turn changes."]],
  ["3.9.2","30 Nov 2026",["The game is now in English too (the «italiano» link under the title goes back to Italian). Italian and English players can share the same party."]],
  ["3.9","30 Nov 2026",["March: when no enemies are awake nearby, steps count double (3.9.1: it was triple, too much). If one shows up, you stop.","This what's-new page.","Lots of new one-liners for all four heroes.","At the end of a chapter the menu waits until the hero's line can be read."]],
@@ -1557,6 +1576,40 @@ function novitaAllAvvio(){ const b=$("bNovita"); if(b) b.onclick=apriNovita; con
   FRASI.furia=FRASI.furia.concat(["You'll pay for this. With interest!","Who gave you permission to hurt me?","Now it gets serious. I was joking before."]);
   FRASI.extra=FRASI.extra.concat(["My plan B is the same as plan A, but shouting.","If we survive, drinks are on me. If not, on the dwarf.","I counted the enemies. Then I stopped.","Technically we're not lost: we're exploring."]);
 })();
+/* ---------- v3.10: porte a chiave, ponti levatoi, pavimenti che cedono, stanze a tema ---------- */
+const ARREDI={altare:{n:"Altar",txt:"The altar glows: +2 life for everyone."},armi:{n:"Weapon rack",txt:"A well-balanced weapon: +1 attack die until the end of the chapter."},leggio:{n:"Lectern",txt:"An enlightening page: special ability ready again."},dispensa:{n:"Pantry",txt:"Bread, cheese and a forgotten potion: +2 life and +1 potion."}};
+const TEMA_ARREDO={cripta:"altare",fortezza:"armi",biblioteca:"leggio",villaggio:"dispensa",miniera:"armi",vulcano:"armi",bosco:"dispensa",autunno:"dispensa",sommersa:"altare",nuvole:"altare",neve:"dispensa",deserto:"altare",grotta:"leggio",palude:"leggio",funghi:"dispensa"};
+/* trova un passaggio stretto che, chiuso, isola una zona facoltativa: mai l'uscita, mai cio' che serve a finire il capitolo */
+function camera38(s,M){ const W=M.W, H=M.H, h0=s.eroi[0], tot=[]; for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) if(camminabile(M,x,y)) tot.push(y*W+x);
+  const cand=[]; for(let y=2;y<H-2;y++) for(let x=2;x<W-2;x++){ const t=M.g[y][x]; if(t!=="D"&&t!==",") continue; const o=camminabile(M,x-1,y)&&camminabile(M,x+1,y)&&!camminabile(M,x,y-1)&&!camminabile(M,x,y+1), v=camminabile(M,x,y-1)&&camminabile(M,x,y+1)&&!camminabile(M,x-1,y)&&!camminabile(M,x+1,y); if(o||v) cand.push([x,y,t]); }
+  const buoni=[]; for(const [tx,ty,tt] of cand){ if(Math.abs(tx-h0.x)+Math.abs(ty-h0.y)<6) continue; const vis=new Uint8Array(W*H); vis[h0.y*W+h0.x]=1; vis[ty*W+tx]=2; const q=[[h0.x,h0.y]]; let n=1;
+    while(q.length){ const [x,y]=q.pop(); for(const [dx,dy] of DIR){ const a=x+dx,b=y+dy,i=b*W+a; if(!vis[i]&&camminabile(M,a,b)){ vis[i]=1; n++; q.push([a,b]); } } }
+    const fuori=tot.length-1-n; if(fuori<8||fuori>tot.length*.3) continue; const dentro=(x,y)=>camminabile(M,x,y)&&!vis[y*W+x];
+    if(s.eroi.some(e=>dentro(e.x,e.y))||(M.uscita&&dentro(M.uscita.x,M.uscita.y))||s.frammenti.some(f=>dentro(f.x,f.y))) continue;
+    if(s.cose.some(o=>dentro(o.x,o.y)&&(o.c==="chiave"||["ric","leva","sig","runa","port","arredo","crepa"].includes(o.k)))) continue;
+    if(s.mostri.some(m=>dentro(m.x,m.y)&&(MOSTRI[m.t].capo||s.obiettivo==="caccia"||s.obiettivo==="boss"))) continue;
+    buoni.push({x:tx,y:ty,t:tt,vis,fuori}); }
+  return buoni; }
+const PORTA310=tela32(32,32,P=>{ P(4,2,24,28,"#5a3418"); P(6,4,20,26,"#8a5428"); P(6,4,20,2,"#b07838"); for(let k=0;k<3;k++) P(11+k*5,4,1,26,"#5a3418"); P(4,10,24,3,"#6a6a88"); P(4,22,24,3,"#6a6a88"); P(4,10,24,1,"#a0a0c0"); P(4,22,24,1,"#a0a0c0"); P(13,14,7,7,"#ffd84a"); P(13,14,7,1,"#fff4a0"); P(15,16,3,2,"#2a1a40"); P(16,17,1,3,"#2a1a40"); });
+const CHIAVE310=tela32(32,32,P=>{ P(8,8,9,9,"#ffd84a"); P(11,11,3,3,"#2a1a40"); P(8,8,9,2,"#fff4a0"); P(16,12,11,3,"#ffd84a"); P(21,15,2,4,"#ffd84a"); P(25,15,2,3,"#ffd84a"); });
+const PONTE310=[0,1].map(giu=>tela32(32,32,P=>{ P(0,0,32,32,"#0a0622"); P(0,0,32,3,"#2a2050"); P(0,29,32,3,"#2a2050"); for(let k=0;k<5;k++) P(3+k*6,8+((k*7)%13),2,2,"#3a3a78");
+  if(giu){ for(let k=0;k<4;k++){ P(2,2+k*7,28,6,"#a06a30"); P(2,2+k*7,28,1,"#c88a48"); P(2,7+k*7,28,1,"#6a4018"); } P(1,0,2,32,"#5a3418"); P(29,0,2,32,"#5a3418"); }
+  else { P(10,2,12,5,"#a06a30"); P(10,2,12,1,"#c88a48"); P(11,7,1,10,"#9a9ab8"); P(20,7,1,10,"#9a9ab8"); P(14,22,4,4,"#3a3a78"); } }));
+const CREPA310=tela32(32,32,P=>{ const c="#140a30", l="rgba(255,255,255,.25)"; let x=6,y=5; for(let k=0;k<11;k++){ P(x,y,3,2,c); P(x,y+2,2,1,l); x+=(k%3===1?-2:3); y+=2; } x=22;y=7; for(let k=0;k<7;k++){ P(x,y,2,2,c); x-=(k%2?3:1); y+=3; } P(14,14,5,4,c); P(9,22,4,2,c); });
+const MACERIA310=tela32(32,32,P=>{ P(7,20,8,6,"#6a6490"); P(7,20,8,2,"#9a94c0"); P(16,17,9,9,"#5a5480"); P(16,17,9,2,"#8a84b0"); P(12,24,7,4,"#4a4468"); P(22,25,5,3,"#6a6490"); P(5,26,22,1,"rgba(10,5,50,.5)"); });
+const ARREDO310={
+ altare:tela32(32,32,P=>{ P(6,14,20,14,"#c8c0e0"); P(6,14,20,2,"#ffffff"); P(8,16,16,10,"#a098c8"); P(4,26,24,3,"#8078a8"); P(15,2,2,12,"#ffd84a"); P(11,5,10,2,"#ffd84a"); P(7,9,2,5,"#fff4d6"); P(23,9,2,5,"#fff4d6"); P(7,7,2,2,"#ff9a2a"); P(23,7,2,2,"#ff9a2a"); }),
+ armi:tela32(32,32,P=>{ P(4,6,2,22,"#5a3418"); P(26,6,2,22,"#5a3418"); P(4,10,24,2,"#8a5428"); P(4,22,24,2,"#8a5428"); P(9,3,2,22,"#d0d0e8"); P(8,22,4,2,"#ffd84a"); P(9,25,2,3,"#5a3418"); P(15,4,2,24,"#8a5428"); P(13,4,6,5,"#9a9ab8"); P(21,3,2,22,"#d0d0e8"); P(20,22,4,2,"#ffd84a"); P(21,25,2,3,"#5a3418"); }),
+ leggio:tela32(32,32,P=>{ P(14,14,4,12,"#5a3418"); P(9,26,14,3,"#8a5428"); P(5,6,22,9,"#8a5428"); P(7,4,18,9,"#fff4d6"); P(15,4,2,9,"#c8b890"); P(9,6,5,1,"#7a6a50"); P(9,8,5,1,"#7a6a50"); P(9,10,4,1,"#7a6a50"); P(18,6,5,1,"#7a6a50"); P(18,8,5,1,"#7a6a50"); P(18,10,3,1,"#7a6a50"); }),
+ dispensa:tela32(32,32,P=>{ P(4,4,24,24,"#6a4018"); P(6,6,20,6,"#3a2008"); P(6,14,20,6,"#3a2008"); P(6,22,20,5,"#3a2008"); P(8,7,5,5,"#ffd84a"); P(15,8,4,4,"#e8e0d0"); P(21,7,3,5,"#ff5a6a"); P(8,15,4,5,"#c8a0ff"); P(14,16,6,4,"#c88a48"); P(22,15,3,5,"#3ad07a"); P(8,23,7,4,"#e8c890"); P(18,23,6,4,"#a06a30"); }) };
+function disegnaCose310(g,o,X,Y,t){
+  if(o.k==="crepa"){ DS(g,CREPA310,X,Y); return true; }
+  if(o.k==="maceria"){ DS(g,MACERIA310,X,Y); return true; }
+  if(o.k==="chiavetta"){ g.fillStyle="rgba(10,5,50,.4)"; g.fillRect(X+4,Y+13,8,2); DS(g,CHIAVE310,X,Y-2+Math.round(Math.sin(t*3+o.x))); return true; }
+  if(o.k==="arredo"){ g.fillStyle=o.u?"rgba(120,110,160,.10)":"rgba(255,216,74,"+(.10+.05*Math.sin(t*2.5))+")"; g.fillRect(X-T,Y-T,T*3,T*3); R(g,X+2,Y+13,12,2,"rgba(10,5,50,.4)"); if(o.u) g.globalAlpha=.75; DS(g,ARREDO310[o.a]||ARREDO310.altare,X,Y-3); g.globalAlpha=1; if(!o.u&&Math.floor(t*2+o.y)%3===0){ R(g,X+13,Y-4,1,3,"#fff"); R(g,X+12,Y-3,3,1,"#fff"); } return true; }
+  return false; }
+function disegnaChiusi310(g,v,M,t,inVista){ const st=Cliente.stato; if(!st||!st.chiusi||st.chiusiK!==chiaveMappa(st)) return; for(const b of st.chiusi){ if(!v.visto[b.y*M.W+b.x]||(inVista&&!inVista(b.x,b.y))) continue; const X=b.x*T, Y=b.y*T; if(b.k==="ponte") DS(g,PONTE310[b.on?1:0],X,Y); else if(!b.on) DS(g,PORTA310,X,Y-1); } }
+function chiaveMappa(s){ return s.livello+":"+s.seme+":"+((s.vie&&s.vie[s.livello])||"a"); }
 /* ----- sorprese nascoste ----- */
 const GALLINA=[0,1].map(f=>tela32(32,32,P=>{ const o=f?1:0; P(11,14+o,12,9,"#ffd84a"); P(9,16+o,3,5,"#ffd84a"); P(7,14+o,3,4,"#f0b020"); P(11,14+o,8,3,"#fff4a0"); P(20,9+o*2,6,7,"#ffd84a"); P(21,7+o*2,3,2,"#ff3b4a"); P(23,6+o*2,2,2,"#ff3b4a"); P(26,12+o*2,3,2,"#ff8a3a"); P(23,11+o*2,2,2,"#1a0f33"); P(24,15+o*2,2,3,"#ff3b4a"); P(13,18+o,6,3,"#f0b020"); P(13,23,2,5,"#ff8a3a"); P(18,23,2,5,"#ff8a3a"); P(12,27,4,1,"#ff8a3a"); P(17,27,4,1,"#ff8a3a"); P(22,10+o*2,1,1,"#ffffff"); }));
 function vicinoGallina(ev,u){ const M=MAPPA, v=Cliente.vista, q=M&&M.gallina; if(!q||v.gallinaVista||Math.max(Math.abs(u[0]-q.x),Math.abs(u[1]-q.y))>1) return; v.gallinaVista=1; agisci(x=>Motore.gallina(x)); suonoFx("gallina"); spruzzo(q.x,q.y,10,["#ffd84a","#fff4a0"],.8,1); dici({x:q.x,y:q.y},["Cluck."],0); setTimeout(()=>battuta(ev,"gallina"),1700); }
@@ -1579,7 +1632,7 @@ function testo(x,y,t,c){ Cliente.vista.testi.push({x:x*T+8,y:y*T-2,t,c,vita:1});
 function animaEpica(ev,fatto){ const v=Cliente.vista;
   if(ev.t==="furia"){ Musica.capo=2; return false; }
   if(ev.t==="tiro"&&ev.mar){ const pp=v.pos[ev.e]; setTimeout(()=>{ if(pp) testo(Math.round(pp.x),Math.round(pp.y)-1,"Coast clear: steps ×2","#6aff8a"); },900); if(!detto36.marcia){ detto36.marcia=1; avviso("March: as long as no enemies are awake, steps count double."); } else if((ev.q||0)%6===0) setTimeout(()=>battuta(ev,"marcia"),1100); return false; }
-  if(ev.t==="liv"){ if(ev.n===20) setTimeout(()=>ninna(.05),2600); if(ev.mec&&MEC38[ev.mec]) setTimeout(()=>avviso(MEC38[ev.mec]),4200); return false; }
+  if(ev.t==="liv"){ if(ev.n===20) setTimeout(()=>ninna(.05),2600); if(ev.mec&&MEC38[ev.mec]) setTimeout(()=>avviso(MEC38[ev.mec]),4200); if(ev.chiuso) setTimeout(()=>avviso(ev.chiuso==="porta"?"A barred door seals a secret room: find the key.":"A raised drawbridge cuts off a secret room: find the lever."),ev.mec?10500:4200); return false; }
   if(ev.t==="potere"){ const col=AURE[ev.mt]||"255,255,255", c="rgb("+col+")"; v.fuoco={x:ev.x,y:ev.y}; v.segui=-1; camLibera=false; v.stendardo={mt:ev.mt,t0:performance.now()}; suonoFx("esplosione"); bagliore(c,360,.4); trema(4,500); testo(ev.x,ev.y-2,POTERI[ev.mt]||"POWER",c);
     for(let k=0;k<2;k++) setTimeout(()=>fx({k:"anello",x:ev.x,y:ev.y,r0:3,r1:40+k*14,d:650,c,w:3}),k*150);
     if(!detto36[ev.mt]&&SPIEGA[ev.mt]){ detto36[ev.mt]=1; avviso(SPIEGA[ev.mt]); }
@@ -1715,6 +1768,9 @@ function anima(ev,fatto){ if(animaEpica(ev,fatto)||animaNuove(ev,fatto)) return;
       else if(r.k==="ric"){ togli("ric"); momento(r.e); } else if(r.k==="ricno"){ testoA(x,y-1,"This memory is waiting for "+CLASSI[r.e].nome.split(" ")[0],"#ffffff"); }
       else if(r.k==="segr"){ togli("segr"); suono("vittoria"); testoA(x,y-1,"Hiding place: +"+r.q+" coins, +2 materials","#ffd84a"); spruzzo(x,y,16,["#ffd84a","#fff4a0","#5ef8e4"],1.2,1.2,1); }
       else if(r.k==="leva"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="leva"); if(o) o.on=1; const z=v.cose.find(o=>o.k==="sig"); if(z){ z.k="forz"; z.c="ogg"; setTimeout(()=>spruzzo(z.x,z.y,14,["#ffd84a","#ffffff","#c8a0ff"],1,1.1,1),250); } suono("parata"); trema(2,180); testo(x,y-1,"Clunk! A seal breaks","#ffd84a"); avviso("Clunk! A seal breaks: the sealed chest can now be opened."); setTimeout(()=>battuta(ev,"leva"),900); }
+      else if(r.k==="apre"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&(o.k==="chiavetta"||o.k==="leva")); if(o){ if(o.k==="leva") o.on=1; else v.cose.splice(v.cose.indexOf(o),1); } suono("scopri"); trema(2,200); miniPronta=0; testoA(x,y-1,r.q==="porta"?"A key! Somewhere a door opens.":"Clunk! Somewhere a bridge comes down.","#ffd84a"); }
+      else if(r.k==="crollo"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="crepa"); if(o) o.k="maceria"; suono("parata"); trema(3,260); spruzzo(x,y,12,["#9a94c0","#6a6490","#ffffff"],1,1,1); testoA(x,y-1,r.nano?"The dwarf shores it up: no damage.":"The floor gives way! -1 ♥","#ff9a6a"); }
+      else if(r.k==="arredo"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="arredo"); if(o) o.u=1; suono("gemma"); bagliore("#ffd84a",300,.25); spruzzo(x,y,12,["#ffd84a","#ffffff"],1,1,1); testoA(x,y-1,(ARREDI[r.a]||ARREDI.altare).txt,"#ffd84a"); }
       else if(r.k==="signo"){ suono("parata"); testoA(x,y-1,"Sealed: find the lever","#e0b0ff"); }
       else if(r.k==="runa"){ const o=v.cose.find(o=>o.x===x&&o.y===y&&o.k==="runa"); if(o) o.on=1; suono("gemma"); spruzzo(x,y,8,["#5ef8e4","#ffffff"],.7,1); testoA(x,y-1,"Rune "+r.a+" of "+r.di,"#5ef8e4"); }
       else if(r.k==="rune"){ v.cose.forEach(o=>{ if(o.k==="runa") o.on=1; }); suono("vittoria"); bagliore("#5ef8e4",420,.35); spruzzo(x,y,18,["#5ef8e4","#ffd84a","#ffffff"],1.2,1.2,1); testoA(x,y-1,"Puzzle solved! +"+r.q+" coins, +1 potion","#ffd84a"); setTimeout(()=>battuta(ev,"rune"),900); }
@@ -2647,11 +2703,12 @@ function ciclo(ora){
       g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+6,Y+6,4,4); g.fillStyle="#ffffff"; g.fillRect(X+7,Y+7,2,2); } }
   if((M.obiettivo==="chiave"||M.obiettivo==="fuga")&&M.uscita&&inVista(M.uscita.x,M.uscita.y)&&v.visto[M.uscita.y*M.W+M.uscita.x]){ const X=M.uscita.x*T, Y=M.uscita.y*T, aperto=M.obiettivo==="fuga"||(st.zaino&&st.zaino.chiave); DS(g,PORTALE,X,Y-6);
     for(let k=0;k<5;k++){ const a=t*2.2+k*1.26; R(g,Math.round(X+7+Math.cos(a)*3),Math.round(Y+4+Math.sin(a)*5),2,2,aperto?["#5ef8e4","#ff7ac0","#ffd84a","#ffffff","#c8a0ff"][k]:"#6a6088"); } }
+   try{ disegnaChiusi310(g,v,M,t,inVista); }catch(e){}
   for(const o of v.cose){ if(!inVista(o.x,o.y)||!v.visto[o.y*M.W+o.x]) continue; const X=o.x*T, Y=o.y*T;
     if(o.k==="segr"){ if(o.s){ R(g,X+3,Y+6,10,8,"rgba(10,5,50,.35)"); R(g,X+4,Y+7,8,6,"#a8672a"); R(g,X+4,Y+7,8,1,"#ffd84a"); R(g,X+7,Y+9,2,2,"#ffd84a"); if(Math.floor(t*4+o.x)%3===0){ R(g,X+2+Math.floor(t*7)%11,Y+3,1,3,"#fff"); } } continue; }
     if(o.k==="png"){ R(g,X+3,Y+13,10,2,"rgba(10,5,50,.4)"); DS(g,PNGSPR[o.i][Math.floor(t*2+o.x)%2],X,Y-2); const by=Y-9+Math.round(Math.sin(t*4)*1.5); R(g,X+5,by,6,7,"#160a36"); R(g,X+6,by+1,4,5,"#ffd84a"); R(g,X+7,by+2,2,2,"#160a36"); R(g,X+7,by+5,2,1,"#160a36"); continue; }
     if(o.k==="font"){ DS(g,FONTANA[o.u>0?0:1],X,Y-2); if(o.u>0){ const k=Math.floor(t*6)%4; R(g,X+4+k*2,Y+2+(k%2),1,2,"#e8ffff"); } continue; }
-    if(disegnaCose38(g,o,X,Y,t)) continue;
+    if(disegnaCose38(g,o,X,Y,t)||disegnaCose310(g,o,X,Y,t)) continue;
     const b=o.k==="forz"?0:Math.round(Math.sin(t*2.5+o.y)); g.fillStyle="rgba(10,5,50,.4)"; g.fillRect(X+4,Y+13,8,2); DS(g,o.k==="forz"?FORZIERE:o.k==="perg"?PERGAMENA:POZIONE,X,Y-1+b);
     if(o.k==="forz"&&Math.floor(t*3+o.x)%5===0){ R(g,X+12,Y+1,1,3,"#fff"); R(g,X+11,Y+2,3,1,"#fff"); } }
   for(const tr of v.trappole) if(tr.v&&inVista(tr.x,tr.y)&&v.visto[tr.y*M.W+tr.x]) DS(g,TRAPPOLA,tr.x*T,tr.y*T);
