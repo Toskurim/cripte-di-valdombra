@@ -176,7 +176,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <input class="campo" id="pass" maxlength="24" placeholder="Secret word" autocomplete="off">
     <button class="btn" id="bCrea">Create a new party</button>
     <button class="btn blu" id="bEntra">Join a party</button>
-    <button class="btn piccolo blu" id="bArena0" style="margin-top:10px">Arena: party versus party</button>
+    <button class="btn piccolo blu" id="bArena0" style="display:block;width:100%;margin:10px 0 0;padding:11px 10px">Arena: party versus party</button>
   </div>
   <div class="tenue centro" style="font-size:7px;margin-top:8px">The game stays saved: everyone plays when they can.<br>Seats with no player are moved by the computer.</div>
 </section>
@@ -230,7 +230,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.2";
+const VERSIONE = "3.13.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1538,6 +1538,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13.3","1 Dec 2026",["The arena button on the title screen is now as wide as the others instead of sitting off to the left."]],
  ["3.13.2","1 Dec 2026",["The «Arena: party versus party» button is now on the title screen too: it joins your latest party and opens the arena right away."]],
  ["3.13.1","1 Dec 2026",["Arena and weekly challenge can now be opened during a game too: the sword button at the top, next to the journal. Before, they were only in the party room, which those already on the road no longer see."]],
  ["3.13","1 Dec 2026",["Arena: party versus party. Two teams of four heroes, identical for everyone, on a large map in full view, with team turns. Find an opponent at random or with a code to give your friends. Dice and results are decided by the referee."]],

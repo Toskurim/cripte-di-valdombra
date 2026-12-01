@@ -6,7 +6,7 @@ const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.2";
+const VERSIONE = "3.13.3";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
