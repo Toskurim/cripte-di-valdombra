@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.12";
+const VERSIONE = "3.12.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1520,6 +1520,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.12.1","1 Dec 2026",["Alerts with the game closed: they now also reach players who use different names in different parties."]],
  ["3.12","1 Dec 2026",["Certified weekly challenge: it is played separately, without touching the party's game, and dice and score are decided by the referee. The leaderboard starts from scratch."]],
  ["3.11","1 Dec 2026",["Alerts with the game closed: turn them on from the title screen and your phone tells you when it's your turn even when the game is not running. On iPhone the game must be installed as an app."]],
  ["3.10","1 Dec 2026",["Secret rooms: a barred door (needs the key) or a drawbridge (needs the lever) seals an optional area with a chest.","Crumbling floors: cracked tiles hurt and stop whoever crosses them, except the dwarf.","Themed rooms: altar, weapon rack, lectern or pantry, each with its own gift."]],
@@ -1591,8 +1592,8 @@ const Spinta={ k:null, n:-1,
   async chiave(){ if(this.k) return this.k; let k=memoria("vd_vapid"); if(!k){ const r=await fetch(ARBITRO+"/vapid",{cache:"no-store"}); k=(await r.json()).k; if(k) memoria("vd_vapid",k); } return this.k=k; },
   async iscrivi(){ try{ if(!this.puo()||!Avvisi.attivi()) return false; const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
       if(!sub){ const k=await this.chiave(); if(!k) return false; sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:this.u8(k)}); }
-      const g=memoria("vd_nome")||MIO||"", pp=await Promise.all(partySalvati().map(q=>this.sha(idParty(q.n,q.p)))), firma=sub.endpoint+"|"+g+"|"+LINGUA+"|"+pp.join(",");
-      if(firma===memoria("vd_spinta")) return true; const r=await fetch(ARBITRO+"/iscrivi",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint,g,l:LINGUA,pp})}); if(r.ok) memoria("vd_spinta",firma); return r.ok; }catch(e){ return false; } },
+      const g=memoria("vd_nome")||MIO||"", voci=await Promise.all(partySalvati().map(async q=>({p:await this.sha(idParty(q.n,q.p)),g:q.g||g}))), pp=voci.map(v=>v.p), firma=sub.endpoint+"|"+LINGUA+"|"+voci.map(v=>v.p+":"+v.g).join(",");
+      if(firma===memoria("vd_spinta")) return true; const r=await fetch(ARBITRO+"/iscrivi",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint,g,l:LINGUA,pp,voci})}); if(r.ok) memoria("vd_spinta",firma); return r.ok; }catch(e){ return false; } },
   attesi(s){ const posti=s.posti||[]; if(s.fase==="gioco"){ const g=s.turno<4&&posti[s.turno]&&posti[s.turno].g; return g?{tipo:"turno",gg:[g]}:{tipo:"turno",gg:[]}; }
     if(s.fase==="premio"){ const um=[...new Set(posti.map(q=>q&&q.g).filter(Boolean))], pr=s.pronti||{}; return {tipo:"villaggio",gg:um.length>1?um.filter(n=>!pr[n]):[]}; } return {tipo:"turno",gg:[]}; },
   async dopo(prima,s){ try{ if(!ARBITRO||!Archivio.id) return; const a=this.attesi(prima), b=this.attesi(s), io=(MIO||"").toLowerCase(), gg=b.gg.filter(n=>n.toLowerCase()!==io&&(a.tipo!==b.tipo||!a.gg.some(m=>m.toLowerCase()===n.toLowerCase())));
@@ -3249,7 +3250,7 @@ function disegnaLogo(){ const c=$("logo"), g=c.getContext("2d"), t=performance.n
   CLASSI.forEach((k,i)=>g.drawImage(SPR[k.id][Math.floor(t*2+i)%2],14+i*39,59));
   if($("sTitolo").classList.contains("on")) setTimeout(disegnaLogo,160); }
 function partySalvati(){ try{ return JSON.parse(memoria("vd5_party")||"[]"); }catch(e){ return []; } }
-function ricordaParty(n,p){ const l=partySalvati().filter(q=>!(uguale(q.n,n)&&q.p===p)); l.unshift({n,p}); memoria("vd5_party",JSON.stringify(l.slice(0,6))); }
+function ricordaParty(n,p){ const l=partySalvati().filter(q=>!(uguale(q.n,n)&&q.p===p)); l.unshift({n,p,g:MIO||""}); memoria("vd5_party",JSON.stringify(l.slice(0,6))); }
 function preparaTitolo(){
   $("ver").textContent=VERSIONE; disegnaLogo(); try{ novitaAllAvvio(); }catch(e){} try{ Spinta.iscrivi(); }catch(e){}
   const m=$("modo"); m.className=DB_URL?"online":"locale"; m.textContent=DB_URL?"Games saved online: play from any device":"TRIAL MODE: games stay on this device only";
@@ -3273,7 +3274,7 @@ async function entra(crea){
     if(crea){ if(d){ avviso("A party with this name and password already exists: use «Join» or change the name"); Archivio.chiudi(); return; }
       const s=Motore.nuovo(party,nome); Motore.prendi(s,0,nome); if(!await Archivio.scrivi(1,s)){ avviso("Couldn't create the party: try again"); Archivio.chiudi(); return; } }
     else { if(!d){ avviso("No party with this name and password"); Archivio.chiudi(); return; } Archivio.ricevi(d); }
-    Cliente.party={n:party,p:pass}; ricordaParty(party,pass); Archivio.ascolta(); Chat.apri(Archivio.id);
+    Cliente.party={n:party,p:pass}; ricordaParty(party,pass); Archivio.ascolta(); Chat.apri(Archivio.id); try{ Spinta.iscrivi(); }catch(e){}
   }catch(e){ avviso("Archive unreachable: check your connection"); Archivio.chiudi(); }
   finally{ entrando=false; }
 }

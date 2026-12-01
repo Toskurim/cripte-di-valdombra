@@ -2,11 +2,11 @@
 const document={getElementById(){ return null; },querySelectorAll(){ return []; },createElement(){ return {getContext(){ return null; },style:{}}; }}, window={scrollTo(){}}, localStorage={getItem(){ return null; },setItem(){},removeItem(){}};
 const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:()=>Date.now()};
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12.1
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.12";
+const VERSIONE = "3.12.1";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio

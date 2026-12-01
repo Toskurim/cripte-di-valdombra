@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from "node:fs"; import { d1 } from "./d1finto.mjs";
+writeFileSync("./_sfide.mjs","export default "+JSON.stringify(readFileSync("./sfide.txt","utf8"))+";"); writeFileSync("./_worker.mjs",readFileSync("./worker.js","utf8").replace('"./sfide.txt"','"./_sfide.mjs"'));
+const W=(await import("./_worker.mjs")).default, env={DB:d1()}; const inviate=[]; const f0=globalThis.fetch; globalThis.fetch=async(u,o)=>{ inviate.push(String(u)); return {status:201}; };
+const J=async(p,b)=>(await W.fetch(new Request("http://x"+p,b?{method:"POST",body:JSON.stringify(b)}:{}),env)).json();
+const A="a".repeat(64), B="b".repeat(64), ep="https://fcm.googleapis.com/fcm/send/tel1";
+console.log("iscrizione con nomi diversi:",JSON.stringify(await J("/iscrivi",{endpoint:ep,g:"Andrea",l:"it",pp:[A,B],voci:[{p:A,g:"Andrea"},{p:B,g:"Papà"}]})));
+console.log("party A, tocca ad Andrea:",JSON.stringify(await J("/turno",{p:A,gg:["Andrea"],nome:"Lupi"})));
+console.log("party B, tocca a Papà:",JSON.stringify(await J("/turno",{p:B,gg:["Papà"],nome:"Famiglia"})));
+console.log("party B, tocca ad Andrea (nome dell'altro party):",JSON.stringify(await J("/turno",{p:B,gg:["Andrea"],nome:"Famiglia"})));
+console.log("formato vecchio (3.11):",JSON.stringify(await J("/iscrivi",{endpoint:"https://fcm.googleapis.com/fcm/send/tel2",g:"Pippo",l:"it",pp:[A]})), JSON.stringify(await J("/turno",{p:A,gg:["pippo"],nome:"Lupi"})));
+console.log("avvisi spediti:",inviate.length);

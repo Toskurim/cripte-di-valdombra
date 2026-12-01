@@ -3,7 +3,7 @@
 import { Motore, MAPPE, BIOMI, VERSIONE as V_MOTORE } from "./motore.js";
 import SFIDE from "./sfide.txt";
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "2.0";
+const VERSIONE = "2.1";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
@@ -113,9 +113,11 @@ export default {
       if (u.pathname === "/iscrivi") {
         const ep = String(d.endpoint || ""); if (!endpointValido(ep) || ep.length > 1000) return json({ errore: "indirizzo non valido" }, 400);
         const e = await sha(ep), g = pulito(d.g, 24).toLowerCase(), l = d.l === "en" ? "en" : "it", pp = (Array.isArray(d.pp) ? d.pp : []).map(x => pulito(x, 64)).filter(x => /^[0-9a-f]{64}$/.test(x)).slice(0, 30);
+        // un nome per ogni party: lo stesso giocatore puo' chiamarsi in modo diverso nei vari party
+        const voci = Array.isArray(d.voci) ? d.voci.slice(0, 30).map(v => ({ p: pulito(v && v.p, 64), g: pulito(v && v.g, 24).toLowerCase() })).filter(v => /^[0-9a-f]{64}$/.test(v.p) && v.g) : pp.filter(() => g).map(p => ({ p, g }));
         const ops = [env.DB.prepare("DELETE FROM sub WHERE e=?").bind(e)];
-        if (g) for (const p of pp) ops.push(env.DB.prepare("INSERT OR REPLACE INTO sub (e, p, g, endpoint, l) VALUES (?, ?, ?, ?, ?)").bind(e, p, g, ep, l));
-        await env.DB.batch(ops); return json({ ok: true, party: g ? pp.length : 0 });
+        for (const v of voci) ops.push(env.DB.prepare("INSERT OR REPLACE INTO sub (e, p, g, endpoint, l) VALUES (?, ?, ?, ?, ?)").bind(e, v.p, v.g, ep, l));
+        await env.DB.batch(ops); return json({ ok: true, party: voci.length });
       }
       if (u.pathname === "/turno") {
         const p = pulito(d.p, 64); if (!/^[0-9a-f]{64}$/.test(p)) return json({ errore: "party non valido" }, 400);
