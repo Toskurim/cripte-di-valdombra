@@ -1708,5 +1708,22 @@
 "repeat(4,minmax(0,1fr))": "=",
 "3.13.5": "=",
 "avvelena i nemici": "poisons enemies",
-"«Saetta velenosa» e «Arco del serpente» ora dicono cosa fanno: avvelenano i nemici. L'effetto c'era già, mancava solo la scritta (si leggeva «, +1 Magia»).": "«Venom bolt» and «Serpent bow» now say what they do: they poison enemies. The effect was already there, only the text was missing (it read «, +1 Magic»)."
+"«Saetta velenosa» e «Arco del serpente» ora dicono cosa fanno: avvelenano i nemici. L'effetto c'era già, mancava solo la scritta (si leggeva «, +1 Magia»).": "«Venom bolt» and «Serpent bow» now say what they do: they poison enemies. The effect was already there, only the text was missing (it read «, +1 Magic»).",
+"3.14": "=",
+"via": "=",
+"su": "=",
+"Vai": "Go",
+"Vai · ": "Go · ",
+" passo": " step",
+"Lì c'è un compagno": "A teammate is there",
+"Strada annullata.": "Path cancelled.",
+"Lì c'è un compagno: finisci la strada su una casella libera.": "A teammate is there: end the path on a free tile.",
+"Trascina il dito da qui per scegliere la strada, oppure tocca una casella illuminata. Per non muoverti c'è «Resta fermo».": "Drag your finger from here to choose the path, or tap a lit tile. To stay put, use «Stay put».",
+"Passa il mouse sulle caselle per scegliere la strada, oppure clicca una casella illuminata. Per non muoverti c'è «Resta fermo».": "Move the mouse over the tiles to choose the path, or click a lit tile. To stay put, use «Stay put».",
+"La strada puoi sceglierla tu: appoggia il dito sul tuo eroe e trascinalo lungo le caselle, come la manina. Poi premi «Vai». Un tocco su una casella, invece, ci va per la via più corta.": "You can choose the path yourself: put your finger on your hero and drag it along the tiles, like the little hand. Then press «Go». A tap on a tile, instead, takes the shortest way there.",
+"La strada puoi sceglierla tu: passa il mouse sulle caselle partendo dal tuo eroe, come fa la manina, e la via si disegna. Un clic e parte. Se clicchi una casella lontana senza disegnare, ci va per la via più corta.": "You can choose the path yourself: move the mouse over the tiles starting from your hero, like the little hand, and the path is drawn. One click and off you go. If you click a far tile without drawing, the hero takes the shortest way.",
+"La strada la scegli tu. Col mouse: dopo i dadi passa sulle caselle partendo dal tuo eroe, la via si disegna e con un clic parte. Col dito: trascina dal tuo eroe lungo le caselle e premi «Vai». Un tocco secco su una casella va ancora per la via più corta.": "You choose the path. With the mouse: after the dice, move over the tiles starting from your hero, the path is drawn and one click starts it. With a finger: drag from your hero along the tiles and press «Go». A quick tap on a tile still takes the shortest way.",
+"Mentre disegni vedi i passi usati e, in rosso, le caselle pericolose che stai attraversando.": "While you draw you see the steps used and, in red, the dangerous tiles you are crossing.",
+"La guida del primo capitolo lo spiega con una manina che mostra il gesto.": "The first chapter's guide explains it with a little hand showing the gesture.",
+"(pointer:coarse)": "="
 }

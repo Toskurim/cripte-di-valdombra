@@ -61,6 +61,8 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 #tela{width:100%;max-width:min(100vw - 24px, calc((100dvh - 250px) * 176 / 208));height:auto;display:block;
   border:3px solid #6a54d0;box-shadow:0 0 0 3px #0e0a26,0 12px 40px #000a;background:#0e0a26;touch-action:none;cursor:grab}
 #cornice{position:relative;width:100%;display:flex;justify-content:center}
+#bVai{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:auto;min-width:150px;max-width:86%;margin:0;z-index:6;padding:12px 16px;box-shadow:0 0 0 3px #0e0a26,0 6px 14px rgba(0,0,0,.6)}
+#bVai.su{bottom:auto;top:12px}
 #zoom{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:36px;height:36px;border:2px solid #0e0a26;background:#241a60dd;color:#fff;font-size:14px;cursor:pointer;padding:0}
 #turno{width:100%;text-align:center;font-size:11px;line-height:1.5;margin:10px 0 4px;min-height:32px;color:var(--carta)}
@@ -207,7 +209,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
     <button class="btn piccolo blu" id="bSuono">♪</button>
     <button class="btn piccolo rosa" id="bEsci2">✕</button>
   </div>
-  <div id="cornice"><canvas id="tela" width="704" height="832"></canvas><div id="zoom"><button id="zPiu">+</button><button id="zMeno">−</button></div></div>
+  <div id="cornice"><canvas id="tela" width="704" height="832"></canvas><div id="zoom"><button id="zPiu">+</button><button id="zMeno">−</button></div><button class="btn" id="bVai" style="display:none">Go</button></div>
   <div id="guida" style="display:none"></div>
   <div id="turno"></div>
   <div id="azioni">
@@ -231,7 +233,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.5";
+const VERSIONE = "3.14";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -927,10 +929,15 @@ const Motore={
     const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio);
     h.eq[slot]=id; this.allinea(s); if(h.pv>0) h.pv=Math.max(1,Math.min(h.pv,vitaMax(h))); this.ev(s,{t:"eq",e:i,chi:nome,n:o.n}); },
   fine(s){ if(s.fase!=="gioco"||s.turno>3||s.passo!=="dopo") return false; this.prossimo(s); },
-  muovi(s,x,y){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
+  muovi(s,x,y,strada){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
     if(!da[k]||occupata(s,x,y,i)) return false;
-    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
+    // strada scelta a mano: caselle una accanto all'altra, tutte percorribili e in vista, nessuna due volte, non più lunga dei passi
+    let scelta=null; if(strada!=null){ if(!Array.isArray(strada)||!strada.length||strada.length>this.passi(s)||strada.length>80) return false; const viste=new Set([chiave(h.x,h.y)]); let cx=h.x, cy=h.y;
+      for(const c of strada){ if(!Array.isArray(c)||c.length!==2||!Number.isInteger(c[0])||!Number.isInteger(c[1])) return false; const kk=chiave(c[0],c[1]);
+        if(Math.abs(c[0]-cx)+Math.abs(c[1]-cy)!==1||viste.has(kk)||!camminabile(M,c[0],c[1])||!v[c[1]*M.W+c[0]]||s.mostri.some(m=>m.x===c[0]&&m.y===c[1])) return false; viste.add(kk); cx=c[0]; cy=c[1]; }
+      if(cx!==x||cy!==y) return false; scelta=[[h.x,h.y]].concat(strada.map(c=>[c[0],c[1]])); }
+    const intera=scelta||percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
     for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
@@ -1220,6 +1227,7 @@ const Avvisi={ cache:{}, detti:{}, tG:0, titolo0:document.title,
 const GUIDA=[
   ["tiro",q=>q.mio&&q.st.passo==="tiro","It's your turn! Tap «Roll the dice»: the two dice added together are how many steps you can move."],
   ["muovi",q=>q.mio&&q.st.passo==="muovi","The lit tiles are the ones you can reach: tap one. Dark rooms are revealed as you walk."],
+  ["via",q=>q.mio&&q.st.passo==="muovi"&&q.f.muovi,()=>DITO()?"You can choose the path yourself: put your finger on your hero and drag it along the tiles, like the little hand. Then press «Go». A tap on a tile, instead, takes the shortest way there.":"You can choose the path yourself: move the mouse over the tiles starting from your hero, like the little hand, and the path is drawn. One click and off you go. If you click a far tile without drawing, the hero takes the shortest way."],
   ["attacco",q=>q.mio&&bersagliMiei.length>0,"An enemy in range! Tap it to attack: your dice against theirs. You attack once per turn, before or after moving."],
   ["abil",q=>q.mio&&$("bAbil").style.display==="block"&&q.f.attacco,"The ✦ button is your special ability: it is strong, but it only recharges in the next chapter. Pick your moment."],
   ["scopo",q=>q.mio&&q.st.passo==="tiro"&&q.f.muovi,"The goal of the chapter is shown at the top right. Here you need the fragments ◆: walk over them to collect them. And open the chests!"],
@@ -1233,10 +1241,10 @@ function aggiornaGuida(){ const box=$("guida"), st=Cliente.stato; if(!box) retur
   if(!st||st.fase!=="gioco"||st.livello>1||st.sfida||f.off||![0,1,2,3].some(i=>Cliente.mio(i))) return spegni();
   if(Cliente.occupato){ box.style.display="none"; return; }
   const q={st,f,mio:st.turno<4&&Cliente.mio(st.turno)};
-  if(guidaOra){ const g=GUIDA.find(x=>x[0]===guidaOra); let vale=false; try{ vale=g&&g[1](q); }catch(e){} if(vale) return; f[guidaOra]=1; memoria("vd_guida",JSON.stringify(f)); guidaOra=null; }
+  if(guidaOra){ const g=GUIDA.find(x=>x[0]===guidaOra); let vale=false; try{ vale=g&&g[1](q); }catch(e){} if(vale) return; if(guidaOra!=="via"){ f[guidaOra]=1; memoria("vd_guida",JSON.stringify(f)); } guidaOra=null; }
   let g=null; for(const x of GUIDA){ if(f[x[0]]) continue; let ok=false; try{ ok=x[1](q); }catch(e){} if(ok){ g=x; break; } }
   if(!g) return spegni(); guidaOra=g[0]; box.textContent=""; box.style.display="block"; box.appendChild(el("b",null,"GUIDE "));
-  box.appendChild(el("span",null,g[2])); const r=el("div","guidaR"), a=el("button",null,"Got it"), b=el("button","tenue","Skip the guide");
+  box.appendChild(el("span",null,typeof g[2]==="function"?g[2]():g[2])); const r=el("div","guidaR"), a=el("button",null,"Got it"), b=el("button","tenue","Skip the guide");
   a.onclick=()=>{ suono("tasto"); const z=guidaFatti(); z[g[0]]=1; memoria("vd_guida",JSON.stringify(z)); guidaOra=null; aggiornaGuida(); };
   b.onclick=()=>{ suono("tasto"); const z=guidaFatti(); z.off=1; memoria("vd_guida",JSON.stringify(z)); spegni(); avviso("Guide off. Turn it back on from the journal (≡ button)."); }; r.appendChild(a); r.appendChild(b); box.appendChild(r); }
 function pagelle(st,p){ const S=st.st; if(!S||!S.length) return; const nomi=i=>CLASSI[i].nome.split(" ")[0]+" ("+chiControlla(st,i)+")", top=k=>{ let b=-1; for(let i=0;i<4;i++) if(S[i][k]>0&&(b<0||S[i][k]>S[b][k])) b=i; return b; }, righe=[];
@@ -1539,6 +1547,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.14","1 Dec 2026",["You choose the path. With the mouse: after the dice, move over the tiles starting from your hero, the path is drawn and one click starts it. With a finger: drag from your hero along the tiles and press «Go». A quick tap on a tile still takes the shortest way.","While you draw you see the steps used and, in red, the dangerous tiles you are crossing.","The first chapter's guide explains it with a little hand showing the gesture."]],
  ["3.13.5","1 Dec 2026",["«Venom bolt» and «Serpent bow» now say what they do: they poison enemies. The effect was already there, only the text was missing (it read «, +1 Magic»)."]],
  ["3.13.4","1 Dec 2026",["Easier to read on phones: the notices at the bottom are now wide and short instead of narrow and tall (they could cover «Roll the dice»), and long texts on the map wrap instead of running off the edges.","On very narrow screens the four village shops are laid out on two rows: before, «Tavern» was cut off.","Tap the chapter title at the top to read it in full."]],
  ["3.13.3","1 Dec 2026",["The arena button on the title screen is now as wide as the others instead of sitting off to the left."]],
@@ -2798,7 +2807,8 @@ function ciclo(ora){
       const X=x*T, Y=y*T; g.fillStyle="rgba(20,190,255,"+a+")"; g.fillRect(X+1,Y+1,T-2,T-2);
       g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+1,Y+1,T-2,1); g.fillRect(X+1,Y+T-2,T-2,1); g.fillRect(X+1,Y+2,1,T-4); g.fillRect(X+T-2,Y+2,1,T-4);
       g.fillStyle="rgba(255,255,255,"+(.55+a)+")"; g.fillRect(X+2,Y+2,T-4,1); g.fillRect(X+2,Y+T-3,T-4,1); g.fillRect(X+2,Y+3,1,T-6); g.fillRect(X+T-3,Y+3,1,T-6);
-      g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+6,Y+6,4,4); g.fillStyle="#ffffff"; g.fillRect(X+7,Y+7,2,2); } }
+      g.fillStyle="rgba(14,10,38,.8)"; g.fillRect(X+6,Y+6,4,4); g.fillStyle="#ffffff"; g.fillRect(X+7,Y+7,2,2); }
+    disegnaStrada(g,st,t); }
   if((M.obiettivo==="chiave"||M.obiettivo==="fuga")&&M.uscita&&inVista(M.uscita.x,M.uscita.y)&&v.visto[M.uscita.y*M.W+M.uscita.x]){ const X=M.uscita.x*T, Y=M.uscita.y*T, aperto=M.obiettivo==="fuga"||(st.zaino&&st.zaino.chiave); DS(g,PORTALE,X,Y-6);
     for(let k=0;k<5;k++){ const a=t*2.2+k*1.26; R(g,Math.round(X+7+Math.cos(a)*3),Math.round(Y+4+Math.sin(a)*5),2,2,aperto?["#5ef8e4","#ff7ac0","#ffd84a","#ffffff","#c8a0ff"][k]:"#6a6088"); } }
    try{ disegnaChiusi310(g,v,M,t,inVista); }catch(e){}
@@ -2903,7 +2913,7 @@ function ciclo(ora){
       st0.eroi.forEach((h,i)=>{ const p=v.pos[i]; if(!p||h.pv<=0) return; segni(h.st,(p.x*T+1-ox)*S,(p.y*T-5-oy)*S); const c=h.nasc?"#8a6ad8":h.prov?"#ff5a4a":h.scudo?"#c8cce0":null; if(c){ g.strokeStyle=c; g.lineWidth=3; g.strokeRect((p.x*T-ox)*S+2,(p.y*T-oy)*S+2,T*S-4,T*S-4); } });
       for(const m of v.mostri){ const q=st0.mostri.find(z=>z.id===m.id); if(q&&q.st) segni(q.st,(m.x*T+1-ox)*S,(m.y*T-5-oy)*S); } } }
   if(v.festa) disegnaFesta(g,v,ora);
-  disegnaFumetto(g,v,ora,ox,oy,S); disegnaStendardo(g,v,ora);
+  disegnaFumetto(g,v,ora,ox,oy,S); disegnaStendardo(g,v,ora); if(Cliente.stato&&Cliente.stato.fase==="gioco") disegnaManina(g,Cliente.stato,ora/1000,ox,oy,S);
   if(v.testi.length){ g.font="26px 'Press Start 2P',ui-monospace,monospace"; g.textAlign="center";
     const FT="px 'Press Start 2P',ui-monospace,monospace", LM=tela.width-24;
     for(const q of v.testi){ q.vita-=.008; let px=26, righe=[q.t]; g.font=px+FT;
@@ -2916,26 +2926,92 @@ function ciclo(ora){
 }
 requestAnimationFrame(ciclo);
 
+/* ---------- la strada scelta a mano ----------
+   Col mouse: passando sulle caselle la strada si disegna da sola, un clic e l'eroe parte.
+   Col dito: si trascina partendo dall'eroe, poi «Vai». Un tocco secco su una casella va per la via più corta, come sempre. */
+let strada=null, stradaDito=false, stradaFerma=false, stradaPer="";
+const DITO=()=>{ try{ return matchMedia("(pointer:coarse)").matches; }catch(e){ return false; } };
+function stradaPericolo(st,x,y){ return (st.trappole||[]).some(q=>q.v&&q.x===x&&q.y===y)||(st.pozze||[]).some(p=>p.x===x&&p.y===y&&p.g>(st.giri||0)); }
+function stradaLibera(st,x,y){ return !!(meteRaggiungibili&&MAPPA&&camminabile(MAPPA,x,y)&&Cliente.vista.visto[y*MAPPA.W+x]&&!st.mostri.some(m=>m.x===x&&m.y===y)); }
+function stradaAzzera(){ strada=null; stradaDito=false; stradaFerma=false; aggiornaVai(); }
+function aggiornaVai(){ const b=$("bVai"), st=Cliente.stato; if(!b) return; const u=strada&&strada.length?strada[strada.length-1]:null;
+  if(!u||!stradaFerma||!meteRaggiungibili||!st){ b.style.display="none"; return; } const occ=occupata(st,u[0],u[1],st.turno);
+  { const r=tela.getBoundingClientRect(), yy=((u[1]+.5)*T-camOy)*scala()/tela.height; b.classList.toggle("su",yy>.62); }
+  b.style.display="block"; b.disabled=occ; b.textContent=occ?"A teammate is there":"Go · "+strada.length+(strada.length===1?" step":" steps"); }
+/* allunga (o accorcia) la strada fino alla casella indicata */
+function stradaVerso(x,y){ const st=Cliente.stato; if(!st||!meteRaggiungibili||st.turno>3) return; const h=st.eroi[st.turno], tot=Motore.passi(st); if(!strada) strada=[];
+  if(x===h.x&&y===h.y){ strada=[]; return; } const j=strada.findIndex(c=>c[0]===x&&c[1]===y); if(j>=0){ strada.length=j+1; return; }
+  if(!stradaLibera(st,x,y)) return; const u=strada.length?strada[strada.length-1]:[h.x,h.y];
+  const blocca=c=>st.turno!==1&&(st.trappole||[]).some(q=>q.v&&q.x===c[0]&&q.y===c[1]);     // oltre una trappola in vista non si va (il nano sì)
+  if(strada.length&&blocca(u)){ const d=meteRaggiungibili[chiave(x,y)]; if(d) strada=percorso(meteRaggiungibili,x,y).slice(1); return; }
+  if(Math.abs(x-u[0])+Math.abs(y-u[1])===1&&strada.length<tot){ strada.push([x,y]); return; }
+  // casella non attigua (mouse veloce, dito che salta): si cerca un raccordo dentro i passi rimasti, altrimenti la via più corta dall'eroe
+  const resto=tot-strada.length, usate=new Set(strada.map(c=>chiave(c[0],c[1]))); usate.add(chiave(h.x,h.y)); const da={}; da[chiave(u[0],u[1])]={d:0,prev:null}; const coda=[u]; let trovata=false;
+  while(coda.length&&!trovata){ const c=coda.shift(), d=da[chiave(c[0],c[1])].d; if(d>=resto||d>=6) continue; for(const [dx,dy] of DIR){ const nx=c[0]+dx, ny=c[1]+dy, k=chiave(nx,ny); if(da[k]||usate.has(k)||!stradaLibera(st,nx,ny)) continue; da[k]={d:d+1,prev:c}; if(nx===x&&ny===y){ trovata=true; break; } if(!blocca([nx,ny])) coda.push([nx,ny]); } }
+  if(trovata){ const pezzo=[]; let c=[x,y]; while(c&&!(c[0]===u[0]&&c[1]===u[1])){ pezzo.unshift(c); c=da[chiave(c[0],c[1])].prev; } strada=strada.concat(pezzo); return; }
+  if(meteRaggiungibili[chiave(x,y)]) strada=percorso(meteRaggiungibili,x,y).slice(1); }
+function stradaVai(){ const st=Cliente.stato; if(!st||!strada||!strada.length||!meteRaggiungibili) return false; const via=strada.map(c=>[c[0],c[1]]), u=via[via.length-1];
+  if(occupata(st,u[0],u[1],st.turno)){ avviso("A teammate is there: end the path on a free tile."); return false; }
+  const tracciata=stradaDito||stradaMouseLunga; stradaAzzera(); meteRaggiungibili=null; if(tracciata){ try{ const z=guidaFatti(); if(!z.via){ z.via=1; memoria("vd_guida",JSON.stringify(z)); } }catch(e){} }
+  agisci(s=>mioTurno(s)?Motore.muovi(s,u[0],u[1],via):false); return true; }
+let stradaMouseLunga=false;
+/* la guida mostra il gesto: una manina parte dall'eroe e segue tre caselle (disegnata sopra a tutto, in coordinate di schermo) */
+function disegnaManina(g,st,t,ox,oy,S){ if(guidaOra!=="via"||!meteRaggiungibili||Cliente.occupato||(strada&&strada.length)||st.turno>3) return;
+  let meta=null, lung=0; for(const k in meteRaggiungibili){ const q=meteRaggiungibili[k]; if(q.d>=2&&q.d<=4&&q.d>lung){ const [x,y]=k.split(",").map(Number); if(!occupata(st,x,y,st.turno)){ meta=[x,y]; lung=q.d; if(lung===4) break; } } }
+  if(!meta) return; const pp=percorso(meteRaggiungibili,meta[0],meta[1]), f=(t*0.45)%1.4, a=Math.min(1,f/1.0)*(pp.length-1), i0=Math.min(pp.length-2,Math.floor(a)), fr=a-i0;
+  const wx=(pp[i0][0]+(pp[i0+1][0]-pp[i0][0])*fr)*T+8, wy=(pp[i0][1]+(pp[i0+1][1]-pp[i0][1])*fr)*T+8, q=(x,y)=>[(x-ox)*S,(y-oy)*S];
+  g.save(); g.globalAlpha=.9; for(let i=1;i<pp.length&&i<=a+.5;i++){ const [X,Y]=q(pp[i][0]*T+4,pp[i][1]*T+4); g.fillStyle="#1a0f33"; g.fillRect(X-S,Y-S,10*S,10*S); g.fillStyle="#ffd84a"; g.fillRect(X,Y,8*S,8*S); }
+  g.globalAlpha=1; const [X,Y]=q(wx,wy), u=S*1.4, R2=(x,y,w,h,c)=>{ g.fillStyle=c; g.fillRect(Math.round(X+x*u),Math.round(Y+y*u),Math.ceil(w*u),Math.ceil(h*u)); };
+  R2(-1,-1,4,9,"#1a0f33"); R2(2,3,8,9,"#1a0f33"); R2(-3,5,5,6,"#1a0f33"); R2(0,0,2,8,"#ffffff"); R2(2,4,7,7,"#ffffff"); R2(-2,6,3,4,"#ffffff"); R2(3,6,1,3,"#c8c0e0"); R2(5,6,1,3,"#c8c0e0"); R2(7,6,1,3,"#c8c0e0"); R2(0,0,2,2,"#ffd84a"); g.restore(); }
+function disegnaStrada(g,st,t){ const firma=st.turno+"|"+st.passo+"|"+(st.seq||0); if(firma!==stradaPer){ stradaPer=firma; if(strada){ strada=null; stradaDito=false; stradaFerma=false; aggiornaVai(); } }
+  const h=st.eroi[st.turno]; if(!h) return;
+  if(!strada||!strada.length) return; const tot=Motore.passi(st), punti=[[h.x,h.y]].concat(strada);
+  for(let i=1;i<punti.length;i++){ const a=punti[i-1], b=punti[i], rosso=stradaPericolo(st,b[0],b[1]); g.fillStyle="#1a0f33"; g.fillRect(Math.min(a[0],b[0])*T+6,Math.min(a[1],b[1])*T+6,Math.abs(b[0]-a[0])*T+4,Math.abs(b[1]-a[1])*T+4);
+    g.fillStyle=rosso?"#ff5a5a":"#ffd84a"; g.fillRect(Math.min(a[0],b[0])*T+7,Math.min(a[1],b[1])*T+7,Math.abs(b[0]-a[0])*T+2,Math.abs(b[1]-a[1])*T+2); }
+  for(let i=1;i<punti.length;i++){ const b=punti[i], rosso=stradaPericolo(st,b[0],b[1]), ult=i===punti.length-1, X=b[0]*T, Y=b[1]*T; if(rosso){ g.fillStyle="rgba(255,60,60,"+(.35+.2*Math.sin(t*8))+")"; g.fillRect(X+1,Y+1,T-2,T-2); }
+    if(ult){ const occ=occupata(st,b[0],b[1],st.turno), p=Math.round(Math.sin(t*6)); g.fillStyle="#1a0f33"; g.fillRect(X+3-p,Y+3-p,10+2*p,10+2*p); g.fillStyle=occ?"#8a80a8":rosso?"#ff5a5a":"#ffd84a"; g.fillRect(X+4-p,Y+4-p,8+2*p,8+2*p); g.fillStyle="#1a0f33"; g.fillRect(X+6,Y+6,4,4); } }
+  const u=punti[punti.length-1], scr=strada.length+"/"+tot; g.font="6px 'Press Start 2P',ui-monospace,monospace"; g.textAlign="center"; const tx=u[0]*T+8, ty=u[1]*T-2; g.fillStyle="#1a0f33"; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1]]) g.fillText(scr,tx+dx,ty+dy); g.fillStyle=strada.length>=tot?"#ff9a5a":"#ffffff"; g.fillText(scr,tx,ty); }
+
 /* un dito trascina, due dita (o la rotella) ingrandiscono, un tocco muove o attacca */
 const punte=new Map(); let trascina=null, pizzico=0, saltaTocco=false, tRot=0;
 const distanza=()=>{ const p=[...punte.values()]; return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y); };
 tela.addEventListener("pointerdown",e=>{ punte.set(e.pointerId,{x:e.clientX,y:e.clientY}); try{ tela.setPointerCapture(e.pointerId); }catch(x){}
-  if(punte.size===1){ trascina={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,mosso:false}; saltaTocco=false; } else { trascina=null; saltaTocco=true; pizzico=distanza(); } });
-tela.addEventListener("pointermove",e=>{ if(!punte.has(e.pointerId)) return; punte.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(punte.size===1){ trascina={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,mosso:false}; saltaTocco=false;
+    // dito (o tasto premuto) sull'eroe di turno, o sull'ultima casella di una strada già iniziata: da qui si traccia, non si sposta la mappa
+    const st=Cliente.stato; if(st&&st.fase==="gioco"&&meteRaggiungibili&&!Cliente.occupato&&st.turno<4){ const [x,y]=casellaDi(e), h=st.eroi[st.turno], u=strada&&strada.length?strada[strada.length-1]:null;
+      if((x===h.x&&y===h.y)||(u&&stradaFerma&&u[0]===x&&u[1]===y)){ if(x===h.x&&y===h.y) strada=[]; stradaDito=true; stradaFerma=false; trascina.strada=true; aggiornaVai(); } } }
+  else { trascina=null; saltaTocco=true; pizzico=distanza(); if(stradaDito){ stradaAzzera(); } } });
+const casellaDi=e=>{ const r=tela.getBoundingClientRect(); return [Math.floor((camOx+(e.clientX-r.left)/r.width*tela.width/scala())/T), Math.floor((camOy+(e.clientY-r.top)/r.height*tela.height/scala())/T)]; };
+tela.addEventListener("pointermove",e=>{
+  if(!punte.has(e.pointerId)){ // mouse che passa senza premere: la strada lo segue
+    if(e.pointerType==="mouse"&&meteRaggiungibili&&!Cliente.occupato&&Cliente.stato&&Cliente.stato.fase==="gioco"&&!modoOgg){ const [x,y]=casellaDi(e), prima=strada?strada.length:0; stradaFerma=false; stradaVerso(x,y); if(strada&&strada.length>=2&&strada.length===prima+1) stradaMouseLunga=true; if(!strada||!strada.length) stradaMouseLunga=false; }
+    return; }
+  punte.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(trascina&&trascina.strada&&punte.size===1){ const [x,y]=casellaDi(e); if(Math.hypot(e.clientX-trascina.x,e.clientY-trascina.y)>=9) trascina.mosso=true; stradaVerso(x,y); return; }
   if(punte.size>=2){ const d=distanza(); if(pizzico&&d>pizzico*1.3){ zooma(1); pizzico=d; camLibera=true; } else if(pizzico&&d<pizzico*.77){ zooma(-1); pizzico=d; camLibera=true; } return; }
   if(!trascina) return; const r=tela.getBoundingClientRect(), dx=e.clientX-trascina.x, dy=e.clientY-trascina.y;
   if(!trascina.mosso&&Math.hypot(dx,dy)<9) return; trascina.mosso=true; camLibera=true; cam.x=trascina.cx-dx/r.width*visW(); cam.y=trascina.cy-dy/r.height*visH(); limita(); });
-tela.addEventListener("pointercancel",e=>{ punte.delete(e.pointerId); trascina=null; });
+tela.addEventListener("pointercancel",e=>{ punte.delete(e.pointerId); if(trascina&&trascina.strada) stradaAzzera(); trascina=null; });
+tela.addEventListener("pointerleave",e=>{ if(e.pointerType==="mouse"&&!stradaFerma&&!stradaDito&&strada){ strada=null; stradaMouseLunga=false; } });
 tela.addEventListener("wheel",e=>{ e.preventDefault(); const o=performance.now(); if(o-tRot<140) return; tRot=o; zooma(e.deltaY<0?1:-1); camLibera=true; },{passive:false});
-tela.addEventListener("pointerup",e=>{ punte.delete(e.pointerId); const tr=trascina; trascina=null; if(!tr||tr.mosso||saltaTocco) return;
+tela.addEventListener("pointerup",e=>{ punte.delete(e.pointerId); const tr=trascina; trascina=null;
+  if(tr&&tr.strada&&!saltaTocco){ // fine del gesto: col mouse parte subito, col dito si conferma con «Vai»
+    if(tr.mosso&&strada&&strada.length){ if(e.pointerType==="mouse"){ stradaVai(); } else { stradaFerma=true; aggiornaVai(); suono("tasto"); } return; }
+    if(strada&&strada.length&&!tr.mosso){ const [x,y]=casellaDi(e), u=strada[strada.length-1]; if(u[0]===x&&u[1]===y){ stradaVai(); return; } }
+    if(!tr.mosso){ stradaDito=false; if(strada&&!strada.length) strada=null; aggiornaVai(); } }
+  if(!tr||tr.mosso||saltaTocco) return;
   if(Cliente.stato&&Cliente.stato.fase==="gioco"&&MAPPA){ const r0=tela.getBoundingClientRect(), ux=(e.clientX-r0.left)/r0.width*176, uy=(e.clientY-r0.top)/r0.height*208; if(miniGrande){ miniGrande=false; suono("tasto"); return; } if(ux>=176-MAPPA.W-8&&uy<=MAPPA.H+8){ miniGrande=true; suono("tasto"); return; } }
   const st=Cliente.stato; if(!st||st.fase!=="gioco"||Cliente.occupato) return;
   const r=tela.getBoundingClientRect(), x=Math.floor((camOx+(e.clientX-r.left)/r.width*tela.width/scala())/T), y=Math.floor((camOy+(e.clientY-r.top)/r.height*tela.height/scala())/T);
   if(modoOgg==="bomba"){ modoOgg=null; const mb=Motore.bersagliBomba(st).find(m=>m.x===x&&m.y===y); if(mb) agisci(s=>mioTurno(s)?Motore.usa(s,"bomba",mb.id):false); else { avviso("No enemy in range there: bomb put back in the backpack"); aggiornaTurno(false); } return; }
   const nemico=bersagliMiei.find(m=>m.x===x&&m.y===y); if(nemico){ bersagliMiei=[]; const sp=modoAb; modoAb=false; agisci(s=>mioTurno(s)?Motore.attacca(s,nemico.id,sp):false); return; }
   if(!meteRaggiungibili){ if(bersagliMiei.length) avviso("Tap an enemy highlighted in red"); return; }
-  if(meteRaggiungibili[chiave(x,y)]&&!occupata(st,x,y,st.turno)){ meteRaggiungibili=null; agisci(s=>mioTurno(s)?Motore.muovi(s,x,y):false); }
+  // col mouse la strada è già disegnata sotto il puntatore: il clic sull'ultima casella la conferma
+  if(strada&&strada.length){ const u=strada[strada.length-1]; if(u[0]===x&&u[1]===y){ stradaVai(); return; } if(stradaFerma){ stradaAzzera(); avviso("Path cancelled."); return; } }
+  { const hh=st.eroi[st.turno]; if(hh&&hh.x===x&&hh.y===y){ avviso(DITO()?"Drag your finger from here to choose the path, or tap a lit tile. To stay put, use «Stay put».":"Move the mouse over the tiles to choose the path, or click a lit tile. To stay put, use «Stay put»."); return; } }
+  if(meteRaggiungibili[chiave(x,y)]&&!occupata(st,x,y,st.turno)){ meteRaggiungibili=null; stradaAzzera(); agisci(s=>mioTurno(s)?Motore.muovi(s,x,y):false); }
   else avviso("Tap a lit tile (drag to look around)"); });
+$("bVai").onclick=()=>{ suono("tasto"); stradaVai(); };
 $("zPiu").onclick=()=>zooma(1); $("zMeno").onclick=()=>zooma(-1);
 
 /* =====================================================================
@@ -2975,7 +3051,7 @@ function chiediUscita(){ const st=Cliente.stato; if(!st||st.uscire==null) return
   chiedi("LEAVE THE CHAPTER?",righe,"Leave now","Stay a bit longer",()=>agisci(s=>Motore.esci(s))); }
 function aggiornaTurno(inAnimazione){
   const st=Cliente.stato; if(!st) return; setTimeout(aggiornaGuida,0); if(!inAnimazione) Avvisi.turno(st); const tn=$("turno"), bd=$("bDadi"), bf=$("bFermo"), bx=$("bFine"), ba=$("bAbil"), bp=$("bPoz");
-  tn.textContent=""; meteRaggiungibili=null; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none"; $("bUscita").style.display="none";
+  tn.textContent=""; meteRaggiungibili=null; $("bVai").style.display="none"; bersagliMiei=[]; bx.style.display="none"; ba.style.display="none"; bp.style.display="none"; $("bRia").style.display="none"; $("bTat").style.display="none"; $("bUscita").style.display="none";
   if(st.fase!=="gioco"){ bd.style.display="none"; bf.style.display="none"; modoAb=false; return; }
   if(!inAnimazione&&st.uscire!=null&&[0,1,2,3].some(i=>Cliente.mio(i))&&(Cliente.mio(st.uscire)||!st.posti[st.uscire].g)){ $("bUscita").style.display="block"; const k=st.seme+":"+st.livello+":"+st.uscireN; if(uscitaChiesta!==k){ uscitaChiesta=k; if(Cliente.mio(st.uscire)) chiediUscita(); else avviso(CLASSI[st.uscire].nome.split(" ")[0]+" is at the exit: whenever you like, «Leave the chapter»"); } }
   if(inAnimazione||st.turno===4){ bd.style.display="block"; bd.disabled=true; bf.style.display="none"; bd.textContent=st.turno===4&&!inAnimazione?(st.arena?"The other team is moving…":"Enemies are moving…"):"…"; if(st.turno===4&&!inAnimazione) tn.textContent=st.arena?"The other team's turn":"Enemy turn"; return; }
@@ -2993,7 +3069,7 @@ function aggiornaTurno(inAnimazione){
     const bonus=effetti(h).mov, tot=Motore.passi(st);
     tn.append(b," can take "+tot+" steps"+(h.lento?" (slowed: half)":bonus?" ("+st.dadi[0]+"+"+st.dadi[1]+(bonus>0?"+":"")+bonus+")":"")+(mio?": tap a tile":""));
     bd.style.display="none"; bf.style.display=mio?"block":"none";
-    if(mio) meteRaggiungibili=raggiungibili(MAPPA,Cliente.vista.visto,st,st.turno,tot);
+    if(mio){ meteRaggiungibili=raggiungibili(MAPPA,Cliente.vista.visto,st,st.turno,tot); aggiornaVai(); }
   } else {
     tn.append(b,mio?" can attack: tap an enemy":umano?": waiting for "+st.posti[st.turno].g:" is about to attack");
     bd.style.display="none"; bf.style.display="none"; bx.style.display=mio?"block":"none";
@@ -3379,7 +3455,7 @@ $("bAdmin1").onclick=()=>{ suono("tasto"); apriAdmin(); };
 $("bSfida").onclick=()=>{ suono("tasto"); apriSfida(); };
 $("bArena").onclick=()=>{ suono("tasto"); if(!ARBITRO){ avviso("The arena is not available in trial mode."); return; } apriArena(); };
 $("bDadi").onclick=()=>{ agisci(s=>mioTurno(s)?Motore.tira(s):false); };
-$("bFermo").onclick=()=>{ meteRaggiungibili=null; agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
+$("bFermo").onclick=()=>{ meteRaggiungibili=null; stradaAzzera(); agisci(s=>{ const h=s.eroi[s.turno]; return mioTurno(s)?Motore.muovi(s,h.x,h.y):false; }); };
 $("bFine").onclick=()=>{ bersagliMiei=[]; agisci(s=>mioTurno(s)?Motore.fine(s):false); };
 $("bAbil").onclick=()=>{ const st=Cliente.stato; if(!st||st.turno>3) return; const A=abil(st.turno,st.eroi[st.turno]); if(A.self){ suono("tasto"); agisci(s=>mioTurno(s)?Motore.abilita(s):false); return; } modoAb=!modoAb; aggiornaTurno(false); if(modoAb) avviso(A.d+": tap an enemy"); };
 function scegliRianima(){ const st=Cliente.stato, ra=Motore.rianimabili(st); if(!ra.length) return; if(ra.length===1){ const q=ra[0]; return agisci(s=>mioTurno(s)?Motore.rianima(s,q.j,q.mezzo):false); }

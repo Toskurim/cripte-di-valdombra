@@ -6,7 +6,7 @@ const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.5";
+const VERSIONE = "3.14";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -702,10 +702,15 @@ const Motore={
     const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio);
     h.eq[slot]=id; this.allinea(s); if(h.pv>0) h.pv=Math.max(1,Math.min(h.pv,vitaMax(h))); this.ev(s,{t:"eq",e:i,chi:nome,n:o.n}); },
   fine(s){ if(s.fase!=="gioco"||s.turno>3||s.passo!=="dopo") return false; this.prossimo(s); },
-  muovi(s,x,y){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
+  muovi(s,x,y,strada){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
     if(!da[k]||occupata(s,x,y,i)) return false;
-    const intera=percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
+    // strada scelta a mano: caselle una accanto all'altra, tutte percorribili e in vista, nessuna due volte, non più lunga dei passi
+    let scelta=null; if(strada!=null){ if(!Array.isArray(strada)||!strada.length||strada.length>this.passi(s)||strada.length>80) return false; const viste=new Set([chiave(h.x,h.y)]); let cx=h.x, cy=h.y;
+      for(const c of strada){ if(!Array.isArray(c)||c.length!==2||!Number.isInteger(c[0])||!Number.isInteger(c[1])) return false; const kk=chiave(c[0],c[1]);
+        if(Math.abs(c[0]-cx)+Math.abs(c[1]-cy)!==1||viste.has(kk)||!camminabile(M,c[0],c[1])||!v[c[1]*M.W+c[0]]||s.mostri.some(m=>m.x===c[0]&&m.y===c[1])) return false; viste.add(kk); cx=c[0]; cy=c[1]; }
+      if(cx!==x||cy!==y) return false; scelta=[[h.x,h.y]].concat(strada.map(c=>[c[0],c[1]])); }
+    const intera=scelta||percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
     for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;

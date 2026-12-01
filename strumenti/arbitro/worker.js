@@ -4,7 +4,7 @@ import { Motore, MAPPE, BIOMI, Arena, VERSIONE as V_MOTORE } from "./motore.js";
 import ARENE from "./arene.txt";
 import SFIDE from "./sfide.txt";
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "3.0";
+const VERSIONE = "3.1";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
@@ -55,7 +55,9 @@ const AZIONI_ARENA = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi",
 function sfidaPronta(w) { const i = SFIDE.indexOf("\n" + w + "\t"); if (i < 0) return null; const a = i + 2 + String(w).length, b = SFIDE.indexOf("\n", a); return JSON.parse(SFIDE.slice(a, b)); }
 function montaMappa(k, mj) { const m = typeof mj === "string" ? JSON.parse(mj) : mj; m.g = m.g.map(r => r.split("")); m.stanzaDi = Int16Array.from(m.stanzaDi, c => c.charCodeAt(0) - 66); m.bio = BIOMI[m.bio]; m.chiusi = null; for (const q in MAPPE) delete MAPPE[q]; MAPPE[k] = m; }
 const chiaveMappa = s => s.livello + ":" + s.seme + ":" + ((s.vie && s.vie[s.livello]) || "a");
-const argomento = v => v === null || typeof v === "boolean" || (typeof v === "number" && isFinite(v)) ? v : typeof v === "string" ? v.slice(0, 40) : undefined;
+// un argomento può essere anche la strada scelta a mano: una lista di caselle [x,y]
+const argomento = v => v === null || typeof v === "boolean" || (typeof v === "number" && isFinite(v)) ? v : typeof v === "string" ? v.slice(0, 40)
+  : Array.isArray(v) && v.length && v.length <= 80 && v.every(c => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0]) && Number.isInteger(c[1])) ? v.map(c => [c[0], c[1]]) : undefined;
 function nuovaGara(w, nome, chi, posti, r, seq) { const P = sfidaPronta(w); if (!P) return null; const s = P.s; s.nome = nome; s.capo = chi; s.posti = posti; if (r) s.sfida.r = r;
   const ora = Date.now(); s.log.forEach(e => { e.q = ++seq; e.o = ora; if (e.t === "sfida") e.chi = chi; }); s.seq = seq; s.ora = ora; return { s, m: JSON.stringify(P.m), k: P.k }; }
 async function segnaPunti(env, kk, s) { const S = s.sfida; if (!S || typeof S.p !== "number") return; const v = await env.DB.prepare("SELECT p FROM classifica WHERE w=? AND kk=?").bind(S.w, kk).first(); if (v && v.p >= S.p) return;
