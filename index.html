@@ -231,7 +231,7 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.13.4";
+const VERSIONE = "3.13.5";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -473,7 +473,7 @@ function effetti(h){ const b=h.stat, e={att:b.att,dif:b.dif,mov:b.mov,mag:b.mag,
   if(h.fg&&h.eq) for(const k of SLOT){ const l=h.fg[k], o=OGG[h.eq[k]]; if(l&&o){ const m=o.m||{}, q=o.slot==="arma"?((m.mag||0)>(m.att||0)?"mag":"att"):o.slot==="corpo"?"dif":(Object.keys(m).find(z=>m[z]>0)||"vita"); e[q]+=l; } }
   e.att=Math.max(1,e.att); e.mag=Math.max(0,e.mag); e.dif=Math.max(0,e.dif); e.vita=Math.max(1,e.vita); return e; }
 function vitaMax(h){ return effetti(h).vita; }
-function modsTesto(m,o){ if(o&&o.slot==="tinta") return "solo estetica: cambia il colore dell'abito"; const p=[]; if(o&&o.st) p.push(({gel:"rallenta i nemici",fuo:"incendia i nemici",sto:"può stordire"})[o.st]); for(const k in m) p.push((m[k]>0?"+":"−")+Math.abs(m[k])+" "+NOME_STAT[k]); return p.join(", ")||"nessun bonus, nessun malus"; }
+function modsTesto(m,o){ if(o&&o.slot==="tinta") return "solo estetica: cambia il colore dell'abito"; const p=[]; if(o&&o.st){ const d=({gel:"rallenta i nemici",fuo:"incendia i nemici",sto:"può stordire",vel:"avvelena i nemici"})[o.st]; if(d) p.push(d); } for(const k in m) p.push((m[k]>0?"+":"−")+Math.abs(m[k])+" "+NOME_STAT[k]); return p.join(", ")||"nessun bonus, nessun malus"; }
 function posseduti(s){ const l=(s.zaino.ogg||[]).slice(); for(const h of s.eroi) if(h.eq) for(const k of SLOT) l.push(h.eq[k]); return l; }
 function bottega(s){ const r=casuale(s.seme+s.livello*31+7), tutti=Object.keys(OGG).filter(k=>!OGG[k].base&&!OGG[k].leg).sort(), ha=posseduti(s);
   for(let i=tutti.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [tutti[i],tutti[j]]=[tutti[j],tutti[i]]; } return tutti.filter(k=>!ha.includes(k)).slice(0,4); }
@@ -1539,6 +1539,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.13.5","1 dic 2026",["«Saetta velenosa» e «Arco del serpente» ora dicono cosa fanno: avvelenano i nemici. L'effetto c'era già, mancava solo la scritta (si leggeva «, +1 Magia»)."]],
  ["3.13.4","1 dic 2026",["Scritte più leggibili sui telefoni: gli avvisi in basso ora sono larghi e bassi invece che stretti e alti (prima potevano coprire «Tira i dadi»), e le scritte lunghe sulla mappa vanno a capo invece di uscire dai bordi.","Su schermi molto stretti le quattro botteghe del villaggio si dispongono su due righe: prima «Taverna» restava tagliata.","Toccando il titolo del capitolo in alto lo si legge per intero."]],
  ["3.13.3","1 dic 2026",["Il tasto dell'arena nella schermata del titolo ora è largo come gli altri e non più spostato a sinistra."]],
  ["3.13.2","1 dic 2026",["Il tasto «Arena: party contro party» c'è anche nella schermata del titolo: entra nel tuo ultimo party e apre subito l'arena."]],

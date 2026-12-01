@@ -1705,5 +1705,8 @@
 "Su schermi molto stretti le quattro botteghe del villaggio si dispongono su due righe: prima «Taverna» restava tagliata.": "On very narrow screens the four village shops are laid out on two rows: before, «Tavern» was cut off.",
 "Toccando il titolo del capitolo in alto lo si legge per intero.": "Tap the chapter title at the top to read it in full.",
 "repeat(2,minmax(0,1fr))": "=",
-"repeat(4,minmax(0,1fr))": "="
+"repeat(4,minmax(0,1fr))": "=",
+"3.13.5": "=",
+"avvelena i nemici": "poisons enemies",
+"«Saetta velenosa» e «Arco del serpente» ora dicono cosa fanno: avvelenano i nemici. L'effetto c'era già, mancava solo la scritta (si leggeva «, +1 Magia»).": "«Venom bolt» and «Serpent bow» now say what they do: they poison enemies. The effect was already there, only the text was missing (it read «, +1 Magic»)."
 }
