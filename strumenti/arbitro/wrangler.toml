@@ -5,6 +5,10 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# prima di pubblicare prepara le sfide delle prossime 60 settimane (mappa e stato iniziale)
+[build]
+command = "node genera.mjs 60 sfide.txt"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "hollowbell"

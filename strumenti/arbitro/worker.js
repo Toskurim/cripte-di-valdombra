@@ -1,6 +1,9 @@
-// Hollowbell – arbitro (Cloudflare Worker). Passo 1: avvisi "tocca a te" a gioco chiuso.
+// Hollowbell – arbitro (Cloudflare Worker).
+// Passo 1: avvisi "tocca a te" a gioco chiuso. Passo 2: sfida della settimana giocata qui, con dadi e punteggio decisi dall'arbitro.
+import { Motore, MAPPE, BIOMI, VERSIONE as V_MOTORE } from "./motore.js";
+import SFIDE from "./sfide.txt";
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "1.0.1";
+const VERSIONE = "2.0";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
@@ -15,7 +18,9 @@ async function prepara(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS sub (e TEXT, p TEXT, g TEXT, endpoint TEXT, l TEXT, PRIMARY KEY (e, p))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS att (e TEXT, p TEXT, msg TEXT, t INTEGER, PRIMARY KEY (e, p))"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS sub_p ON sub (p)")
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS sub_p ON sub (p)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS gara (kk TEXT, w INTEGER, rev INTEGER, s TEXT, m TEXT, t INTEGER, PRIMARY KEY (kk, w))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS classifica (w INTEGER, kk TEXT, n TEXT, p INTEGER, giri INTEGER, r INTEGER, t INTEGER, PRIMARY KEY (w, kk))")
   ]);
   pronto = true;
 }
@@ -40,13 +45,61 @@ const TESTI = {
   it: { turno: n => "Nel party «" + n + "» tocca a te!", villaggio: n => "Nel party «" + n + "» ti aspettano al villaggio." },
   en: { turno: n => "In party «" + n + "» it's your turn!", villaggio: n => "In party «" + n + "» they are waiting for you at the village." }
 };
+/* ---------- sfida della settimana giocata sull'arbitro ---------- */
+const settimana = () => Math.floor((Date.now() / 86400000 + 3) / 7);
+const AZIONI = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "cpu", "incontro", "gallina", "esci", "equipa"];
+function sfidaPronta(w) { const i = SFIDE.indexOf("\n" + w + "\t"); if (i < 0) return null; const a = i + 2 + String(w).length, b = SFIDE.indexOf("\n", a); return JSON.parse(SFIDE.slice(a, b)); }
+function montaMappa(k, mj) { const m = typeof mj === "string" ? JSON.parse(mj) : mj; m.g = m.g.map(r => r.split("")); m.stanzaDi = Int16Array.from(m.stanzaDi, c => c.charCodeAt(0) - 66); m.bio = BIOMI[m.bio]; m.chiusi = null; for (const q in MAPPE) delete MAPPE[q]; MAPPE[k] = m; }
+const chiaveMappa = s => s.livello + ":" + s.seme + ":" + ((s.vie && s.vie[s.livello]) || "a");
+const argomento = v => v === null || typeof v === "boolean" || (typeof v === "number" && isFinite(v)) ? v : typeof v === "string" ? v.slice(0, 40) : undefined;
+function nuovaGara(w, nome, chi, posti, r, seq) { const P = sfidaPronta(w); if (!P) return null; const s = P.s; s.nome = nome; s.capo = chi; s.posti = posti; if (r) s.sfida.r = r;
+  const ora = Date.now(); s.log.forEach(e => { e.q = ++seq; e.o = ora; if (e.t === "sfida") e.chi = chi; }); s.seq = seq; s.ora = ora; return { s, m: JSON.stringify(P.m), k: P.k }; }
+async function segnaPunti(env, kk, s) { const S = s.sfida; if (!S || typeof S.p !== "number") return; const v = await env.DB.prepare("SELECT p FROM classifica WHERE w=? AND kk=?").bind(S.w, kk).first(); if (v && v.p >= S.p) return;
+  await env.DB.prepare("INSERT OR REPLACE INTO classifica (w, kk, n, p, giri, r, t) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(S.w, kk, pulito(s.capo, 14) || "?", S.p, S.giri | 0, S.r | 0, Math.floor(Date.now() / 1000)).run(); }
+async function gara(u, req, env, json, d) {
+  if (u.pathname === "/gara/classifica") { const w = +u.searchParams.get("w") || settimana(), kk = pulito(u.searchParams.get("kk"), 64);
+    const l = (await env.DB.prepare("SELECT kk, n, p, giri, r FROM classifica WHERE w=? ORDER BY p DESC, t ASC LIMIT 50").bind(w).all()).results || [];
+    return json({ w, lista: l.map(x => ({ n: x.n, p: x.p, giri: x.giri, r: x.r, io: !!kk && x.kk === kk })) }); }
+  if (u.pathname === "/gara/stato") { const kk = pulito(u.searchParams.get("kk"), 64), w = +u.searchParams.get("w"), rev = +u.searchParams.get("rev") || 0;
+    const x = await env.DB.prepare("SELECT rev, s FROM gara WHERE kk=? AND w=?").bind(kk, w).first(); if (!x) return json({ manca: 1 }); return json(x.rev > rev ? { rev: x.rev, s: x.s, v: V_MOTORE } : { rev: x.rev, v: V_MOTORE }); }
+  if (!d) return json({ errore: "non trovato" }, 404);
+  const kk = pulito(d.kk, 64), w = +d.w; if (!/^[0-9a-f]{64}$/.test(kk)) return json({ errore: "party non valido" }, 400);
+  if (u.pathname === "/gara/entra") { if (w !== settimana()) return json({ errore: "settimana non valida", w: settimana() }, 400);
+    const x = await env.DB.prepare("SELECT rev, s FROM gara WHERE kk=? AND w=?").bind(kk, w).first(); if (x && !d.nuova) return json({ ok: true, rev: x.rev, s: x.s, v: V_MOTORE });
+    let posti = (Array.isArray(d.posti) ? d.posti : []).slice(0, 4).map(g => ({ g: pulito(g, 24) || null })); while (posti.length < 4) posti.push({ g: null });
+    const chi = pulito(d.chi, 24); if (!chi) return json({ errore: "manca il nome" }, 400); if (!posti.some(q => q.g)) posti[0] = { g: chi };
+    let r = 0, seq = 0; if (x) { try { const v = JSON.parse(x.s); if (v.fase !== "fine") r = ((v.sfida && v.sfida.r) | 0) + 1; seq = v.seq | 0; } catch (_) {} }
+    const G = nuovaGara(w, pulito(d.nome, 40), chi, posti, r, seq); if (!G) return json({ errore: "sfida non pronta" }, 503);
+    const rev = (x ? x.rev : 0) + 1, sj = JSON.stringify(G.s); await env.DB.prepare("INSERT OR REPLACE INTO gara (kk, w, rev, s, m, t) VALUES (?, ?, ?, ?, ?, ?)").bind(kk, w, rev, sj, G.m, Math.floor(Date.now() / 1000)).run();
+    return json({ ok: true, rev, s: sj, v: V_MOTORE }); }
+  if (u.pathname === "/gara/azione") { const az = Array.isArray(d.az) ? d.az : [], nome = az[0];
+    const x = await env.DB.prepare("SELECT rev, s, m FROM gara WHERE kk=? AND w=?").bind(kk, w).first(); if (!x) return json({ manca: 1 });
+    if (x.rev !== +d.rev) return json({ ok: false, rev: x.rev, s: x.s });
+    const s = JSON.parse(x.s); let esito;
+    if (nome === "riprova") { if (s.fase !== "sconfitta") return json({ ok: false, rev: x.rev });
+      const G = nuovaGara(w, s.nome, s.capo, s.posti, ((s.sfida && s.sfida.r) | 0) + 1, s.seq | 0); if (!G) return json({ errore: "sfida non pronta" }, 503);
+      const sj = JSON.stringify(G.s); const q = await env.DB.prepare("UPDATE gara SET rev=?, s=?, m=?, t=? WHERE kk=? AND w=? AND rev=?").bind(x.rev + 1, sj, G.m, Math.floor(Date.now() / 1000), kk, w, x.rev).run();
+      return q.meta && q.meta.changes ? json({ ok: true, rev: x.rev + 1, s: sj }) : json({ ok: false, rev: x.rev }); }
+    if (!AZIONI.includes(nome) || az.length > 6) return json({ ok: false, rev: x.rev, errore: "azione non ammessa" });
+    const arg = az.slice(1).map(argomento); if (arg.some(v => v === undefined)) return json({ ok: false, rev: x.rev, errore: "argomenti non validi" });
+    if (s.fase !== "gioco" && s.fase !== "sconfitta") return json({ ok: false, rev: x.rev });
+    montaMappa(chiaveMappa(s), x.m);
+    try { esito = Motore[nome](s, ...arg); } catch (err) { return json({ ok: false, rev: x.rev, errore: "mossa non valida" }); }
+    if (esito === false) return json({ ok: false, rev: x.rev });
+    s.ora = Date.now(); const sj = JSON.stringify(s);
+    const q = await env.DB.prepare("UPDATE gara SET rev=?, s=?, t=? WHERE kk=? AND w=? AND rev=?").bind(x.rev + 1, sj, Math.floor(Date.now() / 1000), kk, w, x.rev).run();
+    if (!(q.meta && q.meta.changes)) return json({ ok: false, rev: x.rev });
+    if (s.fase === "fine") await segnaPunti(env, kk, s);
+    return json({ ok: true, rev: x.rev + 1, s: sj }); }
+  return json({ errore: "non trovato" }, 404);
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), or = req.headers.get("Origin") || "", cors = { "Access-Control-Allow-Origin": ORIGINI.includes(or) ? or : ORIGINI[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
     const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, cors) });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
-      if (u.pathname === "/") return json({ ok: true, nome: "hollowbell-arbitro", versione: VERSIONE });
+      if (u.pathname === "/") return json({ ok: true, nome: "hollowbell-arbitro", versione: VERSIONE, motore: V_MOTORE, settimana: settimana() });
       if (!env.DB) return json({ errore: "database non collegato" }, 500);
       await prepara(env);
       if (u.pathname === "/vapid") return json({ k: (await chiavi(env)).pub });
@@ -54,8 +107,9 @@ export default {
         const e = pulito(u.searchParams.get("e"), 64), r = await env.DB.prepare("SELECT msg FROM att WHERE e=? ORDER BY t DESC LIMIT 1").bind(e).first();
         return json(r && r.msg ? JSON.parse(r.msg) : {});
       }
-      if (req.method !== "POST") return json({ errore: "non trovato" }, 404);
+      if (req.method !== "POST") return u.pathname.startsWith("/gara/") ? gara(u, req, env, json, null) : json({ errore: "non trovato" }, 404);
       let d; try { d = JSON.parse((await req.text()).slice(0, 8000)); } catch (_) { return json({ errore: "richiesta non valida" }, 400); }
+      if (u.pathname.startsWith("/gara/")) return gara(u, req, env, json, d);
       if (u.pathname === "/iscrivi") {
         const ep = String(d.endpoint || ""); if (!endpointValido(ep) || ep.length > 1000) return json({ errore: "indirizzo non valido" }, 400);
         const e = await sha(ep), g = pulito(d.g, 24).toLowerCase(), l = d.l === "en" ? "en" : "it", pp = (Array.isArray(d.pp) ? d.pp : []).map(x => pulito(x, 64)).filter(x => /^[0-9a-f]{64}$/.test(x)).slice(0, 30);
