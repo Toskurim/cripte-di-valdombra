@@ -6,7 +6,7 @@ const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.14";
+const VERSIONE = "3.15";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -294,8 +294,12 @@ function tempoFa(ms){ const d=Date.now()-ms; if(d<90e3) return "poco fa"; if(d<3
    ===================================================================== */
 const MAPPE={};
 function storia(s){ return !s.sfida&&s.livello<LIVELLI.length; }
-function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); const M=MAPPE[k]; M.chiusi=null; if(s.chiusi&&s.chiusiK===k) for(const b of s.chiusi) if(!b.on){ (M.chiusi=M.chiusi||{})[b.y*M.W+b.x]=1; } return M; }
-function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; if(M.chiusi&&M.chiusi[y*M.W+x]) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
+function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); const M=MAPPE[k]; M.chiusi=null; if(s.chiusi&&s.chiusiK===k) for(const b of s.chiusi) if(!b.on){ (M.chiusi=M.chiusi||{})[b.y*M.W+b.x]=1; }
+  M.ing=null; if(s.terra) for(const o of s.terra) if(o.k==="braciere"){ (M.ing=M.ing||{})[o.y*M.W+o.x]=1; } return M; }
+/* ---------- l'ambiente: olio, foglie secche, bracieri e fuoco ---------- */
+function ardente(s,x,y){ return !!(s.pozze&&s.pozze.some(p=>p.x===x&&p.y===y&&p.g>(s.giri||0))); }
+function terraIn(s,x,y,k){ return s.terra?s.terra.find(o=>o.x===x&&o.y===y&&(!k||o.k===k)):undefined; }
+function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; if(M.chiusi&&M.chiusi[y*M.W+x]) return false; if(M.ing&&M.ing[y*M.W+x]) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
 function muro(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return true; const t=M.g[y][x]; return t==="#"||t==="L"; }
 function generaLivello(n,seme,Lx){
   const r=casuale((seme>>>0)+n*7919+1), ri=(a,b)=>a+Math.floor(r()*(b-a+1)), L=Lx||LIVELLI[n%LIVELLI.length], bio=BIOMI[L.bioma];
@@ -422,7 +426,7 @@ function raggiungibili(M,v,s,eroe,passi){
       if(da[k]||!camminabile(M,nx,ny)||!v[ny*M.W+nx]) continue; if(s.mostri&&s.mostri.some(m=>m.x===nx&&m.y===ny)) continue;
       da[k]={d:d+1,prev:[x,y]};
       // una trappola in vista si può raggiungere ma non attraversare (tranne il nano, che la disinnesca)
-      if(!(eroe!==1&&s.trappole&&s.trappole.some(t=>t.v&&t.x===nx&&t.y===ny))) coda.push([nx,ny]); } }
+      if(!(eroe!==1&&s.trappole&&s.trappole.some(t=>t.v&&t.x===nx&&t.y===ny))&&!ardente(s,nx,ny)&&!terraIn(s,nx,ny,"olio")) coda.push([nx,ny]); } }
   return da;
 }
 function occupata(s,x,y,tranne){ return s.eroi.some((h,i)=>i!==tranne&&h.pv>0&&h.x===x&&h.y===y); }   // un eroe a terra non blocca il passo
@@ -557,7 +561,46 @@ const Motore={
           if(premio&&attiva){ const tipo=c.t==="D"?"porta":"ponte"; s.chiusi=[{x:c.x,y:c.y,k:tipo,on:0}]; s.chiusiK=n+":"+s.seme+":"+((s.vie&&s.vie[n])||"a");
             s.cose.push({k:"forz",c:"ogg",x:premio[0],y:premio[1]}); s.cose.push(tipo==="porta"?{k:"chiavetta",x:attiva[0],y:attiva[1]}:{k:"leva",per:"ponte",x:attiva[0],y:attiva[1]}); } } }
       mappaDi(s); }
-    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo,mec:s.mec,chiuso:s.chiusi?s.chiusi[0].k:null}); },
+    this.arreda(s,M,n); mappaDi(s);
+    s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo,mec:s.mec,chiuso:s.chiusi?s.chiusi[0].k:null,terra:s.terra?[...new Set(s.terra.map(o=>o.k))]:null}); },
+  /* olio nelle cantine e nelle cripte, foglie secche all'aperto, qualche braciere: pochi, e sempre dentro le stanze */
+  arreda(s,M,n){ s.terra=null; if(n<1||s.arena||!M.stanze||M.stanze.length<3) return; const bio=Object.keys(BIOMI).find(k=>BIOMI[k]===M.bio)||"cripta";
+    const tipo=({bosco:"foglie",autunno:"foglie",villaggio:"foglie",palude:"foglie",funghi:"foglie",cripta:"olio",miniera:"olio",fortezza:"olio",biblioteca:"olio",grotta:"olio",deserto:"olio",vulcano:"olio"})[bio]; if(!tipo) return;
+    const fuochi=["cripta","fortezza","biblioteca","villaggio","miniera","vulcano","autunno","bosco"].includes(bio), T=[], st=M.stanze, L=st.length-1, sm=(s.seme>>>0)%100000+n*13;
+    const occ=(x,y)=>T.some(o=>o.x===x&&o.y===y)||s.cose.some(o=>o.x===x&&o.y===y)||s.frammenti.some(f=>f.x===x&&f.y===y)||s.mostri.some(q=>q.x===x&&q.y===y)||s.trappole.some(t=>t.x===x&&t.y===y)||s.eroi.some(h=>h.x===x&&h.y===y)||(s.chiusi||[]).some(b=>b.x===x&&b.y===y)||(M.uscita&&M.uscita.x===x&&M.uscita.y===y)||(M.gallina&&M.gallina.x===x&&M.gallina.y===y);
+    const pav=(x,y)=>M.g[y]&&M.g[y][x]===".", aperta=(x,y)=>{ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if(!pav(x+dx,y+dy)) return false; return true; };
+    const liberi=r=>{ const o=[]; for(let y=r.y+1;y<r.y+r.h-1;y++) for(let x=r.x+1;x<r.x+r.w-1;x++) if(pav(x,y)&&!occ(x,y)) o.push([x,y]); return o; };
+    // quante caselle si raggiungono a piedi senza calpestare olio né bracieri: una chiazza non deve mai chiudere niente
+    const giro=()=>{ const h0=s.eroi[0], vis=new Uint8Array(M.W*M.H), coda=[[h0.x,h0.y]]; vis[h0.y*M.W+h0.x]=1; let nn=0; while(coda.length){ const [x,y]=coda.shift(); nn++; for(const [dx,dy] of DIR){ const a=x+dx, b=y+dy; if(a<0||b<0||a>=M.W||b>=M.H||vis[b*M.W+a]||!camminabile(M,a,b)||T.some(o=>o.x===a&&o.y===b&&o.k!=="foglie")) continue; vis[b*M.W+a]=1; coda.push([a,b]); } } return nn; }, tutto=giro();
+    const chiazze=1+(sm%2), usate=[];
+    for(let c=0;c<chiazze;c++){ let r=null; for(let k=0;k<L&&!r;k++){ const q=st[1+(sm+3+c*5+k)%L]; if(!usate.includes(q)&&q.w>=5&&q.h>=4&&liberi(q).length>=8) r=q; } if(!r) break; usate.push(r);
+      const la=liberi(r), p=la[(sm*7+c*11)%la.length], quante=tipo==="olio"?4+(sm+c)%2:5+(sm+c)%3;
+      const vic=la.filter(q=>Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))<=1).sort((a,b)=>(Math.abs(a[0]-p[0])+Math.abs(a[1]-p[1]))-(Math.abs(b[0]-p[0])+Math.abs(b[1]-p[1]))||((a[0]*7+a[1]*13+sm)%5)-((b[0]*7+b[1]*13+sm)%5)).slice(0,quante);
+      { const n0=T.length; vic.forEach(q=>T.push({x:q[0],y:q[1],k:tipo})); const messe=()=>T.filter(o=>o.k!=="foglie").length; while(T.length>n0&&giro()+messe()<tutto){ T.pop(); vic.pop(); } if(vic.length<3){ T.length=n0; continue; } }
+      if(fuochi&&(c===0||sm%3===0)){ // un braciere a un passo dalla chiazza, in un punto che non chiude nessun passaggio
+        const cand=la.filter(q=>!occ(q[0],q[1])&&aperta(q[0],q[1])&&vic.some(w=>Math.abs(w[0]-q[0])+Math.abs(w[1]-q[1])===1)&&!vic.some(w=>w[0]===q[0]&&w[1]===q[1])); if(cand.length){ const b=cand[(sm+c)%cand.length]; T.push({x:b[0],y:b[1],k:"braciere"}); if(giro()+T.filter(o=>o.k!=="foglie").length<tutto) T.pop(); } } }
+    if(T.length) s.terra=T; },
+  /* Il fuoco si accende sulle caselle date. solo=1: prende soltanto dove c'è qualcosa che brucia. L'olio prende tutto insieme, le foglie un giro alla volta.
+     mite=1 (fuoco nato da solo o dai nemici): i mostri non muoiono, restano a 1. */
+  fiamme(s,celle,i,solo,mite){ const M=mappaDi(s), nuove=[], col=[], coda=celle.map(c=>[c[0],c[1],solo?1:0]), viste=new Set(); let guard=0;
+    while(coda.length&&guard++<400){ const [x,y,so]=coda.shift(), kk=chiave(x,y); if(viste.has(kk)) continue; viste.add(kk);
+      const j=s.terra?s.terra.findIndex(o=>o.x===x&&o.y===y&&(o.k==="olio"||o.k==="foglie")):-1; if(j<0&&so) continue; if(!camminabile(M,x,y)) continue;
+      let dur=2; if(j>=0){ dur=s.terra[j].k==="olio"?3:2; s.terra.splice(j,1); }
+      s.pozze=s.pozze||[]; const p=s.pozze.find(q=>q.x===x&&q.y===y), fine=(s.giri||0)+dur; if(p){ if(p.g>(s.giri||0)&&j<0) continue; p.g=Math.max(p.g,fine); } else s.pozze.push({x,y,g:fine}); nuove.push([x,y]);
+      for(const [dx,dy] of DIR) if(terraIn(s,x+dx,y+dy,"olio")) coda.push([x+dx,y+dy,1]);
+      const z=s.mostri.find(q=>q.x===x&&q.y===y); if(z){ if(MOSTRI[z.t].fermo){ z.pv=0; col.push({m:z.id,mt:z.t,x,y,danno:1,morto:1}); } else { z.pv=mite?Math.max(1,z.pv-1):z.pv-1; if(z.pv>0) this.stato(z,"fuo",2); col.push({m:z.id,mt:z.t,x,y,danno:1,morto:z.pv<=0?1:0}); } }
+      s.eroi.forEach((h,e)=>{ if(h.pv>0&&h.x===x&&h.y===y){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); col.push({e,danno:1,pv:h.pv}); } }); }
+    if(s.terra&&!s.terra.length) s.terra=null; if(!nuove.length) return false; this.ev(s,{t:"fiamme",celle:nuove,col});
+    for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ const fermo=MOSTRI[z.t].fermo; this.muore(s,z,i); if(fermo) this.esplodi(s,z,i); } }
+    return true; },
+  /* cosa può innescare l'eroe di turno: olio, foglie e bracieri a un passo (anche in diagonale). Costa l'attacco del turno. */
+  inneschi(s){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")||!s.terra) return []; const h=s.eroi[s.turno]; if(!h||h.pv<=0) return [];
+    return s.terra.filter(o=>Math.max(Math.abs(o.x-h.x),Math.abs(o.y-h.y))===1); },
+  innesca(s,x,y){ const o=this.inneschi(s).find(q=>q.x===x&&q.y===y); if(!o) return false; const i=s.turno, h=s.eroi[i]; s.quiete=0;
+    this.ev(s,{t:"innesca",e:i,chi:this.chi(s,i),x,y,k:o.k});
+    if(o.k==="braciere"){ s.terra.splice(s.terra.indexOf(o),1); if(!s.terra.length) s.terra=null; mappaDi(s); const dx=Math.sign(x-h.x), dy=Math.sign(y-h.y); this.fiamme(s,[[x,y],[x+dx,y+dy]],i,0,0); }
+    else this.fiamme(s,[[x,y]],i,1,0);
+    this.dopoColpo(s); },
   attivi(s,v){ const W=mappaDi(s).W; return s.mostri.filter(m=>v[m.y*W+m.x]&&!MOSTRI[m.t].fermo); },
   tuttiKo(s){ return s.eroi.every(h=>h.pv<=0); },
   sconfitta(s){ s.persi=(s.persi||0)+1; s.incontro=null; s.fase="sconfitta"; s.dadi=null; this.ev(s,{t:"sconfitta"}); },
@@ -586,7 +629,8 @@ const Motore={
     for(const z of s.mostri.slice()){ if(z===q||!vic(z)) continue; z.pv-=3; col.push({m:z.id,mt:z.t,x:z.x,y:z.y,danno:3,morto:z.pv<=0?1:0}); }
     s.eroi.forEach((h,j)=>{ if(h.pv>0&&vic(h)){ h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; col.push({e:j,danno:2,pv:h.pv}); } });
     this.ev(s,{t:"boom",x:q.x,y:q.y,col});
-    for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ this.muore(s,z,i); if(MOSTRI[z.t].fermo) this.esplodi(s,z,i); } } },
+    for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ this.muore(s,z,i); if(MOSTRI[z.t].fermo) this.esplodi(s,z,i); } }
+    if(s.terra){ const cc=[]; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) cc.push([q.x+dx,q.y+dy]); this.fiamme(s,cc,i,1,i<0?1:0); } },
   dopoColpo(s){ const h=s.eroi[s.turno]; s.agito=true; if(this.tuttiKo(s)){ this.sconfitta(s); return; } if(this.vinto(s)){ this.premia(s); return; } if(h.pv<=0||s.passo==="dopo") this.prossimo(s); },
   attacca(s,id,spec){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], c=CLASSI[i].id, m=bersagli(M,v,s,i).find(q=>q.id===id), A=spec?abil(i,h):null; if(!m||(spec&&((h.ab||0)>=(h.abMax||1)||!A||A.self))) return false;
@@ -610,7 +654,8 @@ const Motore={
       const morto=q.pv<=0; let r={oro:0,bot:null}; if(morto) r=this.muore(s,q,i);
       this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro:r.oro,bot:r.bot,st:stq,combo,fi,rip,ab:spec&&n===0?1:0,an:spec&&n===0?A.nome:undefined,cat:spec&&n===0?cat:undefined});
       if(k==="risucchio"&&danno>0){ const f=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(f){ const n2=Math.min(danno,vitaMax(f[0])-f[0].pv,5); f[0].pv+=n2; this.ev(s,{t:"sana",b:f[1],pv:f[0].pv,n:n2}); } }
-      if(morto&&tm.fermo) this.esplodi(s,q,i); });
+      if(morto&&tm.fermo) this.esplodi(s,q,i);
+      if(s.terra&&danno>0&&(arma.st==="fuo"||k==="meteora"||(c==="stregone"&&h.sp==="piromante"))) this.fiamme(s,[[q.x,q.y]],i,1,0); });
     this.dopoColpo(s); },
   /* abilità che non sono un attacco: valgono come azione del turno */
   abilita(s){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false; const i=s.turno, h=s.eroi[i], A=abil(i,h); if(!A||!A.self||(h.ab||0)>=(h.abMax||1)) return false;
@@ -704,13 +749,13 @@ const Motore={
   fine(s){ if(s.fase!=="gioco"||s.turno>3||s.passo!=="dopo") return false; this.prossimo(s); },
   muovi(s,x,y,strada){ if(s.fase!=="gioco"||s.passo!=="muovi"||s.turno>3) return false;
     const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], da=raggiungibili(M,v,s,i,this.passi(s)), k=chiave(x,y);
-    if(!da[k]||occupata(s,x,y,i)) return false;
+    if((!da[k]&&strada==null)||occupata(s,x,y,i)) return false;
     // strada scelta a mano: caselle una accanto all'altra, tutte percorribili e in vista, nessuna due volte, non più lunga dei passi
     let scelta=null; if(strada!=null){ if(!Array.isArray(strada)||!strada.length||strada.length>this.passi(s)||strada.length>80) return false; const viste=new Set([chiave(h.x,h.y)]); let cx=h.x, cy=h.y;
       for(const c of strada){ if(!Array.isArray(c)||c.length!==2||!Number.isInteger(c[0])||!Number.isInteger(c[1])) return false; const kk=chiave(c[0],c[1]);
         if(Math.abs(c[0]-cx)+Math.abs(c[1]-cy)!==1||viste.has(kk)||!camminabile(M,c[0],c[1])||!v[c[1]*M.W+c[0]]||s.mostri.some(m=>m.x===c[0]&&m.y===c[1])) return false; viste.add(kk); cx=c[0]; cy=c[1]; }
       if(cx!==x||cy!==y) return false; scelta=[[h.x,h.y]].concat(strada.map(c=>[c[0],c[1]])); }
-    const intera=scelta||percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0; const racc=[];
+    const intera=scelta||percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0, scott=0; const racc=[];
     for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
@@ -730,13 +775,15 @@ const Motore={
         else if(o.k==="segr"){ const q=12+rnd(9); s.zaino.oro+=q; s.zaino.mat=(s.zaino.mat||0)+2; racc.push({k:"segr",q,i:n}); s.cose.splice(jc,1); }
         else if(o.k==="font"&&o.u>0&&h.pv<vitaMax(h)){ h.pv=vitaMax(h); o.u--; racc.push({k:"font",i:n}); } }
       s.cose.forEach(o=>{ if(o.k==="segr"&&!o.s&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<=1){ o.s=1; racc.push({k:"scop",x:o.x,y:o.y,i:via.length-1}); } });
+      if(intera.length>1&&!scott&&ardente(s,px,py)){ scott=1; h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); racc.push({k:"brucia",i:via.length-1,pv:h.pv}); }
+      if(intera.length>1&&terraIn(s,px,py,"olio")&&!occupata(s,px,py,i)&&!(px===x&&py===y)){ cede=1; racc.push({k:"olio",i:via.length-1}); }
       if(i===1) s.trappole.forEach(t=>{ if(!t.v&&Math.abs(t.x-px)+Math.abs(t.y-py)<=2&&v[t.y*M.W+t.x]) t.v=1; });
       if(s.marcia&&!fermo&&this.attivi(s,v).length>svegliPrima) fermo=1;
       const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
     const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; let tele=null; if(h.pv>0&&s.posti[i]&&s.posti[i].g){ const pa=s.cose.find(o=>o.k==="port"&&o.x===h.x&&o.y===h.y), pb=pa&&s.cose.find(o=>o.k==="port"&&o!==pa); if(pb){ const lib=(x,y)=>camminabile(M,x,y)&&!occupata(s,x,y,i)&&!s.mostri.some(q=>q.x===x&&q.y===y)&&!s.cose.some(o=>o.k==="port"&&o!==pb&&o.x===x&&o.y===y), arr=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]].map(d=>[pb.x+d[0],pb.y+d[1]]).find(c=>lib(c[0],c[1]));
           if(arr){ h.x=arr[0]; h.y=arr[1]; nuovi+=rivelaDa(M,v,h.x,h.y); tele=[h.x,h.y]; } else racc.push({k:"portno",i:via.length-1}); } } s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
-    if(s.pozze&&h.pv>0&&s.pozze.some(p=>p.x===h.x&&p.y===h.y&&p.g>(s.giri||0))){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); s.scotta=i; }
+    if(!scott&&s.pozze&&h.pv>0&&s.pozze.some(p=>p.x===h.x&&p.y===h.y&&p.g>(s.giri||0))){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); s.scotta=i; }
     let fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false; if(s.uscire===i) s.uscire=null;
     if(fine&&ob!=="frammenti"&&h.pv>0&&s.posti.some(q=>q&&q.g)){ const r=this.restano(s); if(r.f+r.fr>0||(s.q&&s.q.ok===undefined&&s.q.k==="forzieri"&&r.f>0)){ fine=false; s.uscire=i; s.uscireN=(s.uscireN||0)+1; } }
     const ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
@@ -763,14 +810,15 @@ const Motore={
     else if(m.t===23){ const cand=vivi.filter(([h])=>!(h.st&&h.st.nom)); if(vivi.length>=2&&cand.length){ const [h,j]=cand.slice().sort((a,c)=>c[0].pv-a[0].pv)[0]; this.stato(h,"nom",3); o.col.push({e:j,d:0,pv:h.pv,st:"nom"}); } else for(const [h,j] of vivi) if(cheb(h,m)<=3) tocca(h,j,1); }
     else return;
     this.ev(s,o); },
-  giro(s){ if(s.pozze) s.pozze=s.pozze.filter(p=>p.g>s.giri);
+  giro(s){ if(s.pozze&&s.terra){ const vicine=[]; for(const p of s.pozze){ if(p.g<s.giri) continue; for(const [dx,dy] of DIR) if(terraIn(s,p.x+dx,p.y+dy)&&!terraIn(s,p.x+dx,p.y+dy,"braciere")) vicine.push([p.x+dx,p.y+dy]); } if(vicine.length) this.fiamme(s,vicine,-1,1,1); }
+    if(s.pozze) s.pozze=s.pozze.filter(p=>p.g>s.giri);
     if(s.dec&&s.dec.ald==="si"&&(s.livello===28||s.livello===29)&&storia(s)){ const f=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(f){ f[0].pv++; this.ev(s,{t:"ald",b:f[1],pv:f[0].pv}); } } },
   rinomina(s,i,nome,chi){ if(!s.eroi||!s.eroi[i]||!chi) return false; const p=s.posti[i], mio=p&&p.g&&uguale(p.g,chi), giocatore=s.posti.some(q=>q&&q.g&&uguale(q.g,chi)); if(!(mio||(giocatore&&!(p&&p.g)))) return false;
     const n=String(nome||"").replace(/[\u0000-\u001f<>]/g,"").replace(/\s+/g," ").trim().slice(0,12); s.nomi=s.nomi||[null,null,null,null]; if((s.nomi[i]||"")===n) return false; s.nomi[i]=n||null; },
   decidi(s,k,val){ if(s.fase!=="premio"||!storia(s)) return false; const OK={ald:["si","no"],ombra:["rendi","libera","distruggi"]}; if(!OK[k]||!OK[k].includes(val)) return false; if((k==="ald"&&s.livello!==27)||(k==="ombra"&&s.livello!==28)) return false; s.dec=s.dec||{}; if(s.dec[k]) return false; s.dec[k]=val; },
   mostri(s){ if(s.fase!=="gioco"||s.turno!==4) return false; const M=mappaDi(s), v=vistoDa(s), W=M.W, n=s.livello;
     const man=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y), cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)), veri=()=>s.mostri.filter(q=>!MOSTRI[q.t].fermo);
-    const libera=(x,y,m)=>camminabile(M,x,y)&&v[y*W+x]&&!s.mostri.some(q=>q!==m&&q.x===x&&q.y===y)&&!s.eroi.some(h=>h.pv>0&&h.x===x&&h.y===y);
+    const libera=(x,y,m)=>camminabile(M,x,y)&&v[y*W+x]&&!ardente(s,x,y)&&!s.mostri.some(q=>q!==m&&q.x===x&&q.y===y)&&!s.eroi.some(h=>h.pv>0&&h.x===x&&h.y===y);
     const campo=(m,max)=>{ const da={}, coda=[[m.x,m.y]]; da[chiave(m.x,m.y)]={d:0,prev:null}; while(coda.length){ const [x,y]=coda.shift(), d=da[chiave(x,y)].d; if(d>=max) continue;
         for(const [dx,dy] of DIR){ const nx=x+dx, ny=y+dy, k=chiave(nx,ny); if(da[k]||!libera(nx,ny,m)) continue; da[k]={d:d+1,prev:[x,y]}; coda.push([nx,ny]); } } return da; };
     for(const m of this.attivi(s,v)){ if(this.tuttiKo(s)) break; if(!s.mostri.includes(m)) continue; const tipo=MOSTRI[m.t], st=m.st||{}; m.pm=m.pm||m.pv;
@@ -808,7 +856,8 @@ const Motore={
         const rp=Math.abs(h.x-m.x)+Math.abs(h.y-m.y)>1&&riparo(M,h)?1:0, da2=this.lancio(tipo.att+(s.mal&&s.mal.includes("feroci")?1:0)+(tipo.capo?ATTCAPO(n):ATTMOSTRO(n))+(m.f2?1:0),Math.max(.44,.65-.045*(s.tent||0))), di=this.lancio(effetti(h).dif+rp,1/3), danno=Math.max(0,da2.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
         h.pv=Math.max(0,h.pv-danno); let sth=null; if(danno>0&&h.pv>0&&tipo.st&&Math.random()<(tipo.st==="sto"?.25:.5)){ sth=tipo.st; this.stato(h,sth,sth==="sto"?1:2); }
         s.quiete=0; if(danno>0) s.colpiti=(s.colpiti||0)+1; if(h.pv<=0) s.caduti=(s.caduti||0)+1;
-        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth,rip:rp}); } }
+        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth,rip:rp});
+        if(s.terra&&danno>0&&tipo.st==="fuo") this.fiamme(s,[[h.x,h.y]],-1,1,1); } }
     if(this.tuttiKo(s)){ this.sconfitta(s); return; } this.prossimo(s); },
   /* ---------- compagni mossi dal computer ----------
      Guerriero e nano stanno in prima linea e non mollano il nemico finché stanno bene; esploratrice e stregone tengono la distanza.
@@ -821,6 +870,10 @@ const Motore={
     const man=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y), cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)), riuscito=r=>r!==null&&r!==false;
     if(s.passo!=="muovi"){ const ra=this.rianimabili(s), q=ra.find(o=>o.mezzo==="poz")||ra.find(o=>o.mezzo==="piuma"&&s.eroi.filter(c=>c.pv<=0).length>=2)||ra.find(o=>o.mezzo==="piuma"&&h.pv<=vm/2); if(q) return this.rianima(s,q.j,q.mezzo); }
     if(h.pv<=vm/2&&s.zaino.pozioni&&s.passo!=="muovi"&&!(s.mal&&s.mal.includes("arido"))) return this.bevi(s);
+    if(s.terra&&s.passo!=="muovi"&&!s.agito){ // dà fuoco solo se brucia almeno un nemico sveglio e nessun compagno
+      for(const o of this.inneschi(s)){ let celle=[[o.x,o.y]]; if(o.k==="braciere") celle.push([o.x+Math.sign(o.x-h.x),o.y+Math.sign(o.y-h.y)]);
+        const tutte=new Set(), coda=celle.slice(); while(coda.length){ const [x,y]=coda.shift(), kk=chiave(x,y); if(tutte.has(kk)) continue; tutte.add(kk); for(const [dx,dy] of DIR) if(terraIn(s,x+dx,y+dy,"olio")) coda.push([x+dx,y+dy]); }
+        const su=q=>tutte.has(chiave(q.x,q.y)); if(att.some(su)&&!s.eroi.some(e2=>e2.pv>0&&su(e2))&&!s.mostri.some(q=>MOSTRI[q.t].fermo&&su(q)&&s.eroi.some(e2=>e2.pv>0&&cheb(e2,q)<=1))) return this.innesca(s,o.x,o.y); } }
     const usi=(h.ab||0)<(h.abMax||1), scegli=k=>{ const j=ABILS[cl].findIndex(a=>a.k===k); if(j>=0&&abSbloccata(s,j)){ h.abSel=j; return true; } return false; };
     const colpisci=b=>{ const veri=b.filter(q=>!MOSTRI[q.t].fermo), barili=b.filter(q=>MOSTRI[q.t].fermo);
       if((s.zaino.tat||{}).bomba>0){ const z=this.bersagliBomba(s).find(q=>!MOSTRI[q.t].fermo&&s.mostri.filter(w=>w!==q&&!MOSTRI[w.t].fermo&&cheb(w,q)<=1).length>=2&&!s.eroi.some(e2=>e2.pv>0&&cheb(e2,q)<=1)); if(z){ const rb2=this.usa(s,"bomba",z.id); if(rb2!==false) return rb2; } }
@@ -847,7 +900,7 @@ const Motore={
       return this.tira(s); }
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } return this.fine(s); }
     const lim=this.passi(s), tutto=raggiungibili(M,v,s,i,9999), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length;
-    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>s.cose.some(o=>(o.k==="port"||o.k==="crepa")&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
+    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>ardente(s,x,y)||!!terraIn(s,x,y,"olio")||s.cose.some(o=>(o.k==="port"||o.k==="crepa")&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
     const sosta=(x,y,q)=>!(q.d>0&&occupata(s,x,y,i))&&!trappola(x,y);
     const vai=(x,y)=>{ let via=percorso(tutto,x,y).slice(0,lim+1); while(via.length>1&&(occupata(s,via[via.length-1][0],via[via.length-1][1],i)||trappola(via[via.length-1][0],via[via.length-1][1]))) via.pop(); const u=via[via.length-1]; return this.muovi(s,u[0],u[1]); };
     const gruppo=(x,y)=>{ let d=99; s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0) d=Math.min(d,man(c,{x,y})); }); return d; };
@@ -910,6 +963,8 @@ function fraseEvento(e){ if(e.t==="rivale") return fraseRivale(e); const c=CLASS
   if(e.t==="mtic") return Art+mo.nome+(e.salta?" è stordito e non agisce.":" soffre per veleno o fiamme.");
   if(e.t==="furia") return Art+mo.nome+" si infuria e chiama rinforzi!";
   if(e.t==="boom") return "Un barile esplode! Colpiti: "+e.col.length+".";
+  if(e.t==="innesca") return (e.chi||"Qualcuno")+(e.k==="braciere"?" rovescia un braciere.":e.k==="olio"?" dà fuoco all'olio.":" dà fuoco alle foglie secche.");
+  if(e.t==="fiamme") return "Il fuoco prende "+e.celle.length+(e.celle.length===1?" casella":" caselle")+(e.col.length?" e scotta "+e.col.length+".":".");
   if(e.t==="mcura") return Art+mo.nome+" cura un compagno.";
   if(e.t==="matt") return Art+mo.nome+" ha attaccato "+c+": "+(e.danno?e.danno+(e.danno===1?" danno.":" danni."):"parato.")+(e.ko?" "+c+" è a terra!":"");
   if(e.t==="ria") return c+" ("+e.chi+") ha rialzato "+CLASSI[e.b].nome+(e.mezzo==="piuma"?" con una piuma di fenice.":" con una pozione.");

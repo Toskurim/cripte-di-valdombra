@@ -4,7 +4,7 @@ import { Motore, MAPPE, BIOMI, Arena, VERSIONE as V_MOTORE } from "./motore.js";
 import ARENE from "./arene.txt";
 import SFIDE from "./sfide.txt";
 // Dati: database D1 collegato come DB. Nessun segreto da configurare: le chiavi degli avvisi le genera da solo.
-const VERSIONE = "3.1";
+const VERSIONE = "3.2";
 const ORIGINI = ["https://toskurim.github.io", "http://localhost:8765", "http://localhost:8770"];
 const CONTATTO = "https://toskurim.github.io/cripte-di-valdombra/";
 const PAUSA = 60;            // secondi minimi tra due avvisi allo stesso dispositivo per lo stesso party
@@ -50,8 +50,8 @@ const TESTI = {
 };
 /* ---------- sfida della settimana giocata sull'arbitro ---------- */
 const settimana = () => Math.floor((Date.now() / 86400000 + 3) / 7);
-const AZIONI = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa", "cpu", "incontro", "gallina", "esci", "equipa"];
-const AZIONI_ARENA = ["tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa"];
+const AZIONI = ["innesca", "tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa", "cpu", "incontro", "gallina", "esci", "equipa"];
+const AZIONI_ARENA = ["innesca", "tira", "muovi", "attacca", "abilita", "scegliAb", "bevi", "rianima", "usa", "fine", "passa"];
 function sfidaPronta(w) { const i = SFIDE.indexOf("\n" + w + "\t"); if (i < 0) return null; const a = i + 2 + String(w).length, b = SFIDE.indexOf("\n", a); return JSON.parse(SFIDE.slice(a, b)); }
 function montaMappa(k, mj) { const m = typeof mj === "string" ? JSON.parse(mj) : mj; m.g = m.g.map(r => r.split("")); m.stanzaDi = Int16Array.from(m.stanzaDi, c => c.charCodeAt(0) - 66); m.bio = BIOMI[m.bio]; m.chiusi = null; for (const q in MAPPE) delete MAPPE[q]; MAPPE[k] = m; }
 const chiaveMappa = s => s.livello + ":" + s.seme + ":" + ((s.vie && s.vie[s.livello]) || "a");

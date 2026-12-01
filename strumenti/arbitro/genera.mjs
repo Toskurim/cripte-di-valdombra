@@ -18,7 +18,7 @@ for(let k=0;k<NA;k++){ const w=7000+k*37; let z=(Math.imul(w,2246822519)^0x51ed2
   const kM=Object.keys(MAPPE)[0], M=MAPPE[kM], W=M.W, H=M.H, h0=s.eroi[0];
   // distanze a passi dalla partenza della prima squadra
   const dist=new Int32Array(W*H).fill(-1); dist[h0.y*W+h0.x]=0; const coda=[[h0.x,h0.y]]; for(let i=0;i<coda.length;i++){ const [x,y]=coda[i]; for(const [dx,dy] of DIR){ const a=x+dx,b=y+dy; if(dist[b*W+a]<0&&camminabile(M,a,b)){ dist[b*W+a]=dist[y*W+x]+1; coda.push([a,b]); } } }
-  s.mostri=[]; s.trappole=[]; s.frammenti=[]; s.cose=s.cose.filter(o=>o.k==="poz"); s.chiusi=null; s.chiusiK=null; s.mec=null; s.uscire=null; s.obiettivo="arena"; s.sfida={w:0,r:0}; s.zaino.chiave=false;
+  s.mostri=[]; s.terra=null; s.pozze=null; s.trappole=[]; s.frammenti=[]; s.cose=s.cose.filter(o=>o.k==="poz"); s.chiusi=null; s.chiusiK=null; s.mec=null; s.uscire=null; s.obiettivo="arena"; s.sfida={w:0,r:0}; s.zaino.chiave=false;
   const occ=(x,y)=>s.cose.some(o=>o.x===x&&o.y===y)||(M.uscita&&M.uscita.x===x&&M.uscita.y===y);
   // la seconda squadra parte nella stanza piu' lontana, su quattro caselle libere vicine tra loro
   // non la piu' lontana in assoluto (ci vorrebbero dieci turni per incontrarsi): quella piu' vicina a 40 passi
