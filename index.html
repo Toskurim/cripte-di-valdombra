@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.10
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.11
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.10";
+const VERSIONE = "3.11";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1263,7 +1263,7 @@ contaVisita();
 async function agisci(fn,unaVolta){
   if(inviando||!Archivio.ultimo) return false; inviando=true;
   try{ for(let k=0;k<(unaVolta?1:3);k++){ const base=Archivio.ultimo, s=clona(base.s); if(fn(s)===false) return false; s.ora=Date.now();
-      if(await Archivio.scrivi(base.rev+1,s)){ segnaParty(s); return true; } await pausa(250+rnd(300)); await Archivio.aggiorna(); }
+      if(await Archivio.scrivi(base.rev+1,s)){ segnaParty(s); Spinta.dopo(base.s,s); return true; } await pausa(250+rnd(300)); await Archivio.aggiorna(); }
     if(!unaVolta) avviso("Non riesco a salvare la mossa: controlla la connessione"); return false;
   } finally { inviando=false; }
 }
@@ -1517,6 +1517,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.11","1 dic 2026",["Avvisi a gioco chiuso: se li attivi dalla copertina, il telefono ti avvisa quando tocca a te anche con il gioco spento. Su iPhone serve aver installato il gioco come app."]],
  ["3.10","1 dic 2026",["Stanze segrete: una porta sbarrata (serve la chiave) o un ponte levatoio (serve la leva) chiudono una zona facoltativa con un forziere.","Pavimenti che cedono: le caselle crepate fanno male e fermano chi ci passa, tranne il nano.","Stanze a tema: altare, rastrelliera, leggio o dispensa, ognuno con il suo dono."]],
  ["3.9.3","30 nov 2026",["Gli eroi del computer non si fermano più sui portali, e se un portale gemello è occupato si esce sulla casella accanto.","Le scritte importanti (leve, rune, chiavi, nascondigli) restano anche come avviso fisso, così non spariscono quando cambia il turno."]],
  ["3.9.2","30 nov 2026",["Il gioco è anche in inglese: il link «english» è sotto il titolo. Italiani e inglesi possono giocare nello stesso party."]],
@@ -1576,6 +1577,23 @@ function novitaAllAvvio(){ const b=$("bNovita"); if(b) b.onclick=apriNovita; con
   FRASI.furia=FRASI.furia.concat(["Questa me la pagate. Con gli interessi!","Chi vi ha dato il permesso di farmi male?","Ora si fa sul serio. Prima scherzavo."]);
   FRASI.extra=FRASI.extra.concat(["Il mio piano B è uguale al piano A, ma urlando.","Se sopravviviamo, offro io. Se no, offre il nano.","Ho contato i nemici. Poi ho smesso.","Tecnicamente non ci siamo persi: stiamo esplorando."]);
 })();
+/* ---------- v3.11: avvisi a gioco chiuso, spediti dall'arbitro su Cloudflare ---------- */
+const LINGUA="it";
+const ARBITRO=DB_URL?"https://hollowbell-arbitro.toskurim.workers.dev":"";
+const Spinta={ k:null, n:-1,
+  async sha(s){ return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join(""); },
+  u8(k){ const b=atob(k.replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); },
+  puo(){ return !!ARBITRO&&"serviceWorker" in navigator&&"PushManager" in window&&!!(window.crypto&&crypto.subtle); },
+  async chiave(){ if(this.k) return this.k; let k=memoria("vd_vapid"); if(!k){ const r=await fetch(ARBITRO+"/vapid",{cache:"no-store"}); k=(await r.json()).k; if(k) memoria("vd_vapid",k); } return this.k=k; },
+  async iscrivi(){ try{ if(!this.puo()||!Avvisi.attivi()) return false; const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
+      if(!sub){ const k=await this.chiave(); if(!k) return false; sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:this.u8(k)}); }
+      const g=memoria("vd_nome")||MIO||"", pp=await Promise.all(partySalvati().map(q=>this.sha(idParty(q.n,q.p)))), firma=sub.endpoint+"|"+g+"|"+LINGUA+"|"+pp.join(",");
+      if(firma===memoria("vd_spinta")) return true; const r=await fetch(ARBITRO+"/iscrivi",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint,g,l:LINGUA,pp})}); if(r.ok) memoria("vd_spinta",firma); return r.ok; }catch(e){ return false; } },
+  attesi(s){ const posti=s.posti||[]; if(s.fase==="gioco"){ const g=s.turno<4&&posti[s.turno]&&posti[s.turno].g; return g?{tipo:"turno",gg:[g]}:{tipo:"turno",gg:[]}; }
+    if(s.fase==="premio"){ const um=[...new Set(posti.map(q=>q&&q.g).filter(Boolean))], pr=s.pronti||{}; return {tipo:"villaggio",gg:um.length>1?um.filter(n=>!pr[n]):[]}; } return {tipo:"turno",gg:[]}; },
+  async dopo(prima,s){ try{ if(!ARBITRO||!Archivio.id) return; const a=this.attesi(prima), b=this.attesi(s), io=(MIO||"").toLowerCase(), gg=b.gg.filter(n=>n.toLowerCase()!==io&&(a.tipo!==b.tipo||!a.gg.some(m=>m.toLowerCase()===n.toLowerCase())));
+      const np=partySalvati().length; if(np!==this.n){ this.n=np; this.iscrivi(); } if(!gg.length) return;
+      const q=partySalvati().find(q=>idParty(q.n,q.p)===Archivio.id); fetch(ARBITRO+"/turno",{method:"POST",keepalive:true,body:JSON.stringify({p:await this.sha(Archivio.id),gg,nome:q?q.n:"",tipo:b.tipo})}).catch(()=>{}); }catch(e){} } };
 /* ---------- v3.10: porte a chiave, ponti levatoi, pavimenti che cedono, stanze a tema ---------- */
 const ARREDI={altare:{n:"Altare",txt:"L'altare risplende: +2 vita a tutti."},armi:{n:"Rastrelliera",txt:"Un'arma ben bilanciata: +1 dado d'attacco fino a fine capitolo."},leggio:{n:"Leggio",txt:"Una pagina illuminante: abilità speciale di nuovo pronta."},dispensa:{n:"Dispensa",txt:"Pane, formaggio e una pozione dimenticata: +2 vita e +1 pozione."}};
 const TEMA_ARREDO={cripta:"altare",fortezza:"armi",biblioteca:"leggio",villaggio:"dispensa",miniera:"armi",vulcano:"armi",bosco:"dispensa",autunno:"dispensa",sommersa:"altare",nuvole:"altare",neve:"dispensa",deserto:"altare",grotta:"leggio",palude:"leggio",funghi:"dispensa"};
@@ -3206,16 +3224,16 @@ function disegnaLogo(){ const c=$("logo"), g=c.getContext("2d"), t=performance.n
 function partySalvati(){ try{ return JSON.parse(memoria("vd5_party")||"[]"); }catch(e){ return []; } }
 function ricordaParty(n,p){ const l=partySalvati().filter(q=>!(uguale(q.n,n)&&q.p===p)); l.unshift({n,p}); memoria("vd5_party",JSON.stringify(l.slice(0,6))); }
 function preparaTitolo(){
-  $("ver").textContent=VERSIONE; disegnaLogo(); try{ novitaAllAvvio(); }catch(e){}
+  $("ver").textContent=VERSIONE; disegnaLogo(); try{ novitaAllAvvio(); }catch(e){} try{ Spinta.iscrivi(); }catch(e){}
   const m=$("modo"); m.className=DB_URL?"online":"locale"; m.textContent=DB_URL?"Partite salvate online: gioca da qualsiasi dispositivo":"MODALITÀ PROVA: le partite restano solo su questo dispositivo";
   const lista=partySalvati(), box=$("salvati"); box.textContent=""; $("boxSalvati").style.display=lista.length?"block":"none";
   lista.forEach(q=>{ const r=el("div","salvato"); r.appendChild(bottone(q.n,"blu",()=>{ $("party").value=q.n; $("pass").value=q.p; entra(false); }));
     const x=bottone("✕","rosa x",()=>{ memoria("vd5_party",JSON.stringify(partySalvati().filter(z=>!(uguale(z.n,q.n)&&z.p===q.p)))); preparaTitolo(); }); r.appendChild(x); box.appendChild(r); });
   { let a=$("boxAvvisi"); if(!a){ a=el("div"); a.id="boxAvvisi"; $("boxSalvati").appendChild(a); } a.textContent="";
     if(!Avvisi.puo()) a.appendChild(el("small",null,"Su questo dispositivo gli avvisi di sistema non sono disponibili: lo stato dei party lo vedi qui sopra."));
-    else if(Avvisi.attivi()) a.appendChild(el("small",null,"✓ Avvisi attivi: ti avverto quando tocca a te, finché il gioco resta aperto anche in sottofondo."));
+    else if(Avvisi.attivi()) a.appendChild(el("small",null,"✓ Avvisi attivi: ti avverto quando tocca a te, anche a gioco chiuso."));
     else if(Notification.permission==="denied") a.appendChild(el("small",null,"Avvisi bloccati dal browser: si riattivano dalle impostazioni del sito."));
-    else a.appendChild(bottone("Avvisami quando tocca a me","blu piccolo",async()=>{ const ok=await Avvisi.chiedi(); if(ok) Avvisi.notifica("Hollowbell","Avvisi attivi: ti chiamo io quando tocca a te.","prova"); preparaTitolo(); })); }
+    else a.appendChild(bottone("Avvisami quando tocca a me","blu piccolo",async()=>{ const ok=await Avvisi.chiedi(); if(ok){ Avvisi.notifica("Hollowbell","Avvisi attivi: ti chiamo io quando tocca a te.","prova"); Spinta.iscrivi(); } preparaTitolo(); })); }
   Avvisi.copertina(lista);
 }
 let entrando=false;
