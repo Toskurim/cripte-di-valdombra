@@ -1618,5 +1618,20 @@
 "/iscrivi": "=",
 "/turno": "=",
 "vd_vapid": "=",
-"vd_spinta": "="
+"vd_spinta": "=",
+" punti ✓": " points ✓",
+"/gara/classifica?w=": "=",
+"/gara/stato?kk=": "=",
+"Gioca la sfida": "Play the challenge",
+"L'arbitro non è raggiungibile: controlla la connessione.": "The referee can't be reached: check your connection.",
+"L'arbitro non è raggiungibile: riprova tra poco.": "The referee can't be reached: try again shortly.",
+"La settimana è cambiata: riapri la sfida.": "The week has changed: open the challenge again.",
+"La sfida si gioca a parte: la partita di questo party resta com'è. Dadi e punteggio li decide l'arbitro, quindi la classifica è certificata.": "The challenge is played separately: this party's game stays as it is. Dice and score are decided by the referee, so the leaderboard is certified.",
+"Nessun punteggio questa settimana: il primo posto è libero.": "No scores yet this week: first place is up for grabs.",
+"Per la sfida serve l'ultima versione del gioco: chiudi e riapri.": "The challenge needs the latest version of the game: close it and open it again.",
+"Questa sfida non c'è più: riaprila dalla sala del party.": "This challenge is gone: open it again from the party room.",
+"Rigioca la sfida": "Play the challenge again",
+"Sfida della settimana certificata: si gioca a parte, senza toccare la partita del party, e dadi e punteggio li decide l'arbitro. La classifica riparte da zero.": "Certified weekly challenge: it is played separately, without touching the party's game, and dice and score are decided by the referee. The leaderboard starts from scratch.",
+"✓ = punteggio certificato dall'arbitro": "✓ = score certified by the referee",
+"3.12": "="
 }

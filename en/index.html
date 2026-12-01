@@ -222,11 +222,11 @@ h1 small{display:block;font-size:10px;color:var(--rosa);text-shadow:0 2px 0 #550
 <script>
 "use strict";
 /* =====================================================================
-   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.11
+   HOLLOWBELL · LE CRIPTE DI VALDOMBRA — v3.12
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.11";
+const VERSIONE = "3.12";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -1230,10 +1230,11 @@ function avviaChat(){ const b=$("bChat"); b.insertBefore(icona("chat"),b.firstCh
   const manda=async()=>{ const c=$("chatT"), t=c.value; if(!t.trim()) return; c.value=""; if(!await Chat.invia(t)) c.value=t; }; $("chatV").onclick=manda; $("chatT").addEventListener("keydown",e=>{ e.stopPropagation(); if(e.key==="Enter"){ e.preventDefault(); manda(); } }); $("chatT").addEventListener("keyup",e=>e.stopPropagation());
   if(window.visualViewport){ visualViewport.addEventListener("resize",()=>Chat.aperta&&Chat.posa()); visualViewport.addEventListener("scroll",()=>Chat.aperta&&Chat.posa()); } }
 const Archivio={
-  id:null, ultimo:null, alCambio:null, es:null, tGiro:0, canale:null,
+  id:null, ultimo:null, alCambio:null, es:null, tGiro:0, canale:null, gara:null,
   url(){ return DB_URL.replace(/\/+$/,"")+"/party/"+this.id+".json"; },
   chiaveLocale(){ return "vd5_party_"+this.id; },
-  async leggi(){ if(!DB_URL){ try{ return JSON.parse(memoria(this.chiaveLocale())||"null"); }catch(e){ return null; } }
+  async leggi(){ if(this.gara){ const g=this.gara, r=await fetch(ARBITRO+"/gara/stato?kk="+g.kk+"&w="+g.w+"&rev="+(this.ultimo?this.ultimo.rev:0),{cache:"no-store"}); if(!r.ok) throw new Error("rete"); const d=await r.json(); return d.s?{rev:d.rev,s:d.s}:null; }
+    if(!DB_URL){ try{ return JSON.parse(memoria(this.chiaveLocale())||"null"); }catch(e){ return null; } }
     const r=await fetch(this.url(),{cache:"no-store"}); if(!r.ok) throw new Error("rete"); return await r.json(); },
   ricevi(d){ if(!d||typeof d.rev!=="number"||(this.ultimo&&d.rev<=this.ultimo.rev)) return; let s; try{ s=JSON.parse(d.s); }catch(e){ return; }
     this.ultimo={rev:d.rev,s}; if(this.alCambio) this.alCambio(this.ultimo); },
@@ -1245,12 +1246,13 @@ const Archivio={
   async aggiorna(){ try{ this.ricevi(await this.leggi()); statoRete("ok"); }catch(e){ statoRete("attesa"); } },
   apri(id,alCambio){ this.chiudi(); this.id=id; this.ultimo=null; this.alCambio=alCambio; },
   ascolta(){ const giro=()=>this.aggiorna();
+    if(this.gara){ this.tGiro=setInterval(()=>{ if(!document.hidden) giro(); },3000); statoRete("ok"); return; }
     if(!DB_URL){ this._st=giro; window.addEventListener("storage",giro); try{ this.canale=new BroadcastChannel(this.chiaveLocale()); this.canale.onmessage=giro; }catch(e){} this.tGiro=setInterval(giro,2500); statoRete("ok"); return; }
     try{ this.es=new EventSource(this.url());
       this.es.addEventListener("put",e=>{ statoRete("ok"); try{ const m=JSON.parse(e.data); if(m.path==="/") this.ricevi(m.data); else giro(); }catch(x){ giro(); } });
       this.es.addEventListener("patch",giro); this.es.onopen=()=>statoRete("ok"); this.es.onerror=()=>statoRete("attesa"); }catch(e){}
     this.tGiro=setInterval(giro,15000); },
-  chiudi(){ if(this.es){ try{ this.es.close(); }catch(e){} this.es=null; } clearInterval(this.tGiro); if(this._st) window.removeEventListener("storage",this._st); if(this.canale){ try{ this.canale.close(); }catch(e){} this.canale=null; } this.alCambio=null; },
+  chiudi(){ if(this.es){ try{ this.es.close(); }catch(e){} this.es=null; } clearInterval(this.tGiro); if(this._st) window.removeEventListener("storage",this._st); if(this.canale){ try{ this.canale.close(); }catch(e){} this.canale=null; } this.alCambio=null; this.gara=null; },
 };
 let inviando=false;
 /* ---------- contatore anonimo: quante aperture e quanti dispositivi al giorno, quali party sono vivi. Nessun nome, nessun dato personale. ---------- */
@@ -1261,6 +1263,7 @@ let tParty=0;
 function segnaParty(s){ if(!DB_URL||!Archivio.id||Date.now()-tParty<300000) return; tParty=Date.now(); fetch(DB_URL+"/stat/party/s"+impronta(Archivio.id,7)+".json",{method:"PUT",body:JSON.stringify({t:Date.now(),cap:(s.livello|0)+1,um:s.posti.filter(p=>p.g).length})}).catch(()=>{}); }
 contaVisita();
 async function agisci(fn,unaVolta){
+  if(Archivio.gara) return Gara.agisci(fn);
   if(inviando||!Archivio.ultimo) return false; inviando=true;
   try{ for(let k=0;k<(unaVolta?1:3);k++){ const base=Archivio.ultimo, s=clona(base.s); if(fn(s)===false) return false; s.ora=Date.now();
       if(await Archivio.scrivi(base.rev+1,s)){ segnaParty(s); Spinta.dopo(base.s,s); return true; } await pausa(250+rnd(300)); await Archivio.aggiorna(); }
@@ -1517,6 +1520,7 @@ const IDLE38={1:1,26:1,8:5,16:5,15:2,21:2,22:2,2:3,4:3,14:3,25:0,3:0};
 function testoA(x,y,t,c){ testo(x,y,t,c); try{ avviso(t); }catch(e){} }
 /* ---------- v3.9: marcia a via libera, novità delle versioni, battute nuove ---------- */
 const NOVITA=[
+ ["3.12","1 Dec 2026",["Certified weekly challenge: it is played separately, without touching the party's game, and dice and score are decided by the referee. The leaderboard starts from scratch."]],
  ["3.11","1 Dec 2026",["Alerts with the game closed: turn them on from the title screen and your phone tells you when it's your turn even when the game is not running. On iPhone the game must be installed as an app."]],
  ["3.10","1 Dec 2026",["Secret rooms: a barred door (needs the key) or a drawbridge (needs the lever) seals an optional area with a chest.","Crumbling floors: cracked tiles hurt and stop whoever crosses them, except the dwarf.","Themed rooms: altar, weapon rack, lectern or pantry, each with its own gift."]],
  ["3.9.3","30 Nov 2026",["Computer-played heroes no longer stop on portals, and if a twin portal is occupied you come out on the tile next to it.","Important messages (levers, runes, keys, hiding places) also stay as a fixed notice, so they don't vanish when the turn changes."]],
@@ -1594,6 +1598,23 @@ const Spinta={ k:null, n:-1,
   async dopo(prima,s){ try{ if(!ARBITRO||!Archivio.id) return; const a=this.attesi(prima), b=this.attesi(s), io=(MIO||"").toLowerCase(), gg=b.gg.filter(n=>n.toLowerCase()!==io&&(a.tipo!==b.tipo||!a.gg.some(m=>m.toLowerCase()===n.toLowerCase())));
       const np=partySalvati().length; if(np!==this.n){ this.n=np; this.iscrivi(); } if(!gg.length) return;
       const q=partySalvati().find(q=>idParty(q.n,q.p)===Archivio.id); fetch(ARBITRO+"/turno",{method:"POST",keepalive:true,body:JSON.stringify({p:await this.sha(Archivio.id),gg,nome:q?q.n:"",tipo:b.tipo})}).catch(()=>{}); }catch(e){} } };
+/* ---------- v3.12: la sfida della settimana si gioca sull'arbitro (dadi e punteggio li decide lui) ---------- */
+const Gara={ AZIONI:["tira","muovi","attacca","abilita","scegliAb","bevi","rianima","usa","fine","cpu","incontro","gallina","esci","equipa","riprova"],
+  async entra(w,nuova){ if(!ARBITRO||!Archivio.id||!Cliente.stato) return false; const st=Cliente.stato;
+    try{ const kk=await Spinta.sha(Archivio.id), r=await fetch(ARBITRO+"/gara/entra",{method:"POST",body:JSON.stringify({kk,w,nome:st.nome||"",chi:MIO,posti:(st.posti||[]).map(p=>(p&&p.g)||null),nuova:nuova?1:0})}), d=await r.json();
+      if(!d.ok||!d.s){ avviso(d.w&&d.w!==w?"The week has changed: open the challenge again.":"The referee can't be reached: try again shortly."); return false; }
+      if(d.v&&d.v!==VERSIONE){ avviso("The challenge needs the latest version of the game: close it and open it again."); return false; }
+      const id=Archivio.id; clearTimeout(tCpu); chiudiVelo(); Cliente.reset(); Archivio.apri(id,u=>Cliente.arriva(u)); Archivio.gara={kk,w}; Archivio.ricevi({rev:d.rev,s:d.s}); Archivio.ascolta(); return true;
+    }catch(e){ avviso("The referee can't be reached: check your connection."); return false; } },
+  async agisci(fn){ if(inviando||!Archivio.ultimo) return false; inviando=true; const g=Archivio.gara;
+    try{ const base=Archivio.ultimo, s=clona(base.s), fatte=[], veri={}; for(const k of this.AZIONI){ veri[k]=Motore[k]; Motore[k]=function(st,...a){ fatte.push([k,...a]); return true; }; }
+      let r; try{ r=fn(s); } finally { for(const k in veri) Motore[k]=veri[k]; }
+      if(r===false||fatte.length!==1) return false;
+      const risp=await fetch(ARBITRO+"/gara/azione",{method:"POST",body:JSON.stringify({kk:g.kk,w:g.w,rev:base.rev,az:fatte[0]})}), d=await risp.json(); statoRete("ok");
+      if(d.manca){ avviso("This challenge is gone: open it again from the party room."); return false; }
+      if(d.s&&Archivio.gara===g) Archivio.ricevi({rev:d.rev,s:d.s}); if(d.ok&&Archivio.ultimo) Spinta.dopo(base.s,Archivio.ultimo.s); return !!d.ok;
+    }catch(e){ statoRete("attesa"); return false; } finally { inviando=false; } },
+  esci(){ if(!Cliente.party){ Cliente.esci(); return; } const q=Cliente.party; Cliente.esci(); $("party").value=q.n; $("pass").value=q.p; entra(false); } };
 /* ---------- v3.10: porte a chiave, ponti levatoi, pavimenti che cedono, stanze a tema ---------- */
 const ARREDI={altare:{n:"Altar",txt:"The altar glows: +2 life for everyone."},armi:{n:"Weapon rack",txt:"A well-balanced weapon: +1 attack die until the end of the chapter."},leggio:{n:"Lectern",txt:"An enlightening page: special ability ready again."},dispensa:{n:"Pantry",txt:"Bread, cheese and a forgotten potion: +2 life and +1 potion."}};
 const TEMA_ARREDO={cripta:"altare",fortezza:"armi",biblioteca:"leggio",villaggio:"dispensa",miniera:"armi",vulcano:"armi",bosco:"dispensa",autunno:"dispensa",sommersa:"altare",nuvole:"altare",neve:"dispensa",deserto:"altare",grotta:"leggio",palude:"leggio",funghi:"dispensa"};
@@ -3157,18 +3178,24 @@ function mostraIncontro(){ const st=Cliente.stato, I=st.incontro; if(!I) return;
   p.appendChild(el("div","rigaUp","Deciding: "+CLASSI[I.e].nome.split(" ")[0]+". Avete "+st.zaino.oro+" coins.")); }
 setInterval(()=>{ const s=Cliente.stato; if(s&&s.fase==="gioco"&&s.incontro&&Cliente.mio(s.incontro.e)&&!Cliente.occupato&&!$("velo").classList.contains("on")) mostraIncontro(); },700);
 async function classifica(w,dove){ dove.textContent="Loading the leaderboard…"; if(!DB_URL){ dove.textContent="There is no leaderboard in trial mode."; return; }
+  if(ARBITRO){ try{ const kk=Archivio.id?await Spinta.sha(Archivio.id):"", d=await (await fetch(ARBITRO+"/gara/classifica?w="+w+"&kk="+kk,{cache:"no-store"})).json(), l=d.lista||[]; dove.textContent="";
+      if(!l.length){ dove.textContent="No scores yet this week: first place is up for grabs."; return; }
+      l.slice(0,10).forEach((q,i)=>dove.appendChild(el("div","rigaUp",(i+1)+". "+q.n+" · "+q.p+" points ✓"+(q.io?"  ← you":"")))); dove.appendChild(el("small",null,"✓ = score certified by the referee")); }catch(e){ dove.textContent="Can't read the leaderboard."; } return; }
   try{ const d=await (await fetch(DB_URL+"/stat/sfida/"+w+".json",{cache:"no-store"})).json()||{}, l=Object.entries(d).map(([k,q])=>({k,n:String(q.n||"?"),p:+q.p||0})).sort((a,b)=>b.p-a.p).slice(0,10); dove.textContent=""; if(!l.length) dove.appendChild(el("div","rigaUp","No scores yet this week: first place is up for grabs."));
     const mio=memoria("vd_disp"); l.forEach((q,i)=>dove.appendChild(el("div","rigaUp",(i+1)+". "+q.n+" · "+q.p+" points"+(q.k===mio?"  ← you":"")))); }catch(e){ dove.textContent="Can't read the leaderboard."; } }
 function apriSfida(){ const st=Cliente.stato, w=settimana(), p=apriVelo("sfida"); p.appendChild(el("h3",null,"WEEKLY CHALLENGE")); p.appendChild(el("h2",null,"One chapter, the same for everyone"));
   p.appendChild(el("p",null,"It changes every Monday: same map, same heroes (already upgraded the same way) for every party. You start at 1000 points: -10 per round, -40 for each hero knocked down, -150 for each defeat, +25 for each hero standing at the end."));
-  p.appendChild(el("div","rigaUp","The challenge replaces this party's game: use it in a party you have just created or one that has already finished the adventure."));
-  p.appendChild(bottone("Start the challenge","",()=>{ chiudiVelo(); agisci(x=>Motore.sfida(x,w,MIO)); })); p.appendChild(el("h3",null,"THIS WEEK'S LEADERBOARD")); const c=el("div"); p.appendChild(c); classifica(w,c); p.appendChild(bottone("Close","rosa",tornaVelo)); }
+  if(ARBITRO){ p.appendChild(el("div","rigaUp","The challenge is played separately: this party's game stays as it is. Dice and score are decided by the referee, so the leaderboard is certified."));
+    p.appendChild(bottone("Play the challenge","",()=>Gara.entra(w))); }
+  else { p.appendChild(el("div","rigaUp","The challenge replaces this party's game: use it in a party you have just created or one that has already finished the adventure."));
+    p.appendChild(bottone("Start the challenge","",()=>{ chiudiVelo(); agisci(x=>Motore.sfida(x,w,MIO)); })); } p.appendChild(el("h3",null,"THIS WEEK'S LEADERBOARD")); const c=el("div"); p.appendChild(c); classifica(w,c); p.appendChild(bottone("Close","rosa",tornaVelo)); }
 const GRAZIE_URL="https://paypal.me/toskurim";
 function birra(p,breve){ const b=el("div","birra"); if(!breve){ b.appendChild(el("b",null,"«NOW, AN ALE.»")); b.appendChild(el("p",null,"The game is free and will stay free. If you enjoyed making it this far, you can thank the person who made it: entirely optional.")); }
   const a=el("a","btn piccolo",breve?"Buy Durgan an ale (optional)":"Buy Durgan an ale"); a.href=GRAZIE_URL; a.target="_blank"; a.rel="noopener noreferrer"; b.appendChild(a); b.appendChild(el("small",null,"PayPal opens in another tab. The game neither sees nor stores any payment data.")); p.appendChild(b); }
 function mostraFine(){ const st=Cliente.stato, p=apriVelo("fine");
   if(st.sfida){ const S=st.sfida, k="vd_sfida_"+S.w; p.appendChild(el("h3",null,"WEEKLY CHALLENGE")); p.appendChild(el("h2",null,S.p+" points")); p.appendChild(el("p",null,"Rounds: "+(S.giri||0)+" · Defeats: "+(S.r||0)+" · «"+LIV(st).titolo+"»"));
     const c=el("div"); p.appendChild(el("h3",null,"LEADERBOARD")); p.appendChild(c);
+    if(Archivio.gara){ classifica(S.w,c); p.appendChild(bottone("Play the challenge again","blu",()=>Gara.entra(S.w,true))); p.appendChild(bottone("Back to the party room","",()=>Gara.esci())); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
     (async()=>{ if(DB_URL&&S.p>(+memoria(k)||0)){ memoria(k,String(S.p)); let id=memoria("vd_disp"); if(!id){ id="d"+Math.random().toString(36).slice(2,12); memoria("vd_disp",id); } try{ await fetch(DB_URL+"/stat/sfida/"+S.w+"/"+id+".json",{method:"PUT",body:JSON.stringify({n:String(MIO).slice(0,14),p:S.p,t:Date.now()})}); }catch(e){} } classifica(S.w,c); })();
     p.appendChild(bottone("Back to the party room","",()=>agisci(x=>Motore.daccapo(x)))); p.appendChild(bottone("Exit","rosa",()=>Cliente.esci())); return; }
   p.appendChild(el("h3",null,"END OF SEASON 1 · v"+VERSIONE)); p.appendChild(el("h2",null,"Selene has said her name"));
