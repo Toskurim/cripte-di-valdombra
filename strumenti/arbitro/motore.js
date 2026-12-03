@@ -6,7 +6,7 @@ const navigator={}, location={search:"",pathname:"/",href:""}, performance={now:
    La partita è un documento salvato in un archivio condiviso: resta lì
    finché qualcuno non fa la sua mossa, anche per giorni.
    ===================================================================== */
-const VERSIONE = "3.15";
+const VERSIONE = "3.16";
 
 /* >>> ARCHIVIO ONLINE <<<
    Incolla qui l'indirizzo del database (Firebase Realtime Database), ad esempio
@@ -255,12 +255,17 @@ function bottega(s){ const r=casuale(s.seme+s.livello*31+7), tutti=Object.keys(O
 const ABIL={ guerriero:{nome:"Colpo possente",d:"Un attacco con 3 dadi in più"}, nano:{nome:"Turbine d'ascia",d:"Colpisce tutti i nemici attorno a Durgan"},
   esploratrice:{nome:"Doppio tiro",d:"Due frecce sullo stesso bersaglio"}, stregone:{nome:"Globo di fuoco",d:"Colpisce il bersaglio e i nemici che gli stanno accanto"} };
 const ABILS={
-  guerriero:[{k:"possente",nome:"Colpo possente",d:"Un attacco con 3 dadi in più"},{k:"provoca",self:1,nome:"Provocazione",d:"Per due turni i nemici se la prendono con Brando, che guadagna 2 scudi"},{k:"spazzata",nome:"Spazzata",d:"Colpisce tutti i nemici attorno a Brando"},{k:"grido",self:1,nome:"Grido di guerra",d:"Per due turni tutti gli eroi attaccano con 1 dado in più"},{k:"esecuzione",nome:"Esecuzione",d:"1 dado in più; 5 se il nemico è già sotto metà vita"}],
-  nano:[{k:"turbine",nome:"Turbine d'ascia",d:"Colpisce tutti i nemici attorno a Durgan, con 1 dado in più"},{k:"pietra",self:1,nome:"Pelle di pietra",d:"3 scudi in più per due turni"},{k:"stordente",nome:"Colpo stordente",d:"1 dado in più; se ferisce, il nemico salta il turno"},{k:"terremoto",nome:"Terremoto",d:"Colpisce e rallenta tutti i nemici entro 2 caselle da Durgan"},{k:"baluardo",self:1,nome:"Baluardo",d:"Durgan e i compagni entro 2 caselle guadagnano 3 scudi per due turni"}],
-  esploratrice:[{k:"doppio",nome:"Doppio tiro",d:"Due frecce sullo stesso bersaglio"},{k:"veleno",nome:"Freccia avvelenata",d:"Il bersaglio perde 1 vita a turno per 3 turni"},{k:"ombra",self:1,nome:"Passo d'ombra",d:"I nemici non possono prendere di mira Lia fino al suo prossimo turno"},{k:"pioggia",nome:"Pioggia di frecce",d:"Colpisce il bersaglio e tutti i nemici che gli stanno accanto"},{k:"mirato",nome:"Colpo mirato",d:"2 dadi in più, e il nemico non può difendersi"}],
-  stregone:[{k:"globo",nome:"Globo di fuoco",d:"Colpisce il bersaglio e i nemici che gli stanno accanto"},{k:"cura",self:1,nome:"Luce che risana",d:"Tutti i compagni in piedi recuperano 3 vite"},{k:"gelo",nome:"Catena di gelo",d:"Colpisce il bersaglio e i vicini e li rallenta per 2 turni"},{k:"catena",nome:"Fulmine a catena",d:"Colpisce il bersaglio e salta su altri tre nemici entro 3 caselle"},{k:"meteora",nome:"Meteora",d:"Colpisce e incendia tutto ciò che è entro 2 caselle dal bersaglio"},{k:"risucchio",nome:"Risucchio vitale",d:"1 dado in più; le vite tolte tornano al compagno più ferito"}] };
+  guerriero:[{k:"possente",nome:"Colpo possente",d:"Un attacco con 3 dadi in più"},{k:"provoca",self:1,nome:"Provocazione",d:"Per due turni i nemici se la prendono con Brando, che guadagna 2 scudi"},{k:"spazzata",nome:"Spazzata",d:"Colpisce tutti i nemici attorno a Brando"},{k:"grido",self:1,nome:"Grido di guerra",d:"Per due turni tutti gli eroi attaccano con 1 dado in più"},{k:"esecuzione",nome:"Esecuzione",d:"1 dado in più; 5 se il nemico è già sotto metà vita"},
+    {k:"carica",nuova:1,tipo:"nemico",lv:1,nome:"Carica",d:"Corre in linea retta fino a 4 caselle, colpisce con 1 dado in più e spinge indietro il nemico"},{k:"calcio",nuova:1,tipo:"nemico",lv:5,nome:"Calcio",d:"Nessun danno: spinge di due caselle un nemico o un barile vicino. Nel fuoco, contro un muro o un altro nemico fa male"},{k:"scudo",nuova:1,tipo:"self",lv:10,nome:"Scudo levato",d:"Per due turni i colpi a distanza diretti ai compagni accanto a Brando li prende lui, dimezzati"}],
+  nano:[{k:"turbine",nome:"Turbine d'ascia",d:"Colpisce tutti i nemici attorno a Durgan, con 1 dado in più"},{k:"pietra",self:1,nome:"Pelle di pietra",d:"3 scudi in più per due turni"},{k:"stordente",nome:"Colpo stordente",d:"1 dado in più; se ferisce, il nemico salta il turno"},{k:"terremoto",nome:"Terremoto",d:"Colpisce e rallenta tutti i nemici entro 2 caselle da Durgan"},{k:"baluardo",self:1,nome:"Baluardo",d:"Durgan e i compagni entro 2 caselle guadagnano 3 scudi per due turni"},
+    {k:"spallata",nuova:1,tipo:"nemico",lv:1,nome:"Spallata",d:"Scambia posto con un nemico vicino e lo stordisce"},{k:"barile",nuova:1,tipo:"nemico",lv:5,nome:"Lancio del barile",d:"Con un barile accanto: lo scaglia su un nemico fino a 5 caselle, dove esplode"},{k:"piantato",nuova:1,tipo:"self",lv:10,nome:"Piedi piantati",d:"Per due turni Durgan non scivola, non si impiglia e il fuoco non lo scotta"}],
+  esploratrice:[{k:"doppio",nome:"Doppio tiro",d:"Due frecce sullo stesso bersaglio"},{k:"veleno",nome:"Freccia avvelenata",d:"Il bersaglio perde 1 vita a turno per 3 turni"},{k:"ombra",self:1,nome:"Passo d'ombra",d:"I nemici non possono prendere di mira Lia fino al suo prossimo turno"},{k:"pioggia",nome:"Pioggia di frecce",d:"Colpisce il bersaglio e tutti i nemici che gli stanno accanto"},{k:"mirato",nome:"Colpo mirato",d:"2 dadi in più, e il nemico non può difendersi"},
+    {k:"fune",nuova:1,tipo:"compagno",lv:1,nome:"Freccia con la fune",d:"Aggancia un compagno entro 5 caselle e lo tira di due verso Lia, fuori dai guai"},{k:"fiasca",nuova:1,tipo:"casella",lv:5,nome:"Fiasca d'olio",d:"Versa una chiazza d'olio di tre caselle entro 5 caselle, anche sotto i piedi dei nemici"},{k:"colpovia",nuova:1,tipo:"nemico",lv:10,nome:"Colpo e via",d:"Tira una freccia e arretra di due caselle senza usare i passi"}],
+  stregone:[{k:"globo",nome:"Globo di fuoco",d:"Colpisce il bersaglio e i nemici che gli stanno accanto"},{k:"cura",self:1,nome:"Luce che risana",d:"Tutti i compagni in piedi recuperano 3 vite"},{k:"gelo",nome:"Catena di gelo",d:"Colpisce il bersaglio e i vicini e li rallenta per 2 turni"},{k:"catena",nome:"Fulmine a catena",d:"Colpisce il bersaglio e salta su altri tre nemici entro 3 caselle"},{k:"meteora",nome:"Meteora",d:"Colpisce e incendia tutto ciò che è entro 2 caselle dal bersaglio"},{k:"risucchio",nome:"Risucchio vitale",d:"1 dado in più; le vite tolte tornano al compagno più ferito"},
+    {k:"folata",nuova:1,tipo:"nemico",lv:1,nome:"Folata",d:"Spinge di una casella il bersaglio e i nemici che gli stanno accanto, e allarga il fuoco in quella direzione"},{k:"muro",nuova:1,tipo:"casella",lv:5,nome:"Muro di ghiaccio",d:"Alza tre caselle di ghiaccio per due giri: nessuno passa. Il fuoco lo scioglie"},{k:"scambio",nuova:1,tipo:"compagni2",lv:10,nome:"Scambio",d:"Scambia di posto due eroi qualsiasi, Merovio compreso: tocca il primo, poi il secondo"}] };
 const SBLOCCO=[0,3,8,13,19,24];   // la seconda abilità arriva al capitolo 4, la terza al 9
-function abSbloccata(s,k){ return k>=0&&k<SBLOCCO.length&&s.livello>=SBLOCCO[k]; }
+function capAb(k,cl){ const A=cl&&ABILS[cl]&&ABILS[cl][k]; return A&&A.lv!=null?A.lv:SBLOCCO[k]; }
+function abSbloccata(s,k,cl){ const lv=capAb(k,cl); return k>=0&&lv!=null&&s.livello>=lv; }
 function abil(i,h){ const l=ABILS[CLASSI[i].id]; return l[Math.min(h.abSel||0,l.length-1)]; }
 const ST={nom:{n:"Senza nome",c:"#ff5a8a"},vel:{n:"Avvelenato",c:"#6aff8a"},fuo:{n:"In fiamme",c:"#ff8a3a"},gel:{n:"Rallentato",c:"#9fe0ff"},sto:{n:"Stordito",c:"#ffd84a"}};
 function restanti(st){ const L=LIV(st); return st.mostri.filter(m=>m.t===L.preda).length; }
@@ -295,10 +300,12 @@ function tempoFa(ms){ const d=Date.now()-ms; if(d<90e3) return "poco fa"; if(d<3
 const MAPPE={};
 function storia(s){ return !s.sfida&&s.livello<LIVELLI.length; }
 function mappaDi(s){ const via=(s.vie&&s.vie[s.livello])||"a", k=s.livello+":"+s.seme+":"+via; if(!MAPPE[k]) MAPPE[k]=generaLivello(s.livello,s.seme,LIV(s)); const M=MAPPE[k]; M.chiusi=null; if(s.chiusi&&s.chiusiK===k) for(const b of s.chiusi) if(!b.on){ (M.chiusi=M.chiusi||{})[b.y*M.W+b.x]=1; }
-  M.ing=null; if(s.terra) for(const o of s.terra) if(o.k==="braciere"){ (M.ing=M.ing||{})[o.y*M.W+o.x]=1; } return M; }
+  M.ing=null; if(s.terra) for(const o of s.terra) if(o.k==="braciere"||o.k==="muroG"){ (M.ing=M.ing||{})[o.y*M.W+o.x]=1; } return M; }
 /* ---------- l'ambiente: olio, foglie secche, bracieri e fuoco ---------- */
 function ardente(s,x,y){ return !!(s.pozze&&s.pozze.some(p=>p.x===x&&p.y===y&&p.g>(s.giri||0))); }
 function terraIn(s,x,y,k){ return s.terra?s.terra.find(o=>o.x===x&&o.y===y&&(!k||o.k===k)):undefined; }
+const BRUCIA={olio:3,foglie:2,ragna:1};                                 // quanto dura il fuoco su ciò che brucia
+function ferma(s,x,y){ const o=terraIn(s,x,y); return !!o&&(o.k==="olio"||o.k==="ghiaccio"||o.k==="ragna"||o.k==="spore"); }   // la via automatica ci arriva ma non ci passa
 function camminabile(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return false; if(M.chiusi&&M.chiusi[y*M.W+x]) return false; if(M.ing&&M.ing[y*M.W+x]) return false; const t=M.g[y][x]; return t==="."||t===","||t==="D"||t==="F"||t==="M"||t==="N"; }
 function muro(M,x,y){ if(x<0||y<0||x>=M.W||y>=M.H) return true; const t=M.g[y][x]; return t==="#"||t==="L"; }
 function generaLivello(n,seme,Lx){
@@ -426,7 +433,7 @@ function raggiungibili(M,v,s,eroe,passi){
       if(da[k]||!camminabile(M,nx,ny)||!v[ny*M.W+nx]) continue; if(s.mostri&&s.mostri.some(m=>m.x===nx&&m.y===ny)) continue;
       da[k]={d:d+1,prev:[x,y]};
       // una trappola in vista si può raggiungere ma non attraversare (tranne il nano, che la disinnesca)
-      if(!(eroe!==1&&s.trappole&&s.trappole.some(t=>t.v&&t.x===nx&&t.y===ny))&&!ardente(s,nx,ny)&&!terraIn(s,nx,ny,"olio")) coda.push([nx,ny]); } }
+      if(!(eroe!==1&&s.trappole&&s.trappole.some(t=>t.v&&t.x===nx&&t.y===ny))&&!ardente(s,nx,ny)&&!ferma(s,nx,ny)) coda.push([nx,ny]); } }
   return da;
 }
 function occupata(s,x,y,tranne){ return s.eroi.some((h,i)=>i!==tranne&&h.pv>0&&h.x===x&&h.y===y); }   // un eroe a terra non blocca il passo
@@ -503,7 +510,7 @@ const ARENA0=MOSTRI.length-4;
 const Arena={
   vista(h,j){ return {id:100+j,t:ARENA0+j,er:j,x:h.x,y:h.y,pv:h.pv,pm:vitaMax(h),st:Object.assign({},h.st||{},{nom:0})}; },
   viste(eroi){ return eroi.map((h,j)=>h.pv>0?this.vista(h,j):null).filter(Boolean); },
-  riporta(mostri,eroi){ eroi.forEach((h,j)=>{ if(h.pv<=0) return; const m=mostri.find(q=>q.er===j); if(!m||m.pv<=0){ h.pv=0; return; } h.pv=Math.min(m.pv,vitaMax(h)); const a=m.st||{}, b=h.st=h.st||{}; for(const k of ["vel","fuo","sto","gel"]) b[k]=a[k]||0; }); },
+  riporta(mostri,eroi){ eroi.forEach((h,j)=>{ if(h.pv<=0) return; const m=mostri.find(q=>q.er===j); if(!m||m.pv<=0){ h.pv=0; return; } h.x=m.x; h.y=m.y; h.pv=Math.min(m.pv,vitaMax(h)); const a=m.st||{}, b=h.st=h.st||{}; for(const k of ["vel","fuo","sto","gel"]) b[k]=a[k]||0; }); },
   finita(s){ return !s.mostri.some(m=>m.er!=null)?s.sq:(!s.eroi.some(h=>h.pv>0)?1-s.sq:null); },
   scambia(s){ for(let giro=0;giro<4;giro++){ const R=s.riv, A=s.eroi; this.riporta(s.mostri,R.eroi);
       s.riv={eroi:A,zaino:s.zaino,posti:s.posti,log:s.log,seq:s.seq,st:s.st,stT:s.stT}; s.eroi=R.eroi; s.zaino=R.zaino; s.posti=R.posti; s.log=R.log; s.seq=R.seq; s.st=R.st; s.stT=R.stT;
@@ -534,7 +541,7 @@ const Motore={
       if(best){ s.zaino.ogg.splice(s.zaino.ogg.indexOf(best),1); const vecchio=h.eq[slot]; if(OGG[vecchio]&&!OGG[vecchio].base) s.zaino.ogg.push(vecchio); h.eq[slot]=best; } } }); },
   livello(s,n){ if(n<LIVELLI.length&&s.infinito) s.infinito=0; s.uscire=null; s.pronti=null; this.autoEq(s); this.allinea(s); s.mal=s.male||[]; s.male=[]; s.record=Math.max(s.record||0,n+1); s.q={k:Object.keys(MISSIONI)[((s.seme>>>0)+n*7)%4],n:16+n}; if(s.eroi.some(h=>h.sp==="geniere")){ s.zaino.tat=s.zaino.tat||{}; s.zaino.tat.bomba=(s.zaino.tat.bomba||0)+1; } s.giri=0; s.caduti=0; s.scattate=0; s.incontro=null; s.quiete=0; s.livello=n; s.fase="gioco"; s.turno=0; s.passo="tiro"; s.agito=false; s.dadi=null; s.scelte=[null,null,null,null];
     const M=mappaDi(s), v=new Uint8Array(M.W*M.H);
-    s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.gr=0; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.ba=s.elisir?1:0; h.pv=vitaMax(h); h.ab=0; if(!abSbloccata(s,h.abSel||0)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
+    s.eroi.forEach((h,i)=>{ h.x=M.partenze[i][0]; h.y=M.partenze[i][1]; h.st=null; h.gr=0; h.prov=0; h.scudo=0; h.nasc=0; h.lento=0; h.ba=s.elisir?1:0; h.pv=vitaMax(h); h.ab=0; h.guardia=0; h.saldo=0; if(!abSbloccata(s,h.abSel||0,CLASSI[i].id)) h.abSel=0; rivelaDa(M,v,h.x,h.y); });
     s.frammenti=clona(M.framm); s.totale=s.frammenti.length; s.cose=clona(M.cose); s.obiettivo=M.obiettivo; s.zaino.chiave=0; if(s.oro0===undefined||s.liv0!==n){ s.oro0=s.zaino.oro; s.poz0=s.zaino.pozioni; s.liv0=n; s.tent=0; } else { s.tent=(s.tent||0)+1; s.zaino.oro=s.oro0; s.zaino.pozioni=Math.max(1,s.poz0)+Math.min(3,s.tent); }
     s.mostri=M.mostri.map(m=>{ const pv=MOSTRI[m.t].fermo?1:(MOSTRI[m.t].capo?MOSTRI[m.t].pv+PVCAPO(n):MOSTRI[m.t].pv+PVMOSTRO(n))+(s.mal.includes("coriacei")?2:0); return {id:m.id,t:m.t,x:m.x,y:m.y,pv,pm:pv}; }); s.trappole=M.trappole.map(t=>({x:t.x,y:t.y,v:0}));
     s.pozze=null; s.scotta=null; if(storia(s)){ const D=s.dec||{};
@@ -565,37 +572,43 @@ const Motore={
     s.visto=Array.from(v).join(""); this.ev(s,{t:"liv",n,tit:LIV(s).titolo,mec:s.mec,chiuso:s.chiusi?s.chiusi[0].k:null,terra:s.terra?[...new Set(s.terra.map(o=>o.k))]:null}); },
   /* olio nelle cantine e nelle cripte, foglie secche all'aperto, qualche braciere: pochi, e sempre dentro le stanze */
   arreda(s,M,n){ s.terra=null; if(n<1||s.arena||!M.stanze||M.stanze.length<3) return; const bio=Object.keys(BIOMI).find(k=>BIOMI[k]===M.bio)||"cripta";
-    const tipo=({bosco:"foglie",autunno:"foglie",villaggio:"foglie",palude:"foglie",funghi:"foglie",cripta:"olio",miniera:"olio",fortezza:"olio",biblioteca:"olio",grotta:"olio",deserto:"olio",vulcano:"olio"})[bio]; if(!tipo) return;
-    const fuochi=["cripta","fortezza","biblioteca","villaggio","miniera","vulcano","autunno","bosco"].includes(bio), T=[], st=M.stanze, L=st.length-1, sm=(s.seme>>>0)%100000+n*13;
+    const tipo=({bosco:"foglie",autunno:"foglie",villaggio:"foglie",palude:"acqua",funghi:"spore",cripta:"olio",miniera:"olio",fortezza:"olio",biblioteca:"olio",grotta:"ragna",deserto:"olio",vulcano:"olio",neve:"ghiaccio",nuvole:"ghiaccio",sommersa:"acqua"})[bio]; if(!tipo) return;
+    const fuochi=["cripta","fortezza","biblioteca","villaggio","miniera","vulcano","autunno","bosco","neve","nuvole","grotta","funghi"].includes(bio), T=[], st=M.stanze, L=st.length-1, sm=(s.seme>>>0)%100000+n*13;
     const occ=(x,y)=>T.some(o=>o.x===x&&o.y===y)||s.cose.some(o=>o.x===x&&o.y===y)||s.frammenti.some(f=>f.x===x&&f.y===y)||s.mostri.some(q=>q.x===x&&q.y===y)||s.trappole.some(t=>t.x===x&&t.y===y)||s.eroi.some(h=>h.x===x&&h.y===y)||(s.chiusi||[]).some(b=>b.x===x&&b.y===y)||(M.uscita&&M.uscita.x===x&&M.uscita.y===y)||(M.gallina&&M.gallina.x===x&&M.gallina.y===y);
     const pav=(x,y)=>M.g[y]&&M.g[y][x]===".", aperta=(x,y)=>{ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if(!pav(x+dx,y+dy)) return false; return true; };
     const liberi=r=>{ const o=[]; for(let y=r.y+1;y<r.y+r.h-1;y++) for(let x=r.x+1;x<r.x+r.w-1;x++) if(pav(x,y)&&!occ(x,y)) o.push([x,y]); return o; };
     // quante caselle si raggiungono a piedi senza calpestare olio né bracieri: una chiazza non deve mai chiudere niente
-    const giro=()=>{ const h0=s.eroi[0], vis=new Uint8Array(M.W*M.H), coda=[[h0.x,h0.y]]; vis[h0.y*M.W+h0.x]=1; let nn=0; while(coda.length){ const [x,y]=coda.shift(); nn++; for(const [dx,dy] of DIR){ const a=x+dx, b=y+dy; if(a<0||b<0||a>=M.W||b>=M.H||vis[b*M.W+a]||!camminabile(M,a,b)||T.some(o=>o.x===a&&o.y===b&&o.k!=="foglie")) continue; vis[b*M.W+a]=1; coda.push([a,b]); } } return nn; }, tutto=giro();
+    const giro=()=>{ const h0=s.eroi[0], vis=new Uint8Array(M.W*M.H), coda=[[h0.x,h0.y]]; vis[h0.y*M.W+h0.x]=1; let nn=0; while(coda.length){ const [x,y]=coda.shift(); nn++; for(const [dx,dy] of DIR){ const a=x+dx, b=y+dy; if(a<0||b<0||a>=M.W||b>=M.H||vis[b*M.W+a]||!camminabile(M,a,b)||T.some(o=>o.x===a&&o.y===b&&o.k!=="foglie"&&o.k!=="acqua")) continue; vis[b*M.W+a]=1; coda.push([a,b]); } } return nn; }, tutto=giro();
     const chiazze=1+(sm%2), usate=[];
     for(let c=0;c<chiazze;c++){ let r=null; for(let k=0;k<L&&!r;k++){ const q=st[1+(sm+3+c*5+k)%L]; if(!usate.includes(q)&&q.w>=5&&q.h>=4&&liberi(q).length>=8) r=q; } if(!r) break; usate.push(r);
-      const la=liberi(r), p=la[(sm*7+c*11)%la.length], quante=tipo==="olio"?4+(sm+c)%2:5+(sm+c)%3;
+      const la=liberi(r), p=la[(sm*7+c*11)%la.length], quante=({olio:4,foglie:5,ghiaccio:7,acqua:6,ragna:3,spore:4})[tipo]+(sm+c)%(tipo==="olio"||tipo==="ragna"?2:3);
       const vic=la.filter(q=>Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))<=1).sort((a,b)=>(Math.abs(a[0]-p[0])+Math.abs(a[1]-p[1]))-(Math.abs(b[0]-p[0])+Math.abs(b[1]-p[1]))||((a[0]*7+a[1]*13+sm)%5)-((b[0]*7+b[1]*13+sm)%5)).slice(0,quante);
-      { const n0=T.length; vic.forEach(q=>T.push({x:q[0],y:q[1],k:tipo})); const messe=()=>T.filter(o=>o.k!=="foglie").length; while(T.length>n0&&giro()+messe()<tutto){ T.pop(); vic.pop(); } if(vic.length<3){ T.length=n0; continue; } }
+      { const n0=T.length; vic.forEach(q=>T.push({x:q[0],y:q[1],k:tipo})); const messe=()=>T.filter(o=>o.k!=="foglie"&&o.k!=="acqua").length; while(T.length>n0&&giro()+messe()<tutto){ T.pop(); vic.pop(); } if(vic.length<3){ T.length=n0; continue; } }
       if(fuochi&&(c===0||sm%3===0)){ // un braciere a un passo dalla chiazza, in un punto che non chiude nessun passaggio
-        const cand=la.filter(q=>!occ(q[0],q[1])&&aperta(q[0],q[1])&&vic.some(w=>Math.abs(w[0]-q[0])+Math.abs(w[1]-q[1])===1)&&!vic.some(w=>w[0]===q[0]&&w[1]===q[1])); if(cand.length){ const b=cand[(sm+c)%cand.length]; T.push({x:b[0],y:b[1],k:"braciere"}); if(giro()+T.filter(o=>o.k!=="foglie").length<tutto) T.pop(); } } }
+        const cand=la.filter(q=>!occ(q[0],q[1])&&aperta(q[0],q[1])&&vic.some(w=>Math.abs(w[0]-q[0])+Math.abs(w[1]-q[1])===1)&&!vic.some(w=>w[0]===q[0]&&w[1]===q[1])); if(cand.length){ const b=cand[(sm+c)%cand.length]; T.push({x:b[0],y:b[1],k:"braciere"}); if(giro()+T.filter(o=>o.k!=="foglie"&&o.k!=="acqua").length<tutto) T.pop(); } } }
     if(T.length) s.terra=T; },
   /* Il fuoco si accende sulle caselle date. solo=1: prende soltanto dove c'è qualcosa che brucia. L'olio prende tutto insieme, le foglie un giro alla volta.
      mite=1 (fuoco nato da solo o dai nemici): i mostri non muoiono, restano a 1. */
   fiamme(s,celle,i,solo,mite){ const M=mappaDi(s), nuove=[], col=[], coda=celle.map(c=>[c[0],c[1],solo?1:0]), viste=new Set(); let guard=0;
+    const sciolte=[], scoppi=[];
     while(coda.length&&guard++<400){ const [x,y,so]=coda.shift(), kk=chiave(x,y); if(viste.has(kk)) continue; viste.add(kk);
-      const j=s.terra?s.terra.findIndex(o=>o.x===x&&o.y===y&&(o.k==="olio"||o.k==="foglie")):-1; if(j<0&&so) continue; if(!camminabile(M,x,y)) continue;
-      let dur=2; if(j>=0){ dur=s.terra[j].k==="olio"?3:2; s.terra.splice(j,1); }
+      const t0=terraIn(s,x,y); if(t0&&t0.k==="ghiaccio"){ t0.k="acqua"; sciolte.push([x,y]); continue; } if(t0&&t0.k==="muroG"){ s.terra.splice(s.terra.indexOf(t0),1); sciolte.push([x,y]); continue; } if(t0&&t0.k==="acqua") continue;
+      if(t0&&t0.k==="spore"){ const gr=[], cd=[[x,y]]; while(cd.length){ const [a,b]=cd.shift(), o=terraIn(s,a,b,"spore"); if(!o) continue; s.terra.splice(s.terra.indexOf(o),1); gr.push([a,b]); for(const [dx,dy] of DIR) cd.push([a+dx,b+dy]); } scoppi.push(gr); continue; }
+      const j=s.terra?s.terra.findIndex(o=>o.x===x&&o.y===y&&BRUCIA[o.k]):-1; if(j<0&&so) continue; if(!camminabile(M,x,y)) continue;
+      let dur=2; if(j>=0){ dur=BRUCIA[s.terra[j].k]; s.terra.splice(j,1); }
       s.pozze=s.pozze||[]; const p=s.pozze.find(q=>q.x===x&&q.y===y), fine=(s.giri||0)+dur; if(p){ if(p.g>(s.giri||0)&&j<0) continue; p.g=Math.max(p.g,fine); } else s.pozze.push({x,y,g:fine}); nuove.push([x,y]);
       for(const [dx,dy] of DIR) if(terraIn(s,x+dx,y+dy,"olio")) coda.push([x+dx,y+dy,1]);
       const z=s.mostri.find(q=>q.x===x&&q.y===y); if(z){ if(MOSTRI[z.t].fermo){ z.pv=0; col.push({m:z.id,mt:z.t,x,y,danno:1,morto:1}); } else { z.pv=mite?Math.max(1,z.pv-1):z.pv-1; if(z.pv>0) this.stato(z,"fuo",2); col.push({m:z.id,mt:z.t,x,y,danno:1,morto:z.pv<=0?1:0}); } }
-      s.eroi.forEach((h,e)=>{ if(h.pv>0&&h.x===x&&h.y===y){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); col.push({e,danno:1,pv:h.pv}); } }); }
-    if(s.terra&&!s.terra.length) s.terra=null; if(!nuove.length) return false; this.ev(s,{t:"fiamme",celle:nuove,col});
+      s.eroi.forEach((h,e)=>{ if(h.pv>0&&!h.saldo&&h.x===x&&h.y===y){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); col.push({e,danno:1,pv:h.pv}); } }); }
+    if(sciolte.length){ mappaDi(s); this.ev(s,{t:"terra",k:"sciolto",celle:sciolte}); }
+    for(const gr of scoppi){ const c2=[]; for(const [a,b] of gr){ const z=s.mostri.find(q=>q.x===a&&q.y===b); if(z){ if(MOSTRI[z.t].fermo) z.pv=0; else z.pv=mite?Math.max(1,z.pv-2):z.pv-2; c2.push({m:z.id,mt:z.t,x:a,y:b,danno:2,morto:z.pv<=0?1:0}); col.push(c2[c2.length-1]); } s.eroi.forEach((h,e)=>{ if(h.pv>0&&h.x===a&&h.y===b){ h.pv=Math.max(1,h.pv-1); c2.push({e,danno:1,pv:h.pv}); } }); } this.ev(s,{t:"scoppio",celle:gr,col:c2}); }
+    if(s.terra&&!s.terra.length) s.terra=null; if(nuove.length) this.ev(s,{t:"fiamme",celle:nuove,col:col.filter(c=>!scoppi.length||c.e!==undefined||!scoppi.some(gr=>gr.some(q=>q[0]===c.x&&q[1]===c.y)))});
+    if(!nuove.length&&!scoppi.length) return sciolte.length>0;
     for(const c of col) if(c.morto){ const z=s.mostri.find(w=>w.id===c.m); if(z){ const fermo=MOSTRI[z.t].fermo; this.muore(s,z,i); if(fermo) this.esplodi(s,z,i); } }
     return true; },
   /* cosa può innescare l'eroe di turno: olio, foglie e bracieri a un passo (anche in diagonale). Costa l'attacco del turno. */
   inneschi(s){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")||!s.terra) return []; const h=s.eroi[s.turno]; if(!h||h.pv<=0) return [];
-    return s.terra.filter(o=>Math.max(Math.abs(o.x-h.x),Math.abs(o.y-h.y))===1); },
+    return s.terra.filter(o=>(BRUCIA[o.k]||o.k==="braciere"||o.k==="spore")&&Math.max(Math.abs(o.x-h.x),Math.abs(o.y-h.y))===1); },
   innesca(s,x,y){ const o=this.inneschi(s).find(q=>q.x===x&&q.y===y); if(!o) return false; const i=s.turno, h=s.eroi[i]; s.quiete=0;
     this.ev(s,{t:"innesca",e:i,chi:this.chi(s,i),x,y,k:o.k});
     if(o.k==="braciere"){ s.terra.splice(s.terra.indexOf(o),1); if(!s.terra.length) s.terra=null; mappaDi(s); const dx=Math.sign(x-h.x), dy=Math.sign(y-h.y); this.fiamme(s,[[x,y],[x+dx,y+dy]],i,0,0); }
@@ -607,7 +620,7 @@ const Motore={
   /* ---------- stati alterati: veleno e fuoco tolgono 1 vita a turno, il gelo dimezza i passi, lo stordimento fa saltare il turno ---------- */
   stato(ent,k,n){ ent.st=ent.st||{}; ent.st[k]=Math.max(ent.st[k]||0,n); },
   ticEroe(s,i){ const h=s.eroi[i], st=h.st||{};
-    if(st.nom){ const amico=s.eroi.some((c,j)=>j!==i&&c.pv>0&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=1), solo=!s.eroi.some((c,j)=>j!==i&&c.pv>0); if(amico||solo||st.nom<=1){ st.nom=0; this.ev(s,{t:"nome",e:i,ok:1}); } else { st.nom--; this.ev(s,{t:"nome",e:i,ok:0}); return true; } } let d=0; if(st.vel){ d++; st.vel--; } if(st.fuo){ d++; st.fuo--; } if(h.prov) h.prov--; if(h.gr) h.gr--; if(h.scudo) h.scudo--; if(h.nasc) h.nasc--;
+    if(st.nom){ const amico=s.eroi.some((c,j)=>j!==i&&c.pv>0&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=1), solo=!s.eroi.some((c,j)=>j!==i&&c.pv>0); if(amico||solo||st.nom<=1){ st.nom=0; this.ev(s,{t:"nome",e:i,ok:1}); } else { st.nom--; this.ev(s,{t:"nome",e:i,ok:0}); return true; } } let d=0; if(st.vel){ d++; st.vel--; } if(st.fuo){ d++; st.fuo--; } if(h.prov) h.prov--; if(h.gr) h.gr--; if(h.scudo) h.scudo--; if(h.nasc) h.nasc--; if(h.guardia) h.guardia--; if(h.saldo) h.saldo--;
     const salta=st.sto>0; if(st.sto) st.sto--; h.lento=st.gel>0?1:0; if(st.gel) st.gel--;
     if(d) h.pv=Math.max(1,h.pv-d); if(d||salta) this.ev(s,{t:"tic",e:i,d,pv:h.pv,salta:salta?1:0});
     if(h.sp==="chierico"&&!salta){ const fer=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=3).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(fer){ fer[0].pv++; this.ev(s,{t:"prega",e:i,b:fer[1],pv:fer[0].pv}); } }
@@ -616,7 +629,7 @@ const Motore={
     for(let k=0;k<12;k++){ i=(i+1)%5; if(i===4){ if(s.arena){ s.turno=4; s.passo="mostri"; return; } s.giri=(s.giri||0)+1; this.giro(s); s.quiete=(s.quiete||0)+1; this.caso(s); if(this.attivi(s,v).length){ s.turno=4; s.passo="mostri"; return; } continue; }
       if(s.eroi[i].pv>0){ if(this.ticEroe(s,i)) continue; s.turno=i; s.passo="tiro"; return; } }
     const j=s.eroi.findIndex(h=>h.pv>0); if(j>=0){ s.turno=j; s.passo="tiro"; } },
-  passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?2:1); return Math.max(1,h.lento?p>>1:p); },
+  passi(s){ const h=s.eroi[s.turno], p=(s.dadi[0]+s.dadi[1]+effetti(h).mov)*(s.marcia?2:1); return Math.max(1,(h.lento||terraIn(s,h.x,h.y,"acqua"))?p>>1:p); },
   passa(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; this.ev(s,{t:"passa",e:s.turno}); this.prossimo(s); },
   tira(s){ if(s.fase!=="gioco"||s.passo!=="tiro"||s.turno>3) return false; s.dadi=[1+rnd(6),1+rnd(6)]; s.passo="muovi"; s.marcia=(s.livello>0&&!this.attivi(s,vistoDa(s)).length)?1:0; this.ev(s,{t:"tiro",e:s.turno,d:s.dadi,mar:s.marcia}); },
   lancio(n,p){ const a=[]; for(let k=0;k<n;k++) a.push(Math.random()<p?1:0); return a; },
@@ -633,7 +646,7 @@ const Motore={
     if(s.terra){ const cc=[]; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) cc.push([q.x+dx,q.y+dy]); this.fiamme(s,cc,i,1,i<0?1:0); } },
   dopoColpo(s){ const h=s.eroi[s.turno]; s.agito=true; if(this.tuttiKo(s)){ this.sconfitta(s); return; } if(this.vinto(s)){ this.premia(s); return; } if(h.pv<=0||s.passo==="dopo") this.prossimo(s); },
   attacca(s,id,spec){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false;
-    const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], c=CLASSI[i].id, m=bersagli(M,v,s,i).find(q=>q.id===id), A=spec?abil(i,h):null; if(!m||(spec&&((h.ab||0)>=(h.abMax||1)||!A||A.self))) return false;
+    const M=mappaDi(s), v=vistoDa(s), i=s.turno, h=s.eroi[i], c=CLASSI[i].id, m=bersagli(M,v,s,i).find(q=>q.id===id), A=spec?abil(i,h):null; if(!m||(spec&&((h.ab||0)>=(h.abMax||1)||!A||A.self||A.nuova))) return false;
     const ef=effetti(h), base=Math.max(1,c==="stregone"?ef.mag:ef.att), k=A&&A.k, attorno=(o)=>s.mostri.filter(q=>Math.max(Math.abs(q.x-o.x),Math.abs(q.y-o.y))<=1&&(q===m||!MOSTRI[q.t].fermo)); let colpi;
     if(!spec) colpi=[[m,base]]; else if(k==="possente") colpi=[[m,base+3]]; else if(k==="turbine") colpi=attorno(h).map(q=>[q,base+1]); else if(k==="spazzata") colpi=attorno(h).map(q=>[q,base]);
     else if(k==="stordente") colpi=[[m,base+1]]; else if(k==="doppio") colpi=[[m,base],[m,base]]; else if(k==="veleno") colpi=[[m,base]]; else if(k==="gelo") colpi=attorno(m).map(q=>[q,Math.max(1,base-1)]); else if(k==="esecuzione") colpi=[[m,base+(m.pv<=(m.pm||m.pv)/2?5:1)]];
@@ -655,7 +668,54 @@ const Motore={
       this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro:r.oro,bot:r.bot,st:stq,combo,fi,rip,ab:spec&&n===0?1:0,an:spec&&n===0?A.nome:undefined,cat:spec&&n===0?cat:undefined});
       if(k==="risucchio"&&danno>0){ const f=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(f){ const n2=Math.min(danno,vitaMax(f[0])-f[0].pv,5); f[0].pv+=n2; this.ev(s,{t:"sana",b:f[1],pv:f[0].pv,n:n2}); } }
       if(morto&&tm.fermo) this.esplodi(s,q,i);
-      if(s.terra&&danno>0&&(arma.st==="fuo"||k==="meteora"||(c==="stregone"&&h.sp==="piromante"))) this.fiamme(s,[[q.x,q.y]],i,1,0); });
+      if(s.terra&&danno>0&&(arma.st==="fuo"||k==="meteora"||(c==="stregone"&&h.sp==="piromante"))) this.fiamme(s,[[q.x,q.y]],i,1,0);
+      if(s.terra&&(k==="gelo"||arma.st==="gel")){ const gl=[]; for(const [dx,dy] of [[0,0]].concat(DIR)){ const o=terraIn(s,q.x+dx,q.y+dy,"acqua"); if(o){ o.k="ghiaccio"; gl.push([o.x,o.y]); } } if(gl.length) this.ev(s,{t:"terra",k:"gela",celle:gl}); } });
+    this.dopoColpo(s); },
+  /* ---------- le mosse nuove: spinte, scambi, terreno ---------- */
+  liberaM(s,M,x,y){ return camminabile(M,x,y)&&!s.mostri.some(q=>q.x===x&&q.y===y)&&!s.eroi.some(h=>h.pv>0&&h.x===x&&h.y===y); },
+  porta(s,i,x,y,via,k){ const h=s.eroi[i], M=mappaDi(s), v=vistoDa(s); h.x=x; h.y=y; rivelaDa(M,v,x,y); s.visto=Array.from(v).join(""); this.ev(s,{t:"sposta",e:i,via,k}); },
+  /* un nemico (o un barile) spinto: si ferma contro muri, altri e fuoco, e lì si fa male; sul ghiaccio scivola oltre. Capi e giganti non si spostano. */
+  spingi(s,q,dx,dy,n,i){ const M=mappaDi(s), tm=MOSTRI[q.t], via=[[q.x,q.y]]; let urto=null, guard=0; if(tm.capo||tm.grande||(!dx&&!dy)){ this.ev(s,{t:"urto",m:q.id,mt:q.t,x:q.x,y:q.y,danno:0,morto:0,perche:"fermo"}); return; }
+    while(n>0&&guard++<14){ const x=q.x+dx, y=q.y+dy; if(!camminabile(M,x,y)){ urto={muro:1}; break; } const z=s.mostri.find(w=>w.x===x&&w.y===y); if(z){ urto={m:z}; break; } if(s.eroi.some(h=>h.pv>0&&h.x===x&&h.y===y)){ urto={eroe:1}; break; }
+      q.x=x; q.y=y; via.push([x,y]); n--; if(terraIn(s,x,y,"ghiaccio")) n++; if(ardente(s,x,y)){ urto={fuoco:1}; break; } }
+    if(via.length>1) this.ev(s,{t:"sposta",m:q.id,mt:q.t,via,k:"spinta"});
+    const morti=[], ferisci=(z,d,perche)=>{ const f=MOSTRI[z.t].fermo; if(f) z.pv=0; else z.pv-=d; this.ev(s,{t:"urto",m:z.id,mt:z.t,x:z.x,y:z.y,danno:f?0:d,morto:z.pv<=0?1:0,perche}); if(z.pv<=0) morti.push(z); };
+    if(urto){ if(urto.muro) ferisci(q,1,"muro"); else if(urto.m){ ferisci(q,1,"urto"); if(urto.m.pv>0) ferisci(urto.m,1,"urto"); } else if(urto.fuoco){ ferisci(q,1,"fuoco"); if(q.pv>0&&!tm.fermo) this.stato(q,"fuo",2); } }
+    for(const z of morti) if(s.mostri.includes(z)){ const f=MOSTRI[z.t].fermo; this.muore(s,z,i); if(f) this.esplodi(s,z,i); } },
+  colpoMossa(s,i,q,forza,an){ const h=s.eroi[i], tm=MOSTRI[q.t], sq=q.st||{}, som=a=>a.reduce((x,y)=>x+y,0), da=this.lancio(forza+(h.gr>0?1:0),.5), di=sq.sto>0?[]:this.lancio(tm.dif,1/6), danno=Math.max(0,som(da)-som(di)); q.pv-=danno; const morto=q.pv<=0; let r={oro:0,bot:null}; if(morto) r=this.muore(s,q,i);
+    this.ev(s,{t:"att",e:i,chi:this.chi(s,i),m:q.id,mt:q.t,mx:q.x,my:q.y,da,di,danno,morto:morto?1:0,oro:r.oro,bot:r.bot,st:null,combo:null,fi:0,rip:0,ab:1,an,cat:[[q.x,q.y]]}); if(morto&&tm.fermo) this.esplodi(s,q,i); return morto; },
+  /* su chi (o dove) si può usare la mossa scelta dall'eroe di turno */
+  bersagliMossa(s){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return null; const i=s.turno, h=s.eroi[i], A=abil(i,h); if(!A||!A.nuova||(h.ab||0)>=(h.abMax||1)||h.pv<=0) return null;
+    const M=mappaDi(s), v=vistoDa(s), W=M.W, k=A.k, R={k,tipo:A.tipo,m:[],c:[],e:[]}, ch=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)), vis=o=>v[o.y*W+o.x], veri=s.mostri.filter(q=>!MOSTRI[q.t].fermo&&vis(q)), mobile=q=>!MOSTRI[q.t].capo&&!MOSTRI[q.t].grande;
+    if(A.tipo==="self") return R;
+    if(k==="carica"){ for(const q of veri){ const dx=q.x-h.x, dy=q.y-h.y; if((dx&&dy)||(!dx&&!dy)) continue; const d=Math.abs(dx+dy); if(d<2||d>5) continue; const sx=Math.sign(dx), sy=Math.sign(dy); let ok=true; for(let t=1;t<d;t++) if(!this.liberaM(s,M,h.x+sx*t,h.y+sy*t)) ok=false; if(ok) R.m.push(q); } }
+    else if(k==="calcio") R.m=s.mostri.filter(q=>ch(q,h)===1&&mobile(q)&&vis(q));
+    else if(k==="spallata") R.m=veri.filter(q=>ch(q,h)===1&&mobile(q));
+    else if(k==="barile"){ if(s.mostri.some(q=>MOSTRI[q.t].fermo&&ch(q,h)===1)) R.m=veri.filter(q=>ch(q,h)>=2&&ch(q,h)<=5); }
+    else if(k==="colpovia") R.m=bersagli(M,v,s,i);
+    else if(k==="folata") R.m=veri.filter(q=>ch(q,h)<=3);
+    else if(k==="fune") s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0&&ch(c,h)>=2&&ch(c,h)<=5) R.e.push(j); });
+    else if(k==="scambio"){ const vivi=s.eroi.map((c,j)=>c.pv>0?j:-1).filter(j=>j>=0); if(vivi.length>=2) R.e=vivi; }
+    else if(k==="fiasca"||k==="muro"){ for(let y=h.y-5;y<=h.y+5;y++) for(let x=h.x-5;x<=h.x+5;x++){ if(x<0||y<0||x>=W||y>=M.H||!v[y*W+x]||!camminabile(M,x,y)||terraIn(s,x,y)||ardente(s,x,y)||s.cose.some(o=>o.x===x&&o.y===y)||(M.uscita&&M.uscita.x===x&&M.uscita.y===y)||s.eroi.some(c=>c.pv>0&&c.x===x&&c.y===y)) continue; if(k==="muro"&&(s.mostri.some(q=>q.x===x&&q.y===y)||ch({x,y},h)<2)) continue; R.c.push([x,y]); } }
+    return R; },
+  /* usa la mossa: a è il nemico (id), oppure la casella (a,b), oppure il compagno (indice), oppure due eroi (a,b) */
+  mossa(s,a,b){ const R=this.bersagliMossa(s); if(!R) return false; const i=s.turno, h=s.eroi[i], A=abil(i,h), k=A.k, M=mappaDi(s), ch=(p,q)=>Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y)); let q=null, cella=null, e1=null, e2=null;
+    if(R.tipo==="nemico"){ q=R.m.find(z=>z.id===a); if(!q) return false; } else if(R.tipo==="casella"){ if(!Number.isInteger(a)||!Number.isInteger(b)||!R.c.some(c=>c[0]===a&&c[1]===b)) return false; cella=[a,b]; }
+    else if(R.tipo==="compagno"){ if(!R.e.includes(a)) return false; e1=a; } else if(R.tipo==="compagni2"){ if(!R.e.includes(a)||!R.e.includes(b)||a===b) return false; e1=a; e2=b; }
+    h.ab=(h.ab||0)+1; s.quiete=0; const dove=q?[q.x,q.y]:cella?cella:e1!=null?[s.eroi[e1].x,s.eroi[e1].y]:[h.x,h.y]; this.ev(s,{t:"mossa",e:i,chi:this.chi(s,i),k,an:A.nome,x:dove[0],y:dove[1]});
+    const ef=effetti(h), base=Math.max(1,CLASSI[i].id==="stregone"?ef.mag:ef.att);
+    if(k==="scudo") h.guardia=2; else if(k==="piantato") h.saldo=2;
+    else if(k==="carica"){ const sx=Math.sign(q.x-h.x), sy=Math.sign(q.y-h.y), via=[[h.x,h.y]]; let x=h.x, y=h.y; while(x+sx!==q.x||y+sy!==q.y){ x+=sx; y+=sy; via.push([x,y]); } this.porta(s,i,x,y,via,"carica"); const morto=this.colpoMossa(s,i,q,base+1,A.nome); if(!morto&&s.mostri.includes(q)) this.spingi(s,q,sx,sy,1,i); }
+    else if(k==="calcio") this.spingi(s,q,Math.sign(q.x-h.x),Math.sign(q.y-h.y),2,i);
+    else if(k==="spallata"){ const a0=[h.x,h.y], b0=[q.x,q.y]; q.x=a0[0]; q.y=a0[1]; this.ev(s,{t:"sposta",m:q.id,mt:q.t,via:[b0,a0],k:"scambio"}); this.porta(s,i,b0[0],b0[1],[a0,b0],"scambio"); this.stato(q,"sto",1); this.ev(s,{t:"urto",m:q.id,mt:q.t,x:q.x,y:q.y,danno:0,morto:0,perche:"stordito"}); }
+    else if(k==="barile"){ const bar=s.mostri.filter(z=>MOSTRI[z.t].fermo&&ch(z,h)===1).sort((p,w)=>ch(p,q)-ch(w,q))[0], da=[bar.x,bar.y], qui={x:q.x,y:q.y,id:-9}; s.mostri=s.mostri.filter(z=>z!==bar); this.ev(s,{t:"sposta",m:bar.id,mt:bar.t,via:[da,[q.x,q.y]],k:"lancio"}); q.pv-=3; const mq=q.pv<=0; this.ev(s,{t:"urto",m:q.id,mt:q.t,x:q.x,y:q.y,danno:3,morto:mq?1:0,perche:"barile"}); if(mq) this.muore(s,q,i); this.esplodi(s,qui,i); }
+    else if(k==="colpovia"){ const tx=q.x, ty=q.y; this.colpoMossa(s,i,q,base,A.nome); const via=[[h.x,h.y]]; let x=h.x, y=h.y; for(let t=0;t<2;t++){ let best=null, bd=Math.abs(x-tx)+Math.abs(y-ty); for(const [dx,dy] of DIR){ const nx=x+dx, ny=y+dy; if(!this.liberaM(s,M,nx,ny)||ardente(s,nx,ny)||terraIn(s,nx,ny)) continue; const d=Math.abs(nx-tx)+Math.abs(ny-ty); if(d>bd){ bd=d; best=[nx,ny]; } } if(!best) break; x=best[0]; y=best[1]; via.push(best); } if(via.length>1&&h.pv>0) this.porta(s,i,x,y,via,"via"); }
+    else if(k==="folata"){ const qx=q.x, qy=q.y, dx=Math.sign(qx-h.x), dy=Math.sign(qy-h.y), gruppo=s.mostri.filter(z=>Math.max(Math.abs(z.x-qx),Math.abs(z.y-qy))<=1).sort((p,w)=>((w.x-h.x)*dx+(w.y-h.y)*dy)-((p.x-h.x)*dx+(p.y-h.y)*dy)); for(const z of gruppo) if(s.mostri.includes(z)&&z.pv>0) this.spingi(s,z,dx,dy,1,i);
+      const fu=(s.pozze||[]).filter(p=>p.g>(s.giri||0)&&Math.max(Math.abs(p.x-qx),Math.abs(p.y-qy))<=2).map(p=>[p.x+dx,p.y+dy]); if(fu.length) this.fiamme(s,fu,i,0,0); }
+    else if(k==="fune"){ const c=s.eroi[e1], via=[[c.x,c.y]]; let x=c.x, y=c.y; for(let t=0;t<2;t++){ if(Math.max(Math.abs(x-h.x),Math.abs(y-h.y))<=1) break; let best=null, bd=Math.max(Math.abs(x-h.x),Math.abs(y-h.y))*10+Math.abs(x-h.x)+Math.abs(y-h.y); for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const nx=x+dx, ny=y+dy; if(!this.liberaM(s,M,nx,ny)||ardente(s,nx,ny)) continue; const d=Math.max(Math.abs(nx-h.x),Math.abs(ny-h.y))*10+Math.abs(nx-h.x)+Math.abs(ny-h.y); if(d<bd){ bd=d; best=[nx,ny]; } } if(!best) break; x=best[0]; y=best[1]; via.push(best); } if(via.length>1) this.porta(s,e1,x,y,via,"fune"); }
+    else if(k==="scambio"){ const A1=s.eroi[e1], B1=s.eroi[e2], pa=[A1.x,A1.y], pb=[B1.x,B1.y]; this.porta(s,e1,pb[0],pb[1],[pa,pb],"scambio"); this.porta(s,e2,pa[0],pa[1],[pb,pa],"scambio"); }
+    else if(k==="fiasca"||k==="muro"){ const dx=cella[0]-h.x, dy=cella[1]-h.y, perp=Math.abs(dx)>=Math.abs(dy)?[[0,1],[0,-1]]:[[1,0],[-1,0]], celle=[cella]; for(const [px,py] of perp){ const c=[cella[0]+px,cella[1]+py]; if(R.c.some(z=>z[0]===c[0]&&z[1]===c[1])) celle.push(c); }
+      s.terra=s.terra||[]; for(const c of celle) s.terra.push(k==="muro"?{x:c[0],y:c[1],k:"muroG",g:(s.giri||0)+2}:{x:c[0],y:c[1],k:"olio"}); mappaDi(s); this.ev(s,{t:"terra",k:k==="muro"?"muroG":"olio",celle}); }
     this.dopoColpo(s); },
   /* abilità che non sono un attacco: valgono come azione del turno */
   abilita(s){ if(s.fase!=="gioco"||s.turno>3||s.agito||(s.passo!=="tiro"&&s.passo!=="dopo")) return false; const i=s.turno, h=s.eroi[i], A=abil(i,h); if(!A||!A.self||(h.ab||0)>=(h.abMax||1)) return false;
@@ -664,7 +724,7 @@ const Motore={
     else if(k==="baluardo"){ chi2=[]; s.eroi.forEach((c,j)=>{ if(c.pv>0&&Math.max(Math.abs(c.x-h.x),Math.abs(c.y-h.y))<=2){ c.scudo=2; chi2.push(j); } }); }
     else if(k==="cura"){ cur=[]; s.eroi.forEach((c,j)=>{ if(c.pv>0&&c.pv<vitaMax(c)){ c.pv=Math.min(vitaMax(c),c.pv+3); cur.push([j,c.pv]); } }); }
     this.ev(s,{t:"abil",e:i,chi:this.chi(s,i),k,an:A.nome,cur,chi2}); s.agito=true; if(s.passo==="dopo") this.prossimo(s); },
-  scegliAb(s,i,k,nome){ const h=s.eroi[i]; if(!h||s.fase==="sala"||!uguale(s.posti[i].g,nome)||!abSbloccata(s,k)||!ABILS[CLASSI[i].id][k]) return false; if((h.abSel||0)===k) return false; h.abSel=k; },
+  scegliAb(s,i,k,nome){ const h=s.eroi[i]; if(!h||s.fase==="sala"||!uguale(s.posti[i].g,nome)||!abSbloccata(s,k,CLASSI[i].id)||!ABILS[CLASSI[i].id][k]) return false; if((h.abSel||0)===k) return false; h.abSel=k; },
   bevi(s){ if(s.fase!=="gioco"||s.turno>3||!s.zaino.pozioni||(s.mal&&s.mal.includes("arido"))) return false; const h=s.eroi[s.turno]; if(h.pv>=vitaMax(h)||h.pv<=0) return false;
     h.pv=Math.min(vitaMax(h),h.pv+3); s.zaino.pozioni--; this.ev(s,{t:"bevi",e:s.turno,chi:this.chi(s,s.turno),pv:h.pv}); },
   // chi può essere rialzato adesso dall'eroe di turno, e con cosa: pozione (da vicino, torna con metà vita) o piuma di fenice (da ovunque, vita piena)
@@ -756,7 +816,8 @@ const Motore={
         if(Math.abs(c[0]-cx)+Math.abs(c[1]-cy)!==1||viste.has(kk)||!camminabile(M,c[0],c[1])||!v[c[1]*M.W+c[0]]||s.mostri.some(m=>m.x===c[0]&&m.y===c[1])) return false; viste.add(kk); cx=c[0]; cy=c[1]; }
       if(cx!==x||cy!==y) return false; scelta=[[h.x,h.y]].concat(strada.map(c=>[c[0],c[1]])); }
     const intera=scelta||percorso(da,x,y), via=[intera[0]], svegliPrima=this.attivi(s,v).length; let presi=0, nuovi=0, tr=0, dis=0, fermo=0, cede=0, scott=0; const racc=[];
-    for(const [px,py] of (intera.length>1?intera.slice(1):intera)){ if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
+    const passi2=intera.length>1?intera.slice(1):intera.slice(); let sciv=0, spo=0;
+    for(let n9=0;n9<passi2.length;n9++){ const [px,py]=passi2[n9]; if(cede) break; if(fermo===1){ fermo=2; break; } if(intera.length>1) via.push([px,py]); nuovi+=rivelaDa(M,v,px,py);
       const j=s.frammenti.findIndex(f=>f.x===px&&f.y===py); if(j>=0){ s.frammenti.splice(j,1); presi++; s.zaino.oro+=1; }
       for(let jc=s.cose.length-1;jc>=0;jc--){ const o=s.cose[jc], n=via.length-1; if(o.x!==px||o.y!==py) continue;
         if(o.k==="poz"){ s.zaino.pozioni++; racc.push({k:"poz",i:n}); s.cose.splice(jc,1); }
@@ -775,15 +836,21 @@ const Motore={
         else if(o.k==="segr"){ const q=12+rnd(9); s.zaino.oro+=q; s.zaino.mat=(s.zaino.mat||0)+2; racc.push({k:"segr",q,i:n}); s.cose.splice(jc,1); }
         else if(o.k==="font"&&o.u>0&&h.pv<vitaMax(h)){ h.pv=vitaMax(h); o.u--; racc.push({k:"font",i:n}); } }
       s.cose.forEach(o=>{ if(o.k==="segr"&&!o.s&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<=1){ o.s=1; racc.push({k:"scop",x:o.x,y:o.y,i:via.length-1}); } });
-      if(intera.length>1&&!scott&&ardente(s,px,py)){ scott=1; h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); racc.push({k:"brucia",i:via.length-1,pv:h.pv}); }
-      if(intera.length>1&&terraIn(s,px,py,"olio")&&!occupata(s,px,py,i)&&!(px===x&&py===y)){ cede=1; racc.push({k:"olio",i:via.length-1}); }
+      if(intera.length>1&&!sciv&&!h.saldo&&terraIn(s,px,py,"ghiaccio")&&!occupata(s,px,py,i)){ // sul ghiaccio si scivola dritti finché finisce o si sbatte
+        const pr=via[via.length-2], dx=px-pr[0], dy=py-pr[1], gl=[]; let cx=px, cy=py; for(let q9=0;q9<20;q9++){ const nx=cx+dx, ny=cy+dy; if(!camminabile(M,nx,ny)||s.mostri.some(q=>q.x===nx&&q.y===ny)) break; gl.push([nx,ny]); cx=nx; cy=ny; if(!terraIn(s,nx,ny,"ghiaccio")) break; }
+        while(gl.length&&occupata(s,gl[gl.length-1][0],gl[gl.length-1][1],i)) gl.pop(); sciv=1; passi2.length=n9+1; for(const c9 of gl) passi2.push(c9); racc.push({k:"ghiaccio",i:via.length-1,n:gl.length}); if(!gl.length) cede=1; }
+      if(sciv&&n9===passi2.length-1) cede=1;
+      if(intera.length>1&&!h.saldo&&terraIn(s,px,py,"ragna")&&!occupata(s,px,py,i)){ cede=1; racc.push({k:"ragna",i:via.length-1}); }
+      if(intera.length>1&&!spo&&terraIn(s,px,py,"spore")){ spo=1; this.stato(h,"vel",2); racc.push({k:"spore",i:via.length-1}); }
+      if(intera.length>1&&!scott&&!h.saldo&&ardente(s,px,py)){ scott=1; h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); racc.push({k:"brucia",i:via.length-1,pv:h.pv}); }
+      if(intera.length>1&&!h.saldo&&!sciv&&terraIn(s,px,py,"olio")&&!occupata(s,px,py,i)&&!(px===x&&py===y)){ cede=1; racc.push({k:"olio",i:via.length-1}); }
       if(i===1) s.trappole.forEach(t=>{ if(!t.v&&Math.abs(t.x-px)+Math.abs(t.y-py)<=2&&v[t.y*M.W+t.x]) t.v=1; });
       if(s.marcia&&!fermo&&this.attivi(s,v).length>svegliPrima) fermo=1;
       const jt=s.trappole.findIndex(t=>t.x===px&&t.y===py); if(jt>=0){ s.trappole.splice(jt,1); if(i===1) dis++; else { tr=1; s.scattate=(s.scattate||0)+1; h.pv=Math.max(0,h.pv-2); if(h.pv<=0) s.caduti=(s.caduti||0)+1; break; } } }
     const u=via[via.length-1]; h.x=u[0]; h.y=u[1]; h.framm+=presi; let tele=null; if(h.pv>0&&s.posti[i]&&s.posti[i].g){ const pa=s.cose.find(o=>o.k==="port"&&o.x===h.x&&o.y===h.y), pb=pa&&s.cose.find(o=>o.k==="port"&&o!==pa); if(pb){ const lib=(x,y)=>camminabile(M,x,y)&&!occupata(s,x,y,i)&&!s.mostri.some(q=>q.x===x&&q.y===y)&&!s.cose.some(o=>o.k==="port"&&o!==pb&&o.x===x&&o.y===y), arr=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]].map(d=>[pb.x+d[0],pb.y+d[1]]).find(c=>lib(c[0],c[1]));
           if(arr){ h.x=arr[0]; h.y=arr[1]; nuovi+=rivelaDa(M,v,h.x,h.y); tele=[h.x,h.y]; } else racc.push({k:"portno",i:via.length-1}); } } s.visto=Array.from(v).join("");
     const ob=s.obiettivo||"frammenti", usc=M.uscita, sopra=!!usc&&h.x===usc.x&&h.y===usc.y; if(ob==="chiave"&&sopra&&!s.zaino.chiave) racc.push({k:"chiuso",i:via.length-1});
-    if(!scott&&s.pozze&&h.pv>0&&s.pozze.some(p=>p.x===h.x&&p.y===h.y&&p.g>(s.giri||0))){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); s.scotta=i; }
+    if(!scott&&!h.saldo&&s.pozze&&h.pv>0&&s.pozze.some(p=>p.x===h.x&&p.y===h.y&&p.g>(s.giri||0))){ h.pv=Math.max(1,h.pv-1); this.stato(h,"fuo",2); s.scotta=i; }
     let fine=ob==="frammenti"?!s.frammenti.length:ob==="chiave"?!!(sopra&&s.zaino.chiave):ob==="fuga"?sopra:false; if(s.uscire===i) s.uscire=null;
     if(fine&&ob!=="frammenti"&&h.pv>0&&s.posti.some(q=>q&&q.g)){ const r=this.restano(s); if(r.f+r.fr>0||(s.q&&s.q.ok===undefined&&s.q.k==="forzieri"&&r.f>0)){ fine=false; s.uscire=i; s.uscireN=(s.uscireN||0)+1; } }
     const ko=h.pv<=0, sv=Math.max(0,this.attivi(s,v).length-svegliPrima);
@@ -810,7 +877,8 @@ const Motore={
     else if(m.t===23){ const cand=vivi.filter(([h])=>!(h.st&&h.st.nom)); if(vivi.length>=2&&cand.length){ const [h,j]=cand.slice().sort((a,c)=>c[0].pv-a[0].pv)[0]; this.stato(h,"nom",3); o.col.push({e:j,d:0,pv:h.pv,st:"nom"}); } else for(const [h,j] of vivi) if(cheb(h,m)<=3) tocca(h,j,1); }
     else return;
     this.ev(s,o); },
-  giro(s){ if(s.pozze&&s.terra){ const vicine=[]; for(const p of s.pozze){ if(p.g<s.giri) continue; for(const [dx,dy] of DIR) if(terraIn(s,p.x+dx,p.y+dy)&&!terraIn(s,p.x+dx,p.y+dy,"braciere")) vicine.push([p.x+dx,p.y+dy]); } if(vicine.length) this.fiamme(s,vicine,-1,1,1); }
+  giro(s){ if(s.pozze&&s.terra){ const vicine=[]; for(const p of s.pozze){ if(p.g<s.giri) continue; for(const [dx,dy] of DIR){ const o=terraIn(s,p.x+dx,p.y+dy); if(o&&o.k!=="braciere"&&o.k!=="acqua") vicine.push([p.x+dx,p.y+dy]); } } if(vicine.length) this.fiamme(s,vicine,-1,1,1); }
+    if(s.terra&&s.terra.some(o=>o.k==="muroG"&&o.g<=s.giri)){ const via=s.terra.filter(o=>o.k==="muroG"&&o.g<=s.giri).map(o=>[o.x,o.y]); s.terra=s.terra.filter(o=>!(o.k==="muroG"&&o.g<=s.giri)); if(!s.terra.length) s.terra=null; mappaDi(s); this.ev(s,{t:"terra",k:"sciolto",celle:via}); }
     if(s.pozze) s.pozze=s.pozze.filter(p=>p.g>s.giri);
     if(s.dec&&s.dec.ald==="si"&&(s.livello===28||s.livello===29)&&storia(s)){ const f=s.eroi.map((c,j)=>[c,j]).filter(([c])=>c.pv>0&&c.pv<vitaMax(c)).sort((a,b)=>a[0].pv/vitaMax(a[0])-b[0].pv/vitaMax(b[0]))[0]; if(f){ f[0].pv++; this.ev(s,{t:"ald",b:f[1],pv:f[0].pv}); } } },
   rinomina(s,i,nome,chi){ if(!s.eroi||!s.eroi[i]||!chi) return false; const p=s.posti[i], mio=p&&p.g&&uguale(p.g,chi), giocatore=s.posti.some(q=>q&&q.g&&uguale(q.g,chi)); if(!(mio||(giocatore&&!(p&&p.g)))) return false;
@@ -830,7 +898,7 @@ const Motore={
         this.ev(s,{t:"furia",m:m.id,mt:m.t,x:m.x,y:m.y,nuovi}); }
       if(tipo.capo){ m.tn=(m.tn||0)+1; if(m.tn%3===0){ this.potere(s,m,M,libera); if(!s.mostri.includes(m)||this.tuttiKo(s)) continue; } }
       const vivi=s.eroi.map((h,j)=>[h,j]).filter(([h])=>h.pv>0), visibili=vivi.filter(([h])=>!h.nasc), tutti=visibili.length?visibili:vivi; if(!tutti.length) break;
-      const mov0=tipo.mov+(s.mal&&s.mal.includes("veloci")?2:0), mov=Math.max(1,lento?mov0>>1:mov0), ia=tipo.ia||(tipo.git?"tiro":"mischia"), prov=tutti.filter(([h])=>h.prov);
+      const mov0=tipo.mov+(s.mal&&s.mal.includes("veloci")?2:0), mov=Math.max(1,(lento||terraIn(s,m.x,m.y,"acqua"))?mov0>>1:mov0), ia=tipo.ia||(tipo.git?"tiro":"mischia"), prov=tutti.filter(([h])=>h.prov);
       const adiac=(x,y)=>tutti.filter(([h])=>Math.abs(h.x-x)+Math.abs(h.y-y)===1), tiro=(x,y)=>tipo.git?tutti.filter(([h])=>cheb(h,{x,y})<=tipo.git&&lineaLibera(M,x,y,h.x,h.y)):[];
       const lontano=(x,y)=>Math.min(...tutti.map(([h])=>man(h,{x,y})));
       if(ia==="sciamano"){ const fer=veri().filter(q=>q!==m&&q.pv<(q.pm||q.pv)&&cheb(q,m)<=4).sort((a,b)=>a.pv/a.pm-b.pv/b.pm)[0];
@@ -852,11 +920,11 @@ const Motore={
         else { da=campo(m,mov); let bp=lontano(m.x,m.y), best=null; for(const k in da){ const [x,y]=k.split(",").map(Number), q=lontano(x,y); if(q<bp){ bp=q; best=[x,y]; } } if(best){ const via2=percorso(da,best[0],best[1]); m.x=best[0]; m.y=best[1]; this.ev(s,{t:"mmuovi",m:m.id,mt:m.t,via:via2}); } } }
       else if(meta&&(meta[0]!==m.x||meta[1]!==m.y)){ const via=percorso(da,meta[0],meta[1]); m.x=meta[0]; m.y=meta[1]; this.ev(s,{t:"mmuovi",m:m.id,mt:m.t,via}); }
       let cand=adiac(m.x,m.y); if(!cand.length) cand=tiro(m.x,m.y);
-      if(cand.length&&!(fuga&&!adiac(m.x,m.y).length&&!tipo.git)){ const pr=cand.filter(([h])=>h.prov), [h,e]=(pr.length?pr:cand).slice().sort((a,b)=>a[0].pv-b[0].pv)[0];
-        const rp=Math.abs(h.x-m.x)+Math.abs(h.y-m.y)>1&&riparo(M,h)?1:0, da2=this.lancio(tipo.att+(s.mal&&s.mal.includes("feroci")?1:0)+(tipo.capo?ATTCAPO(n):ATTMOSTRO(n))+(m.f2?1:0),Math.max(.44,.65-.045*(s.tent||0))), di=this.lancio(effetti(h).dif+rp,1/3), danno=Math.max(0,da2.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0));
+      if(cand.length&&!(fuga&&!adiac(m.x,m.y).length&&!tipo.git)){ const pr=cand.filter(([h])=>h.prov), [h0,e0]=(pr.length?pr:cand).slice().sort((a,b)=>a[0].pv-b[0].pv)[0]; let h=h0, e=e0, par=0; { const B=s.eroi[0]; if(e!==0&&B.guardia>0&&B.pv>0&&cheb(B,h)<=1&&man(h,m)>1){ h=B; e=0; par=1; } }
+        const rp=Math.abs(h.x-m.x)+Math.abs(h.y-m.y)>1&&riparo(M,h)?1:0, da2=this.lancio(tipo.att+(s.mal&&s.mal.includes("feroci")?1:0)+(tipo.capo?ATTCAPO(n):ATTMOSTRO(n))+(m.f2?1:0),Math.max(.44,.65-.045*(s.tent||0))), di=this.lancio(effetti(h).dif+rp,1/3); let danno=Math.max(0,da2.reduce((a,b)=>a+b,0)-di.reduce((a,b)=>a+b,0)); if(par) danno=Math.ceil(danno/2);
         h.pv=Math.max(0,h.pv-danno); let sth=null; if(danno>0&&h.pv>0&&tipo.st&&Math.random()<(tipo.st==="sto"?.25:.5)){ sth=tipo.st; this.stato(h,sth,sth==="sto"?1:2); }
         s.quiete=0; if(danno>0) s.colpiti=(s.colpiti||0)+1; if(h.pv<=0) s.caduti=(s.caduti||0)+1;
-        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth,rip:rp});
+        this.ev(s,{t:"matt",m:m.id,mt:m.t,e,da:da2,di,danno,ko:h.pv<=0?1:0,pv:h.pv,st:sth,rip:rp,par});
         if(s.terra&&danno>0&&tipo.st==="fuo") this.fiamme(s,[[h.x,h.y]],-1,1,1); } }
     if(this.tuttiKo(s)){ this.sconfitta(s); return; } this.prossimo(s); },
   /* ---------- compagni mossi dal computer ----------
@@ -874,7 +942,7 @@ const Motore={
       for(const o of this.inneschi(s)){ let celle=[[o.x,o.y]]; if(o.k==="braciere") celle.push([o.x+Math.sign(o.x-h.x),o.y+Math.sign(o.y-h.y)]);
         const tutte=new Set(), coda=celle.slice(); while(coda.length){ const [x,y]=coda.shift(), kk=chiave(x,y); if(tutte.has(kk)) continue; tutte.add(kk); for(const [dx,dy] of DIR) if(terraIn(s,x+dx,y+dy,"olio")) coda.push([x+dx,y+dy]); }
         const su=q=>tutte.has(chiave(q.x,q.y)); if(att.some(su)&&!s.eroi.some(e2=>e2.pv>0&&su(e2))&&!s.mostri.some(q=>MOSTRI[q.t].fermo&&su(q)&&s.eroi.some(e2=>e2.pv>0&&cheb(e2,q)<=1))) return this.innesca(s,o.x,o.y); } }
-    const usi=(h.ab||0)<(h.abMax||1), scegli=k=>{ const j=ABILS[cl].findIndex(a=>a.k===k); if(j>=0&&abSbloccata(s,j)){ h.abSel=j; return true; } return false; };
+    const usi=(h.ab||0)<(h.abMax||1), scegli=k=>{ const j=ABILS[cl].findIndex(a=>a.k===k); if(j>=0&&abSbloccata(s,j,cl)){ h.abSel=j; return true; } return false; };
     const colpisci=b=>{ const veri=b.filter(q=>!MOSTRI[q.t].fermo), barili=b.filter(q=>MOSTRI[q.t].fermo);
       if((s.zaino.tat||{}).bomba>0){ const z=this.bersagliBomba(s).find(q=>!MOSTRI[q.t].fermo&&s.mostri.filter(w=>w!==q&&!MOSTRI[w.t].fermo&&cheb(w,q)<=1).length>=2&&!s.eroi.some(e2=>e2.pv>0&&cheb(e2,q)<=1)); if(z){ const rb2=this.usa(s,"bomba",z.id); if(rb2!==false) return rb2; } }
       for(const z of barili){ const nem=s.mostri.filter(q=>!MOSTRI[q.t].fermo&&cheb(q,z)<=1).length, er=s.eroi.filter(c=>c.pv>0&&cheb(c,z)<=1).length; if(er===0&&(nem>=2||(nem>=1&&!veri.length))) return this.attacca(s,z.id,false); }
@@ -900,7 +968,7 @@ const Motore={
       return this.tira(s); }
     if(s.passo==="dopo"){ const b=bersagli(M,v,s,i); if(b.length){ const r2=colpisci(b); if(riuscito(r2)) return r2; } return this.fine(s); }
     const lim=this.passi(s), tutto=raggiungibili(M,v,s,i,9999), aperta=(x,y)=>DIR.filter(([dx,dy])=>camminabile(M,x+dx,y+dy)).length;
-    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>ardente(s,x,y)||!!terraIn(s,x,y,"olio")||s.cose.some(o=>(o.k==="port"||o.k==="crepa")&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
+    const stretta=(x,y)=>{ const g0=M.g[y][x]; return g0===","||g0==="D"||aperta(x,y)<=2; }, esce=(s.obiettivo==="chiave"&&s.zaino.chiave)||s.obiettivo==="fuga", vietata=(x,y)=>ardente(s,x,y)||ferma(s,x,y)||s.cose.some(o=>(o.k==="port"||o.k==="crepa")&&o.x===x&&o.y===y)||(!esce&&M.uscita&&M.uscita.x===x&&M.uscita.y===y), trappola=(x,y)=>vietata(x,y)||(i!==1&&s.trappole.some(t=>t.v&&t.x===x&&t.y===y));
     const sosta=(x,y,q)=>!(q.d>0&&occupata(s,x,y,i))&&!trappola(x,y);
     const vai=(x,y)=>{ let via=percorso(tutto,x,y).slice(0,lim+1); while(via.length>1&&(occupata(s,via[via.length-1][0],via[via.length-1][1],i)||trappola(via[via.length-1][0],via[via.length-1][1]))) via.pop(); const u=via[via.length-1]; return this.muovi(s,u[0],u[1]); };
     const gruppo=(x,y)=>{ let d=99; s.eroi.forEach((c,j)=>{ if(j!==i&&c.pv>0) d=Math.min(d,man(c,{x,y})); }); return d; };
@@ -963,7 +1031,11 @@ function fraseEvento(e){ if(e.t==="rivale") return fraseRivale(e); const c=CLASS
   if(e.t==="mtic") return Art+mo.nome+(e.salta?" è stordito e non agisce.":" soffre per veleno o fiamme.");
   if(e.t==="furia") return Art+mo.nome+" si infuria e chiama rinforzi!";
   if(e.t==="boom") return "Un barile esplode! Colpiti: "+e.col.length+".";
-  if(e.t==="innesca") return (e.chi||"Qualcuno")+(e.k==="braciere"?" rovescia un braciere.":e.k==="olio"?" dà fuoco all'olio.":" dà fuoco alle foglie secche.");
+  if(e.t==="mossa") return (CLASSI[e.e]?CLASSI[e.e].nome.split(" ")[0]:"Un eroe")+" ("+e.chi+") ha usato «"+e.an+"».";
+  if(e.t==="urto"&&e.danno) return "Un nemico "+(e.perche==="muro"?"sbatte contro il muro":e.perche==="fuoco"?"finisce nel fuoco":e.perche==="barile"?"prende il barile in pieno":"sbatte contro un altro")+": "+e.danno+(e.danno===1?" danno.":" danni.")+(e.morto?" È abbattuto.":"");
+  if(e.t==="scoppio") return "Le spore scoppiano: colpiti "+e.col.length+".";
+  if(e.t==="terra") return e.k==="olio"?"Una chiazza d'olio si allarga a terra.":e.k==="muroG"?"Si alza un muro di ghiaccio.":e.k==="gela"?"L'acqua gela.":"Il ghiaccio si scioglie.";
+  if(e.t==="innesca") return (e.chi||"Qualcuno")+(e.k==="braciere"?" rovescia un braciere.":e.k==="olio"?" dà fuoco all'olio.":e.k==="ragna"?" dà fuoco alle ragnatele.":e.k==="spore"?" dà fuoco alle spore.":" dà fuoco alle foglie secche.");
   if(e.t==="fiamme") return "Il fuoco prende "+e.celle.length+(e.celle.length===1?" casella":" caselle")+(e.col.length?" e scotta "+e.col.length+".":".");
   if(e.t==="mcura") return Art+mo.nome+" cura un compagno.";
   if(e.t==="matt") return Art+mo.nome+" ha attaccato "+c+": "+(e.danno?e.danno+(e.danno===1?" danno.":" danni."):"parato.")+(e.ko?" "+c+" è a terra!":"");
